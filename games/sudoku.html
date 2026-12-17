@@ -1,0 +1,1050 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Sudoku — خزنة الأرقام التسعة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Changa:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+</style>
+<style>
+  :root{
+    --bg:#dde5ec; --bg2:#cdd8e2; --panel:#f2f6f9; --panel2:#e6edf3;
+    --ink:#15212d; --muted:#5a6d7d; --line:#b9c7d4; --line-soft:#cfdbe6;
+    --cell:#fbfcfd; --cell-peer:#c9dcee; --cell-same:#f3d9b8; --cell-sel:#f0b36a;
+    --steel1:#8fa5b8; --steel2:#5d7285; --steel3:#415364;
+    --copper:#b0621a; --copper-b:#d98a33; --copper-soft:#f3d9b8;
+    --user:#0b6e99; --hint:#6d3fc0; --teal:#0e7c74; --danger:#c22e2e; --danger-bg:#f8d7d2;
+    --good:#177a4c; --shadow:0 18px 40px rgba(21,40,58,.22), 0 3px 8px rgba(21,40,58,.14);
+    --btn:#e9f0f6; --btn-hover:#dbe7f0; --dial-track:#c3d2de;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0a1017; --bg2:#0e1620; --panel:#121c27; --panel2:#17232f;
+      --ink:#e7eef5; --muted:#93a7ba; --line:#2b3d4f; --line-soft:#223242;
+      --cell:#172331; --cell-peer:#27405a; --cell-same:#4a3517; --cell-sel:#8a5a1e;
+      --steel1:#3d5064; --steel2:#27384a; --steel3:#182634;
+      --copper:#e09a4a; --copper-b:#f0b36a; --copper-soft:#3d2c14;
+      --user:#4fc3e8; --hint:#b794f6; --teal:#2dd4bf; --danger:#f87171; --danger-bg:#4a1d1d;
+      --good:#4ade80; --shadow:0 18px 44px rgba(0,0,0,.55), 0 3px 10px rgba(0,0,0,.4);
+      --btn:#1a2836; --btn-hover:#22344a; --dial-track:#24374a;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; color:var(--ink);
+    font-family:"IBM Plex Sans Arabic", system-ui, sans-serif;
+    background:
+      radial-gradient(900px 500px at 85% -10%, color-mix(in srgb, var(--copper-b) 16%, transparent), transparent 60%),
+      radial-gradient(800px 600px at 0% 110%, color-mix(in srgb, var(--teal) 12%, transparent), transparent 60%),
+      linear-gradient(180deg, var(--bg), var(--bg2));
+    min-height:100vh;
+  }
+  .wrap{max-width:1120px; margin:0 auto; padding:20px 16px 56px}
+  h1,h2,h3,.num{font-family:"Changa","IBM Plex Sans Arabic",sans-serif}
+  button{font-family:inherit; cursor:pointer; color:inherit}
+  button:focus-visible{outline:3px solid var(--copper-b); outline-offset:2px}
+
+  /* ---------- top ---------- */
+  .lede{display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px 18px; margin-bottom:16px}
+  .lede h1{margin:0; font-size:clamp(1.5rem,4.5vw,2.1rem); font-weight:800; line-height:1.15}
+  .lede h1 .nine{color:var(--copper)}
+  .lede p{margin:0; color:var(--muted); font-size:.95rem; max-width:52ch; line-height:1.7}
+  .puzzle-code{margin-inline-start:auto; font-family:"Changa",monospace; font-size:.85rem; letter-spacing:.12em;
+    color:var(--muted); border:1px dashed var(--line); border-radius:8px; padding:5px 12px; direction:ltr}
+
+  .toolbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px}
+  .seg{display:flex; background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:4px; gap:2px}
+  .seg button{
+    border:0; background:transparent; border-radius:10px; padding:7px 16px 6px;
+    font-weight:700; font-size:.95rem; line-height:1.25; color:var(--muted); transition:background .15s,color .15s;
+  }
+  .seg button small{display:block; font-size:.66rem; font-weight:500; opacity:.85; font-family:"IBM Plex Sans Arabic",sans-serif}
+  .seg button[aria-pressed="true"]{background:var(--steel3); color:#f4e3cb; box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+  .seg button[aria-pressed="true"].nightmare{background:#5c1a1a; color:#ffd9c9}
+  .spacer{flex:1}
+  .tool-btn{
+    display:inline-flex; align-items:center; gap:7px; border:1px solid var(--line);
+    background:var(--btn); border-radius:12px; padding:9px 14px; font-weight:600; font-size:.92rem;
+    transition:background .15s, transform .1s;
+  }
+  .tool-btn:hover{background:var(--btn-hover)}
+  .tool-btn:active{transform:translateY(1px)}
+  .tool-btn svg{width:18px;height:18px;flex:none}
+  .tool-btn.primary{background:linear-gradient(180deg,var(--copper-b),var(--copper)); border-color:color-mix(in srgb,var(--copper) 70%, black); color:#fff7ec; font-weight:700}
+  .tool-btn.primary:hover{filter:brightness(1.06)}
+  .tool-btn[aria-pressed="false"]{opacity:.55}
+
+  /* ---------- status strip ---------- */
+  .status{
+    display:grid; grid-template-columns:repeat(5,1fr); gap:1px; overflow:hidden;
+    background:var(--line-soft); border:1px solid var(--line); border-radius:16px; margin-bottom:18px;
+  }
+  .stat{background:var(--panel); padding:10px 14px 8px; text-align:center}
+  .stat .k{font-size:.72rem; color:var(--muted); font-weight:600; letter-spacing:.02em}
+  .stat .v{font-family:"Changa",sans-serif; font-size:1.35rem; font-weight:700; line-height:1.2; direction:ltr}
+  .stat .v small{font-size:.8rem; color:var(--muted); font-weight:500}
+  .stat.warn .v{color:var(--danger)}
+  .pips{display:flex; gap:4px; justify-content:center; margin-top:3px; direction:ltr}
+  .pips i{width:9px;height:9px;border-radius:50%;background:var(--dial-track);display:block}
+  .pips i.used{background:var(--danger)}
+
+  /* ---------- layout ---------- */
+  .stage{display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:22px; align-items:start}
+  .board-col{min-width:0}
+
+  /* ---------- vault board ---------- */
+  .vault{
+    position:relative; border-radius:26px; padding:20px;
+    background:
+      radial-gradient(circle 7px at 16px 16px, #d7e2ec 0 2px, #6c8093 3px 5px, #33465a 6px 7px, transparent 8px),
+      radial-gradient(circle 7px at calc(100% - 16px) 16px, #d7e2ec 0 2px, #6c8093 3px 5px, #33465a 6px 7px, transparent 8px),
+      radial-gradient(circle 7px at 16px calc(100% - 16px), #d7e2ec 0 2px, #6c8093 3px 5px, #33465a 6px 7px, transparent 8px),
+      radial-gradient(circle 7px at calc(100% - 16px) calc(100% - 16px), #d7e2ec 0 2px, #6c8093 3px 5px, #33465a 6px 7px, transparent 8px),
+      linear-gradient(150deg, var(--steel1), var(--steel2) 45%, var(--steel3));
+    box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 6px rgba(0,0,0,.3);
+    max-width:640px; margin:0 auto;
+  }
+  .vault.shake{animation:shake .4s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}85%{transform:translateX(2px)}}
+  .board{
+    direction:ltr; display:grid; grid-template-columns:repeat(9,1fr);
+    background:var(--steel3); border:3px solid var(--steel3); border-radius:12px; overflow:hidden;
+    box-shadow:inset 0 2px 14px rgba(0,0,0,.45);
+  }
+  .cell{
+    position:relative; aspect-ratio:1; border:0; padding:0; margin:0; min-height:0;
+    background:var(--cell); font-family:"Changa",sans-serif;
+    border-right:1px solid var(--line-soft); border-bottom:1px solid var(--line-soft);
+    display:flex; align-items:center; justify-content:center;
+    font-size:clamp(1.05rem,4.6vw,1.7rem); font-weight:600; line-height:1;
+    transition:background .12s; -webkit-tap-highlight-color:transparent; user-select:none;
+  }
+  .cell.br{border-right:2.5px solid var(--steel3)}
+  .cell.bb{border-bottom:2.5px solid var(--steel3)}
+  .cell:nth-child(9n){border-right:0}
+  .cell.given{font-weight:800; color:var(--ink)}
+  .cell.user{color:var(--user)}
+  .cell.hinted{color:var(--hint)}
+  .cell.peer{background:var(--cell-peer)}
+  .cell.same{background:var(--cell-same)}
+  .cell.sel{background:var(--cell-sel); box-shadow:inset 0 0 0 2.5px var(--copper)}
+  .cell.wrong{background:var(--danger-bg) !important; color:var(--danger)}
+  .cell .pop{display:block; animation:pop .28s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{0%{transform:scale(.3)}100%{transform:scale(1)}}
+  .cell.flash{animation:flash .7s ease}
+  @keyframes flash{0%{background:var(--copper-b)}100%{}}
+  .notes{
+    position:absolute; inset:2px; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr);
+    font-size:clamp(.52rem,1.7vw,.72rem); font-weight:500; color:var(--muted); pointer-events:none;
+  }
+  .notes span{display:flex; align-items:center; justify-content:center; line-height:1}
+  .notes span.hot{color:var(--copper); font-weight:800}
+
+  .overlay{
+    position:absolute; inset:20px; border-radius:12px; z-index:5;
+    background:color-mix(in srgb, var(--steel3) 88%, black 12%);
+    display:none; flex-direction:column; align-items:center; justify-content:center; gap:12px;
+    color:#eaf1f7; text-align:center; padding:24px;
+  }
+  .overlay.show{display:flex}
+  .overlay h2{margin:0; font-size:1.7rem; font-weight:800}
+  .overlay p{margin:0; color:#b9c9d8; line-height:1.8; max-width:38ch}
+  .overlay .stars{font-size:1.9rem; letter-spacing:.25em; color:var(--copper-b); direction:ltr}
+  .overlay .stars .off{color:#4b6175}
+  .overlay .final{display:flex; gap:22px; flex-wrap:wrap; justify-content:center; margin:4px 0 6px}
+  .overlay .final div{text-align:center}
+  .overlay .final .k{font-size:.72rem; color:#93a7ba; font-weight:600}
+  .overlay .final .v{font-family:"Changa",sans-serif; font-size:1.4rem; font-weight:700; direction:ltr}
+  .dial-big{width:92px;height:92px;border-radius:50%; position:relative;
+    background:radial-gradient(circle, #54697e 0 34%, #33465a 35% 62%, #223242 63% 100%);
+    box-shadow:0 6px 18px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.3)}
+  .dial-big::before{content:""; position:absolute; inset:8px; border-radius:50%;
+    background:repeating-conic-gradient(#c8d6e2 0 2deg, transparent 2deg 12deg);
+    -webkit-mask:radial-gradient(circle, transparent 62%, #000 63%); mask:radial-gradient(circle, transparent 62%, #000 63%)}
+  .dial-big::after{content:""; position:absolute; left:50%; top:50%; width:14px; height:14px; border-radius:50%;
+    transform:translate(-50%,-50%); background:radial-gradient(circle at 35% 30%, #f0c184, var(--copper))}
+
+  .message{
+    max-width:640px; margin:14px auto 0; min-height:52px; display:flex; gap:10px; align-items:flex-start;
+    background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:11px 15px;
+    font-size:.93rem; line-height:1.75;
+  }
+  .message .dot{flex:none; width:10px; height:10px; border-radius:50%; background:var(--copper-b); margin-top:8px;
+    box-shadow:0 0 0 3px var(--copper-soft)}
+  .message b{color:var(--copper)}
+  .message.bad .dot{background:var(--danger); box-shadow:0 0 0 3px var(--danger-bg)}
+  .message.good .dot{background:var(--good)}
+
+  /* ---------- side panel ---------- */
+  .side{display:flex; flex-direction:column; gap:14px}
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:16px}
+  .dial-row{display:flex; align-items:center; gap:16px}
+  .dial{position:relative; width:92px; height:92px; flex:none; border-radius:50%;
+    background:conic-gradient(var(--copper-b) calc(var(--p,0)*1%), var(--dial-track) 0);
+    transition:--p .4s}
+  .dial::before{content:""; position:absolute; inset:9px; border-radius:50%; background:var(--panel);
+    box-shadow:inset 0 2px 8px rgba(0,0,0,.12)}
+  .dial .pct{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center}
+  .dial .pct b{font-family:"Changa",sans-serif; font-size:1.35rem; line-height:1; direction:ltr}
+  .dial .pct span{font-size:.64rem; color:var(--muted); font-weight:600}
+  .locks{margin-top:14px}
+  .locks .k{font-size:.74rem; color:var(--muted); font-weight:700; margin-bottom:7px}
+  .lock-row{display:flex; gap:5px; direction:ltr}
+  .lock{
+    flex:1; aspect-ratio:.72; border-radius:6px 6px 4px 4px; position:relative;
+    background:linear-gradient(180deg,var(--panel2),var(--dial-track)); border:1px solid var(--line);
+    display:flex; align-items:flex-end; justify-content:center; padding-bottom:3px;
+    font-family:"Changa",sans-serif; font-size:.78rem; font-weight:700; color:var(--muted);
+    transition:all .3s;
+  }
+  .lock::before{content:""; position:absolute; top:5px; left:50%; transform:translateX(-50%);
+    width:7px; height:7px; border-radius:50%; background:var(--muted); opacity:.5}
+  .lock.open{background:linear-gradient(180deg,var(--copper-b),var(--copper)); color:#fff3e2; border-color:var(--copper);
+    transform:translateY(-3px)}
+  .lock.open::before{background:#fff3e2; opacity:1}
+  .streak{flex:1; min-width:0; font-size:.85rem; color:var(--muted); line-height:1.6}
+  .streak b{color:var(--copper); font-family:"Changa",sans-serif; font-size:1rem}
+
+  .actions{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
+  .act{
+    display:flex; flex-direction:column; align-items:center; gap:3px; padding:10px 4px 8px;
+    border:1px solid var(--line); background:var(--btn); border-radius:13px; font-size:.78rem; font-weight:600;
+    transition:background .15s, transform .1s; position:relative; min-height:58px; justify-content:center;
+  }
+  .act:hover{background:var(--btn-hover)}
+  .act:active{transform:translateY(1px)}
+  .act svg{width:20px;height:20px}
+  .act:disabled{opacity:.38; cursor:not-allowed}
+  .act .badge{
+    position:absolute; top:5px; inset-inline-end:6px; min-width:19px; height:19px; padding:0 5px;
+    border-radius:10px; background:var(--copper); color:#fff7ec; font-family:"Changa",sans-serif;
+    font-size:.72rem; font-weight:700; display:flex; align-items:center; justify-content:center; direction:ltr;
+  }
+  .act[aria-pressed="true"]{background:var(--steel3); color:#f4e3cb; border-color:var(--steel3)}
+  .act[aria-pressed="true"] .badge{background:var(--copper-b)}
+  .badge[hidden]{display:none !important}
+
+  .pad{display:grid; grid-template-columns:repeat(3,1fr); gap:9px; direction:ltr}
+  .key{
+    position:relative; border:1px solid var(--line); border-radius:15px; padding:10px 0 7px;
+    background:linear-gradient(180deg, var(--panel), var(--panel2));
+    box-shadow:0 3px 0 var(--line), inset 0 1px 0 color-mix(in srgb, white 45%, transparent);
+    font-family:"Changa",sans-serif; font-size:1.7rem; font-weight:700; line-height:1.05; color:var(--ink);
+    transition:transform .08s, box-shadow .08s, opacity .2s; -webkit-tap-highlight-color:transparent;
+  }
+  .key:hover{border-color:var(--copper-b)}
+  .key:active{transform:translateY(3px); box-shadow:0 0 0 var(--line)}
+  .key small{display:block; font-size:.68rem; font-weight:600; color:var(--muted); font-family:"IBM Plex Sans Arabic",sans-serif; direction:rtl}
+  .key small b{font-family:"Changa",sans-serif; color:var(--copper)}
+  .key.done{opacity:.32; pointer-events:none}
+  .key.done small b{color:var(--good)}
+  .pad.notes-on .key{color:var(--muted); border-style:dashed}
+  .pad-hint{text-align:center; font-size:.8rem; color:var(--muted); margin-top:2px; line-height:1.7}
+  .pad-hint b{color:var(--copper)}
+
+  /* ---------- info ---------- */
+  .info{margin-top:38px; display:grid; grid-template-columns:1.25fr 1fr; gap:20px; align-items:start}
+  .info h2{margin:0 0 4px; font-size:1.3rem; font-weight:800}
+  .info .sub{margin:0 0 16px; color:var(--muted); font-size:.9rem; line-height:1.75}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:20px}
+  .tech{display:flex; gap:14px; padding:13px 0; border-top:1px solid var(--line-soft)}
+  .tech:first-of-type{border-top:0; padding-top:2px}
+  .tech .n{
+    flex:none; width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-family:"Changa",sans-serif; font-weight:800; color:#fff3e2;
+    background:radial-gradient(circle at 35% 30%, var(--copper-b), var(--copper));
+    box-shadow:inset 0 -2px 4px rgba(0,0,0,.25);
+  }
+  .tech h3{margin:2px 0 3px; font-size:1rem; font-weight:700; display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+  .tech h3 .en{font-size:.74rem; color:var(--muted); font-family:"IBM Plex Sans Arabic",sans-serif; font-weight:600; direction:ltr}
+  .tag{font-size:.66rem; font-weight:700; padding:2px 9px; border-radius:20px; font-family:"IBM Plex Sans Arabic",sans-serif}
+  .tag.e{background:color-mix(in srgb,var(--good) 16%,transparent); color:var(--good)}
+  .tag.m{background:var(--copper-soft); color:var(--copper)}
+  .tag.h{background:var(--danger-bg); color:var(--danger)}
+  .tech p{margin:0; color:var(--muted); font-size:.9rem; line-height:1.85}
+  .rules{margin:0; padding:0; list-style:none}
+  .rules li{display:flex; gap:10px; padding:8px 0; border-top:1px solid var(--line-soft); font-size:.92rem; line-height:1.8}
+  .rules li:first-child{border-top:0}
+  .rules .ic{flex:none; color:var(--copper); margin-top:3px}
+  .rules .ic svg{width:17px;height:17px;display:block}
+  .rules b{font-family:"Changa",sans-serif}
+  .facts{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:4px}
+  .fact{background:var(--panel2); border:1px solid var(--line-soft); border-radius:14px; padding:13px 14px}
+  .fact .big{font-family:"Changa",sans-serif; font-size:1.25rem; font-weight:800; color:var(--copper); line-height:1.25}
+  .fact .big .ltr{direction:ltr; display:inline-block}
+  .fact p{margin:3px 0 0; font-size:.82rem; color:var(--muted); line-height:1.75}
+  .stats-table{width:100%; border-collapse:collapse; font-size:.9rem}
+  .stats-table th{font-size:.72rem; color:var(--muted); font-weight:700; text-align:center; padding:6px 4px; border-bottom:1px solid var(--line)}
+  .stats-table th:first-child{text-align:start}
+  .stats-table td{padding:9px 4px; text-align:center; border-bottom:1px solid var(--line-soft); font-family:"Changa",sans-serif; font-weight:600}
+  .stats-table td:first-child{text-align:start; font-family:"IBM Plex Sans Arabic",sans-serif; font-weight:700}
+  .stats-table tr:last-child td{border-bottom:0}
+  .keys{display:flex; flex-wrap:wrap; gap:7px 14px; font-size:.82rem; color:var(--muted); line-height:2}
+  kbd{
+    font-family:"Changa",monospace; font-size:.76rem; font-weight:700; color:var(--ink);
+    background:var(--btn); border:1px solid var(--line); border-bottom-width:2.5px; border-radius:6px; padding:1px 7px; direction:ltr; display:inline-block;
+  }
+  .col{display:flex; flex-direction:column; gap:20px}
+  footer{margin-top:34px; text-align:center; color:var(--muted); font-size:.82rem; line-height:1.9}
+
+  @media (max-width:880px){
+    .stage{grid-template-columns:1fr}
+    .side{max-width:640px; width:100%; margin:0 auto}
+    .info{grid-template-columns:1fr}
+    .pad{grid-template-columns:repeat(9,1fr); gap:5px}
+    .key{font-size:1.3rem; border-radius:11px; padding:9px 0 6px}
+    .key small{font-size:.6rem}
+    .key small .word{display:none}
+    .actions{grid-template-columns:repeat(6,1fr); gap:6px}
+    .act{font-size:.7rem; padding:8px 2px 6px; min-height:54px}
+  }
+  @media (max-width:560px){
+    .wrap{padding:14px 10px 48px}
+    .vault{padding:12px; border-radius:20px}
+    .overlay{inset:12px}
+    .status{grid-template-columns:repeat(3,1fr)}
+    .stat:nth-child(5){grid-column:span 2}
+    .stat{padding:8px 6px 6px}
+    .stat .v{font-size:1.15rem}
+    .seg{width:100%}
+    .seg button{flex:1; padding:7px 4px 6px; font-size:.9rem}
+    .facts{grid-template-columns:1fr 1fr; gap:9px}
+    .actions{grid-template-columns:repeat(3,1fr)}
+    .puzzle-code{display:none}
+    .card{padding:16px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.01ms !important; transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="lede">
+    <h1>خزنة الأرقام <span class="nine">التسعة</span></h1>
+    <p>سودوكو حقيقي بيتولّد من الصفر كل مرة، وبحلّ وحيد مضمون. تسعة أقفال، وكل رقم تكمّله بيفتح قفل. بس خلي بالك: الخزنة بترفض الرقم الغلط، وغلطاتك محدودة.</p>
+    <span class="puzzle-code" id="puzzleCode" title="كود اللغز">VLT-0000</span>
+  </div>
+
+  <div class="toolbar">
+    <div class="seg" id="diffSeg" role="group" aria-label="مستوى الصعوبة"></div>
+    <div class="spacer"></div>
+    <button class="tool-btn" id="soundBtn" aria-pressed="true" title="الصوت">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="wave" d="M18.5 5.5a9.5 9.5 0 0 1 0 13"/></svg>
+      <span>الصوت</span>
+    </button>
+    <button class="tool-btn" id="pauseBtn" title="إيقاف مؤقت (P)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>
+      <span id="pauseLabel">إيقاف</span>
+    </button>
+    <button class="tool-btn primary" id="newBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 3v6h-6"/></svg>
+      <span>خزنة جديدة</span>
+    </button>
+  </div>
+
+  <div class="status" aria-label="حالة اللعبة">
+    <div class="stat"><div class="k">الوقت</div><div class="v" id="stTime">0:00</div></div>
+    <div class="stat"><div class="k">النقاط</div><div class="v" id="stScore">0</div></div>
+    <div class="stat" id="stMistakeBox"><div class="k">الغلطات</div><div class="v" id="stMistakes">0<small>/3</small></div><div class="pips" id="mistakePips"></div></div>
+    <div class="stat"><div class="k">خانات فاضلة</div><div class="v" id="stLeft">0</div></div>
+    <div class="stat"><div class="k">الدقة</div><div class="v" id="stAcc">—</div></div>
+  </div>
+
+  <div class="stage">
+    <div class="board-col">
+      <div class="vault" id="vault">
+        <div class="board" id="board" role="grid" aria-label="شبكة السودوكو"></div>
+        <div class="overlay" id="overlay"></div>
+      </div>
+      <div class="message" id="message" aria-live="polite"><span class="dot"></span><span id="messageText"></span></div>
+    </div>
+
+    <aside class="side">
+      <div class="panel">
+        <div class="dial-row">
+          <div class="dial" id="dial"><div class="pct"><b id="dialPct">0%</b><span>اتفتح منها</span></div></div>
+          <div class="streak" id="streakLine">سلسلة الصح: <b>0</b></div>
+        </div>
+        <div class="locks">
+          <div class="k">الأقفال التسعة — كمّل رقم عشان تفتح قفله</div>
+          <div class="lock-row" id="lockRow"></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="act" id="undoBtn" title="تراجع (Ctrl+Z)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>تراجع
+        </button>
+        <button class="act" id="redoBtn" title="إعادة (Ctrl+Y)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>إعادة
+        </button>
+        <button class="act" id="eraseBtn" title="مسح (Backspace)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3a2.4 2.4 0 0 1 0-3.4L12 4l8 8-7 7H7z"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>مسح
+        </button>
+        <button class="act" id="notesBtn" aria-pressed="false" title="وضع الملاحظات (N)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>ملاحظات
+          <span class="badge" id="notesBadge" hidden>ON</span>
+        </button>
+        <button class="act" id="hintBtn" title="تلميح (H)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>تلميح
+          <span class="badge" id="hintBadge">3</span>
+        </button>
+        <button class="act" id="autoBtn" title="املأ كل المرشحين الممكنين كملاحظات — مرة واحدة في اللعبة">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4h.01M12 4h.01M20 4h.01M4 12h.01M12 12h.01M20 12h.01M4 20h.01M12 20h.01M20 20h.01" stroke-width="3"/></svg>المرشحين
+        </button>
+      </div>
+
+      <div class="panel" style="padding:14px">
+        <div class="pad" id="pad" aria-label="لوحة الأرقام"></div>
+        <div class="pad-hint" id="padHint">الرقم الصغير تحت كل زرار = كام مرة لسه فاضل في الشبكة</div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ===================== INFO ===================== -->
+  <section class="info">
+    <div class="col">
+      <div class="card">
+        <h2>دليل كسر الخزنة</h2>
+        <p class="sub">السودوكو الصعب مش تخمين — هو استنتاج. دي التقنيات اللي بيستخدمها المحترفون بالترتيب، من أول ما عينك تلقطها لحد اللي بيحتاج ملاحظات وتركيز.</p>
+
+        <div class="tech"><div class="n">1</div><div>
+          <h3>الوحيد العريان <span class="en">Naked Single</span><span class="tag e">أساسية</span></h3>
+          <p>خانة كل الأرقام ممنوعة عليها ما عدا رقم واحد، لأن صفها وعمودها ومربعها غطّوا التمانية الباقيين. دي أول حاجة تدوّر عليها، وزر «المرشحين» بيكشفها لك فورًا.</p>
+        </div></div>
+
+        <div class="tech"><div class="n">2</div><div>
+          <h3>الوحيد المستخبي <span class="en">Hidden Single</span><span class="tag e">أساسية</span></h3>
+          <p>رقم معيّن مالوش غير خانة واحدة ممكنة جوّه صف أو عمود أو مربع، حتى لو الخانة دي شكلها يقبل أرقام تانية. امسح الشبكة رقم رقم: «الـ7 في المربع ده تروح فين؟» — دي أقوى عادة في اللعبة كلها.</p>
+        </div></div>
+
+        <div class="tech"><div class="n">3</div><div>
+          <h3>المرشحين المحبوسين <span class="en">Locked Candidates</span><span class="tag m">متوسطة</span></h3>
+          <p>لو كل أماكن رقم جوّه مربع واقعة في صف واحد، يبقى الرقم ده محبوس في الصف ده، وتقدر تشيله من باقي خانات الصف برّه المربع. ما بيملاش خانة بنفسه، بس بيفتح الباب للي بعده.</p>
+        </div></div>
+
+        <div class="tech"><div class="n">4</div><div>
+          <h3>الأزواج والثلاثيات <span class="en">Naked Pairs / Triples</span><span class="tag m">متوسطة</span></h3>
+          <p>خانتين في نفس الصف مرشحينهم هما هما بالظبط (زي 3 و8) معناها إن الـ3 والـ8 محجوزين ليهم، فتشيلهم من كل خانات الصف التانية. نفس الفكرة بتلات خانات وتلات أرقام.</p>
+        </div></div>
+
+        <div class="tech"><div class="n">5</div><div>
+          <h3>جناح إكس <span class="en">X-Wing</span><span class="tag h">متقدمة</span></h3>
+          <p>رقم مرشح في خانتين بس في صفين مختلفين، والخانات الأربعة واقعة على نفس العمودين — عاملين مستطيل. ساعتها الرقم ده مستحيل يبقى في أي خانة تانية في العمودين دول. دي عدة مستوى «كابوس» الحقيقية.</p>
+        </div></div>
+
+        <div class="tech"><div class="n">6</div><div>
+          <h3>السيف والسلاسل <span class="en">Swordfish &amp; Chains</span><span class="tag h">خبراء</span></h3>
+          <p>تعميم الـX-Wing على تلات صفوف، أو تتبّع سلسلة «لو دي كذا يبقى دي كذا» لحد ما توصل لتناقض يحسم خانة. لو وصلت هنا من غير تلميحات، إنت مش بتلعب — إنت بتفك شفرات.</p>
+        </div></div>
+      </div>
+
+      <div class="card">
+        <h2>إحصائيات الجلسة</h2>
+        <p class="sub">أداؤك من ساعة ما فتحت الصفحة، لكل مستوى لوحده.</p>
+        <table class="stats-table">
+          <thead><tr><th>المستوى</th><th>لعبت</th><th>كسرتها</th><th>نسبة الفوز</th><th>أسرع وقت</th><th>أعلى نقاط</th></tr></thead>
+          <tbody id="statsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <h2>إزاي تلعب؟</h2>
+        <p class="sub">املأ الشبكة بحيث كل صف وكل عمود وكل مربع 3×3 يحتوي الأرقام من 1 لـ9 مرة واحدة بس.</p>
+        <ul class="rules">
+          <li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span>دوس على خانة فاضية وبعدين على الرقم. الصف والعمود والمربع بتوعها بيتنوّروا، وكل النسخ اللي زي رقمها بتتعلّم بالنحاسي.</span></li>
+          <li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span><span>الرقم الغلط <b>بيترفض</b> وبيتحسب غلطة وبيكسّر سلسلة الصح بتاعتك. خلّصت غلطاتك؟ الخزنة بتتقفل عليك.</span></li>
+          <li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></span><span>وضع <b>الملاحظات</b> بيكتب مرشحين صغيرين جوّه الخانة، وبيتمسحوا لوحدهم من الجيران لما تحط رقم صح. زر <b>المرشحين</b> بيملاهم كلهم مرة واحدة في اللعبة مقابل 300 نقطة.</span></li>
+          <li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg></span><span><b>التلميح</b> مش بيملأ وخلاص — بيقولك ليه الرقم ده لازم يبقى هنا، واسم التقنية اللي بتثبته. بيكلّف 200 نقطة.</span></li>
+          <li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M12 3v18"/></svg></span><span>النقاط: خانة صح = <b>100</b> × معامل المستوى، وكل خانة في سلسلة صح متواصلة بتزوّد مكافأة. الغلطة بـ<b>−150</b>، والفوز السريع عليه مكافأة وقت. «كابوس» معاملها ×4.</span></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>أرقام عن السودوكو</h2>
+        <p class="sub">لعبة شكلها بسيط، ووراها رياضيات تقيلة.</p>
+        <div class="facts">
+          <div class="fact"><div class="big"><span class="ltr">6.67 × 10²¹</span></div><p>عدد شبكات السودوكو المكتملة الممكنة: 6,670,903,752,021,072,936,960 شبكة بالظبط.</p></div>
+          <div class="fact"><div class="big">17 رقم</div><p>أقل عدد أرقام معطاة يقدر يحدد حل وحيد. اتثبتت سنة 2012 بعد بحث كمبيوتر خد سنين — 16 رقم مستحيلة.</p></div>
+          <div class="fact"><div class="big">1979</div><p>هاوارد جارنز نشرها في أمريكا باسم «Number Place»، واليابان سمّتها سودوكو سنة 1984: «الأرقام لازم تبقى لوحدها».</p></div>
+          <div class="fact"><div class="big">1783</div><p>أويلر درس «المربعات اللاتينية» اللي هي جدّ السودوكو الرياضي — قبل اللعبة نفسها بقرنين.</p></div>
+          <div class="fact"><div class="big">صفر حساب</div><p>مفيش جمع ولا طرح في اللعبة خالص. الأرقام مجرد رموز — تقدر تلعبها بتسع حروف أو تسع ألوان بنفس القواعد.</p></div>
+          <div class="fact"><div class="big">حل وحيد</div><p>كل لغز هنا بيعدّي على حلّال بيعدّ الحلول، وبيترفض لو ليه أكتر من حل. مفيش تخمين مطلوب أبدًا.</p></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>اختصارات الكيبورد</h2>
+        <div class="keys">
+          <span><kbd>1–9</kbd> حط رقم</span>
+          <span><kbd>←↑↓→</kbd> اتحرك</span>
+          <span><kbd>N</kbd> ملاحظات</span>
+          <span><kbd>H</kbd> تلميح</span>
+          <span><kbd>⌫</kbd> مسح</span>
+          <span><kbd>P</kbd> إيقاف</span>
+          <span><kbd>Ctrl+Z</kbd> تراجع</span>
+          <span><kbd>Ctrl+Y</kbd> إعادة</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>كل خزنة بتتولّد عشوائيًا وبيتأكد إن ليها حل واحد بس قبل ما توصلك.<br>لو كسرت «كابوس» من غير غلطة ولا تلميح — دي مش صدفة، دي مهارة.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============ Sudoku engine ============ */
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+var PEERS=[], UNITS=[];
+(function(){
+  var r,c,k,x,y;
+  for(r=0;r<9;r++){var row=[];for(c=0;c<9;c++)row.push(r*9+c);UNITS.push({type:"row",idx:r,cells:row});}
+  for(c=0;c<9;c++){var col=[];for(r=0;r<9;r++)col.push(r*9+c);UNITS.push({type:"col",idx:c,cells:col});}
+  for(var b=0;b<9;b++){var box=[],br=Math.floor(b/3)*3,bc=(b%3)*3;
+    for(x=0;x<3;x++)for(y=0;y<3;y++)box.push((br+x)*9+bc+y);
+    UNITS.push({type:"box",idx:b,cells:box});}
+  for(var i=0;i<81;i++){
+    r=Math.floor(i/9);c=i%9;var s={};
+    for(k=0;k<9;k++){s[r*9+k]=1;s[k*9+c]=1;}
+    var brr=Math.floor(r/3)*3,bcc=Math.floor(c/3)*3;
+    for(x=0;x<3;x++)for(y=0;y<3;y++)s[(brr+x)*9+bcc+y]=1;
+    delete s[i];
+    PEERS.push(Object.keys(s).map(Number));
+  }
+})();
+function candidates(g,i){
+  var used=0,p=PEERS[i];
+  for(var k=0;k<p.length;k++) if(g[p[k]]) used|=1<<g[p[k]];
+  var out=[]; for(var n=1;n<=9;n++) if(!(used&(1<<n))) out.push(n);
+  return out;
+}
+function pickCell(g){ /* MRV */
+  var best=-1,bestC=null;
+  for(var i=0;i<81;i++){
+    if(g[i]) continue;
+    var c=candidates(g,i);
+    if(!c.length) return {i:i,c:c};
+    if(!bestC||c.length<bestC.length){best=i;bestC=c;if(c.length===1)break;}
+  }
+  return {i:best,c:bestC};
+}
+function fill(g){
+  var p=pickCell(g);
+  if(p.i===-1) return true;
+  if(!p.c.length) return false;
+  var opts=shuffle(p.c.slice());
+  for(var k=0;k<opts.length;k++){ g[p.i]=opts[k]; if(fill(g)) return true; g[p.i]=0; }
+  return false;
+}
+function countSolutions(g,limit){
+  var total=0;
+  (function rec(){
+    if(total>=limit) return;
+    var p=pickCell(g);
+    if(p.i===-1){total++;return;}
+    if(!p.c.length) return;
+    for(var k=0;k<p.c.length;k++){ g[p.i]=p.c[k]; rec(); g[p.i]=0; if(total>=limit) return; }
+  })();
+  return total;
+}
+function generateOnce(target){
+  var sol=new Array(81).fill(0); fill(sol);
+  var g=sol.slice(), givens=81;
+  var order=shuffle(Array.from({length:81},function(_,i){return i;}));
+  for(var k=0;k<order.length;k++){
+    if(givens<=target) break;
+    var i=order[k], bak=g[i]; g[i]=0;
+    if(countSolutions(g.slice(),2)!==1) g[i]=bak; else givens--;
+  }
+  return {grid:g,solution:sol,givens:givens};
+}
+function generate(target){
+  var best=null;
+  for(var t=0;t<28;t++){
+    var r=generateOnce(target);
+    if(!best||r.givens<best.givens) best=r;
+    if(best.givens<=target) break;
+  }
+  return best;
+}
+
+/* ============ config & state ============ */
+var DIFFS=[
+  {id:"easy",      name:"سهل",   givens:42, mistakes:5, hints:3, mult:1,   sub:"42 رقم معطى"},
+  {id:"medium",    name:"متوسط", givens:34, mistakes:4, hints:3, mult:1.5, sub:"34 رقم معطى"},
+  {id:"hard",      name:"صعب",   givens:28, mistakes:3, hints:2, mult:2.5, sub:"28 رقم معطى"},
+  {id:"nightmare", name:"كابوس", givens:23, mistakes:2, hints:1, mult:4,   sub:"حوالي 23 رقم · غلطتين بس"}
+];
+var diff=DIFFS[1];
+var S=null; /* game state */
+var stats={};
+DIFFS.forEach(function(d){stats[d.id]={played:0,won:0,best:null,top:null};});
+var soundOn=true, audioCtx=null;
+
+function $(id){return document.getElementById(id);}
+var boardEl=$("board"), overlay=$("overlay"), vault=$("vault");
+
+/* ============ sound ============ */
+function tone(freq,dur,type,vol,delay){
+  if(!soundOn) return;
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    var t=audioCtx.currentTime+(delay||0);
+    var o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type=type||"sine"; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||.12,t);
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t+dur+.02);
+  }catch(e){}
+}
+var sfx={
+  select:function(){tone(660,.05,"sine",.04);},
+  note:function(){tone(880,.06,"triangle",.06);},
+  good:function(streak){var base=440*Math.pow(2,Math.min(streak,12)/12);tone(base,.14,"triangle",.12);tone(base*2,.1,"sine",.05,.02);},
+  lock:function(){[523,659,784].forEach(function(f,i){tone(f,.22,"triangle",.12,i*.07);});},
+  bad:function(){tone(140,.22,"sawtooth",.09);tone(104,.26,"sawtooth",.07,.03);},
+  hint:function(){tone(1046,.18,"sine",.1);tone(1568,.24,"sine",.07,.08);},
+  win:function(){[392,523,659,784,1046,1318].forEach(function(f,i){tone(f,.4,"triangle",.13,i*.11);});},
+  lose:function(){[330,262,196,147].forEach(function(f,i){tone(f,.4,"triangle",.11,i*.16);});}
+};
+
+/* ============ build static DOM ============ */
+var cellEls=[];
+(function(){
+  for(var i=0;i<81;i++){
+    var r=Math.floor(i/9), c=i%9;
+    var b=document.createElement("button");
+    b.className="cell"+((c===2||c===5)?" br":"")+((r===2||r===5)?" bb":"");
+    b.setAttribute("role","gridcell");
+    b.dataset.i=i;
+    b.addEventListener("click",function(){ select(+this.dataset.i,true); });
+    boardEl.appendChild(b); cellEls.push(b);
+  }
+  var seg=$("diffSeg");
+  DIFFS.forEach(function(d){
+    var b=document.createElement("button");
+    b.innerHTML=d.name+"<small>"+d.sub+"</small>";
+    b.dataset.id=d.id;
+    if(d.id==="nightmare") b.className="nightmare";
+    b.setAttribute("aria-pressed", d===diff ? "true":"false");
+    b.addEventListener("click",function(){
+      diff=d;
+      Array.prototype.forEach.call(seg.children,function(x){x.setAttribute("aria-pressed", x===b?"true":"false");});
+      newGame();
+    });
+    seg.appendChild(b);
+  });
+  var pad=$("pad");
+  for(var n=1;n<=9;n++){
+    (function(n){
+      var b=document.createElement("button");
+      b.className="key"; b.id="key"+n;
+      b.setAttribute("aria-label","رقم "+n);
+      b.addEventListener("click",function(){ input(n); });
+      pad.appendChild(b);
+    })(n);
+  }
+  var lr=$("lockRow");
+  for(var m=1;m<=9;m++){ var l=document.createElement("div"); l.className="lock"; l.id="lock"+m; l.textContent=m; lr.appendChild(l); }
+})();
+
+/* ============ game flow ============ */
+function newGame(){
+  var p=generate(diff.givens);
+  S={
+    puzzle:p.grid.slice(), solution:p.solution, grid:p.grid.slice(),
+    givensCount:p.givens,
+    notes:Array.from({length:81},function(){return new Set();}),
+    hinted:new Set(), scored:new Set(),
+    sel:p.grid.indexOf(0), notesMode:false,
+    mistakes:0, hintsLeft:diff.hints, hintsUsed:0, autoUsed:false,
+    score:0, streak:0, bestStreak:0, correct:0, attempts:0,
+    seconds:0, paused:false, over:false,
+    undo:[], redo:[], lastPop:-1, wrongCell:-1, flashCells:new Set()
+  };
+  stats[diff.id].played++;
+  $("puzzleCode").textContent="VLT-"+Math.floor(4096+Math.random()*61440).toString(16).toUpperCase();
+  overlay.className="overlay"; overlay.innerHTML="";
+  $("pauseLabel").textContent="إيقاف";
+  setMessage("خزنة <b>"+diff.name+"</b> جديدة: <b>"+p.givens+"</b> رقم معطى، و<b>"+(81-p.givens)+"</b> خانة فاضية، وحل وحيد مضمون. ليك <b>"+diff.mistakes+"</b> غلطات و<b>"+diff.hints+"</b> تلميح — ابدأ بالرقم اللي ظاهر أكتر حاجة.");
+  render(); renderStats();
+}
+function snapshot(){
+  return {grid:S.grid.slice(), notes:S.notes.map(function(s){return Array.from(s);}), hinted:Array.from(S.hinted)};
+}
+function restore(s){
+  S.grid=s.grid.slice();
+  S.notes=s.notes.map(function(a){return new Set(a);});
+  S.hinted=new Set(s.hinted);
+}
+function pushUndo(){ S.undo.push(snapshot()); if(S.undo.length>200)S.undo.shift(); S.redo=[]; }
+
+function select(i,sound){
+  if(!S||S.paused||S.over) return;
+  S.sel=i; if(sound) sfx.select(); render();
+}
+
+function input(n){
+  if(!S||S.paused||S.over) return;
+  var i=S.sel;
+  if(i<0||S.puzzle[i]) return;
+
+  if(S.notesMode){
+    if(S.grid[i]) return;
+    pushUndo();
+    if(S.notes[i].has(n)) S.notes[i].delete(n); else S.notes[i].add(n);
+    sfx.note(); render(); return;
+  }
+  if(S.grid[i]===n) return;
+  S.attempts++;
+
+  if(S.solution[i]!==n){
+    S.mistakes++; S.streak=0; S.score-=150; S.wrongCell=i;
+    sfx.bad();
+    vault.classList.remove("shake"); void vault.offsetWidth; vault.classList.add("shake");
+    var left=diff.mistakes-S.mistakes;
+    if(left<=0){ render(); return lose(); }
+    setMessage("الخزنة رفضت الـ<b>"+n+"</b> هنا. فاضلك <b>"+left+"</b> "+(left===1?"غلطة واحدة":"غلطات")+" — راجع مرشحينك قبل ما تدوس.", "bad");
+    render();
+    setTimeout(function(){ if(S){S.wrongCell=-1; render();} },550);
+    return;
+  }
+
+  pushUndo();
+  placeCorrect(i,n,false);
+  S.correct++;
+  S.streak++; S.bestStreak=Math.max(S.bestStreak,S.streak);
+  var gained=0;
+  if(!S.scored.has(i)){
+    S.scored.add(i);
+    gained=Math.round(100*diff.mult)+Math.min(S.streak-1,15)*10;
+    S.score+=gained;
+  }
+  var completed=checkCompletions(i,n);
+  if(S.grid.indexOf(0)===-1){ render(); return win(); }
+  if(completed.length){
+    sfx.lock();
+    setMessage(completed.join("، ")+" — <b>+"+gained+"</b> نقطة. سلسلة الصح بتاعتك <b>"+S.streak+"</b>.", "good");
+  }else{
+    sfx.good(S.streak);
+    if(S.streak>0 && S.streak%10===0)
+      setMessage("<b>"+S.streak+"</b> خانة صح ورا بعض من غير غلطة. إيدك ماشية زي الساعة — <b>+"+gained+"</b>.", "good");
+    else
+      setMessage("صح. الـ<b>"+n+"</b> في مكانها"+(gained?" — <b>+"+gained+"</b> نقطة":"")+". فاضل <b>"+S.grid.filter(function(v){return !v;}).length+"</b> خانة.");
+  }
+  render();
+  clearFlashSoon();
+}
+function placeCorrect(i,n,isHint){
+  S.grid[i]=n; S.notes[i].clear(); S.lastPop=i;
+  if(isHint) S.hinted.add(i);
+  PEERS[i].forEach(function(p){ S.notes[p].delete(n); });
+}
+function checkCompletions(i,n){
+  var msgs=[];
+  S.flashCells=new Set();
+  var r=Math.floor(i/9), c=i%9, b=Math.floor(r/3)*3+Math.floor(c/3);
+  UNITS.forEach(function(u){
+    var mine=(u.type==="row"&&u.idx===r)||(u.type==="col"&&u.idx===c)||(u.type==="box"&&u.idx===b);
+    if(mine && u.cells.every(function(x){return S.grid[x];})){
+      u.cells.forEach(function(x){S.flashCells.add(x);});
+      msgs.push(u.type==="row"?"الصف "+(r+1)+" اكتمل":u.type==="col"?"العمود "+(c+1)+" اكتمل":"المربع اكتمل");
+    }
+  });
+  if(S.grid.filter(function(v){return v===n;}).length===9)
+    msgs.push("قفل الـ<b>"+n+"</b> اتفتح");
+  return msgs;
+}
+var flashTimer=null;
+function clearFlashSoon(){
+  clearTimeout(flashTimer);
+  flashTimer=setTimeout(function(){ if(S){S.flashCells=new Set(); S.lastPop=-1; render();} },750);
+}
+
+function erase(){
+  if(!S||S.paused||S.over) return;
+  var i=S.sel;
+  if(i<0||S.puzzle[i]) return;
+  if(!S.grid[i] && !S.notes[i].size) return;
+  pushUndo(); S.grid[i]=0; S.notes[i].clear(); S.hinted.delete(i);
+  tone(320,.08,"triangle",.07); render();
+}
+
+/* ---- hint with real reasoning ---- */
+function explain(i){
+  var n=S.solution[i], r=Math.floor(i/9), c=i%9, b=Math.floor(r/3)*3+Math.floor(c/3);
+  var cands=candidates(S.grid,i);
+  if(cands.length===1)
+    return "دي <b>وحيد عريان</b>: صفها وعمودها ومربعها مانعين كل الأرقام ما عدا الـ<b>"+n+"</b>.";
+  var names={row:"الصف "+(r+1), col:"العمود "+(c+1), box:"المربع ده"};
+  var mine=UNITS.filter(function(u){
+    return (u.type==="row"&&u.idx===r)||(u.type==="col"&&u.idx===c)||(u.type==="box"&&u.idx===b);
+  });
+  for(var k=0;k<mine.length;k++){
+    var u=mine[k];
+    var spots=u.cells.filter(function(x){ return !S.grid[x] && candidates(S.grid,x).indexOf(n)>-1; });
+    if(spots.length===1)
+      return "دي <b>وحيد مستخبي</b>: الـ<b>"+n+"</b> في "+names[u.type]+" مالوش أي خانة تانية ممكنة غير دي، حتى لو شكلها يقبل "+cands.filter(function(x){return x!==n;}).join(" و")+".";
+  }
+  return "الخانة دي مرشحينها <b>"+cands.join("، ")+"</b>، بس تتبّع السلاسل بيحسمها: أي اختيار غير الـ<b>"+n+"</b> بيوصّل لتناقض قدام. دي من خانات الشغل التقيل.";
+}
+function hint(){
+  if(!S||S.paused||S.over||S.hintsLeft<=0) return;
+  var i=S.sel;
+  if(i<0||S.grid[i]){
+    /* pick the most instructive empty cell: fewest candidates */
+    var best=-1,bestN=10;
+    for(var k=0;k<81;k++) if(!S.grid[k]){
+      var n=candidates(S.grid,k).length;
+      if(n<bestN){bestN=n;best=k;}
+    }
+    i=best;
+  }
+  if(i<0) return;
+  var why=explain(i);
+  pushUndo();
+  S.hintsLeft--; S.hintsUsed++; S.score-=200; S.streak=0; S.sel=i;
+  placeCorrect(i,S.solution[i],true);
+  S.scored.add(i);
+  checkCompletions(i,S.solution[i]);
+  sfx.hint();
+  setMessage(why+" <span style='color:var(--muted)'>(−200 نقطة، فاضل "+S.hintsLeft+" تلميح)</span>");
+  if(S.grid.indexOf(0)===-1){ render(); return win(); }
+  render(); clearFlashSoon();
+}
+function autoNotes(){
+  if(!S||S.paused||S.over||S.autoUsed) return;
+  pushUndo();
+  S.autoUsed=true; S.score-=300;
+  var singles=0;
+  for(var i=0;i<81;i++) if(!S.grid[i]){
+    var c=candidates(S.grid,i);
+    S.notes[i]=new Set(c);
+    if(c.length===1) singles++;
+  }
+  sfx.hint();
+  setMessage("كل المرشحين اتكتبوا (−300). في <b>"+singles+"</b> "+(singles===1?"خانة مرشحها واحد بس":"خانات مرشحها واحد بس")+" دلوقتي — دي بدايتك المجانية، وبعدها دوّر على الأزواج والمحبوسين.");
+  render();
+}
+function undo(){
+  if(!S||S.paused||S.over||!S.undo.length) return;
+  S.redo.push(snapshot()); restore(S.undo.pop()); S.lastPop=-1; tone(300,.07,"triangle",.06); render();
+}
+function redo(){
+  if(!S||S.paused||S.over||!S.redo.length) return;
+  S.undo.push(snapshot()); restore(S.redo.pop()); S.lastPop=-1; tone(380,.07,"triangle",.06); render();
+}
+
+/* ============ end states ============ */
+function fmt(s){ var m=Math.floor(s/60), x=s%60; return m+":"+(x<10?"0":"")+x; }
+function win(){
+  S.over=true;
+  var par={easy:360,medium:600,hard:900,nightmare:1500}[diff.id];
+  var timeBonus=Math.max(0, Math.round((par-S.seconds)*diff.mult));
+  S.score+=timeBonus;
+  var st=stats[diff.id];
+  st.won++;
+  if(st.best===null||S.seconds<st.best) st.best=S.seconds;
+  if(st.top===null||S.score>st.top) st.top=S.score;
+  var stars=(S.mistakes===0&&S.hintsUsed===0)?3:(S.mistakes<=1&&S.hintsUsed<=1)?2:1;
+  sfx.win();
+  var title=diff.id==="nightmare" ? "كسرت الكابوس" : "الخزنة اتفتحت";
+  var line=stars===3 ? "من غير غلطة ولا تلميح. ده مش حظ — ده استنتاج نضيف من أول خانة لآخر خانة."
+        : stars===2 ? "شغل محترف. غلطة أو تلميح بالكتير، والباقي كله بدماغك."
+        : "اتفتحت، وده اللي يهم. المرة الجاية جرّب تقلّل التلميحات وتزوّد الملاحظات.";
+  overlay.innerHTML=
+    '<div class="stars">'+"★★★".split("").map(function(s,i){return i<stars?s:'<span class="off">★</span>';}).join("")+"</div>"+
+    "<h2>"+title+"</h2><p>"+line+"</p>"+
+    '<div class="final">'+
+      '<div><div class="k">النقاط</div><div class="v">'+S.score.toLocaleString("en")+"</div></div>"+
+      '<div><div class="k">الوقت</div><div class="v">'+fmt(S.seconds)+"</div></div>"+
+      '<div><div class="k">مكافأة الوقت</div><div class="v">+'+timeBonus.toLocaleString("en")+"</div></div>"+
+      '<div><div class="k">أطول سلسلة</div><div class="v">'+S.bestStreak+"</div></div>"+
+    "</div>"+
+    '<button class="tool-btn primary" id="againBtn">خزنة تانية</button>';
+  overlay.className="overlay show";
+  $("againBtn").addEventListener("click",newGame);
+  setMessage("تسعة أقفال مفتوحين في <b>"+fmt(S.seconds)+"</b>، بـ<b>"+S.mistakes+"</b> غلطات و<b>"+S.hintsUsed+"</b> تلميح. دقتك <b>"+accuracy()+"</b>.", "good");
+  render(); renderStats();
+}
+function lose(){
+  S.over=true; sfx.lose();
+  var filled=S.grid.filter(function(v){return v;}).length;
+  overlay.innerHTML=
+    '<div class="dial-big"></div>'+
+    "<h2>الخزنة قفلت عليك</h2>"+
+    "<p>خلّصت غلطاتك الـ"+diff.mistakes+" ونظام الأمان قفلها. كنت واصل لـ"+Math.round(filled/81*100)+"٪ من الشبكة — الملاحظات قبل الدوس هي الفرق كله.</p>"+
+    '<div class="final">'+
+      '<div><div class="k">النقاط</div><div class="v">'+S.score.toLocaleString("en")+"</div></div>"+
+      '<div><div class="k">الوقت</div><div class="v">'+fmt(S.seconds)+"</div></div>"+
+      '<div><div class="k">خانات صح</div><div class="v">'+S.correct+"</div></div>"+
+      '<div><div class="k">الدقة</div><div class="v">'+accuracy()+"</div></div>"+
+    "</div>"+
+    '<button class="tool-btn primary" id="againBtn">حاول تاني</button>';
+  overlay.className="overlay show";
+  $("againBtn").addEventListener("click",newGame);
+  setMessage("اتقفلت. نصيحة للجولة الجاية: لو الخانة مرشحينها أكتر من واحد ومش شايف إثبات، سيبها ودوّر على وحيد مستخبي في حتة تانية.", "bad");
+  render(); renderStats();
+}
+function accuracy(){
+  return S.attempts ? Math.round(S.correct/S.attempts*100)+"٪" : "—";
+}
+function setPaused(p){
+  if(!S||S.over) return;
+  S.paused=p;
+  $("pauseLabel").textContent=p?"كمّل":"إيقاف";
+  if(p){
+    overlay.innerHTML='<div class="dial-big"></div><h2>موقوفة مؤقتًا</h2><p>الشبكة مستخبية عشان محدش يبص عليها وانت مش موجود. الوقت واقف معاك.</p><button class="tool-btn primary" id="resumeBtn">كمّل كسر</button>';
+    overlay.className="overlay show";
+    $("resumeBtn").addEventListener("click",function(){setPaused(false);});
+  }else{
+    overlay.className="overlay"; overlay.innerHTML="";
+  }
+  render();
+}
+
+/* ============ render ============ */
+function setMessage(html,kind){
+  $("messageText").innerHTML=html;
+  $("message").className="message"+(kind?" "+kind:"");
+}
+function render(){
+  if(!S) return;
+  var sel=S.sel, selVal=sel>=0?S.grid[sel]:0;
+  var peerSet=sel>=0?new Set(PEERS[sel]):new Set();
+  for(var i=0;i<81;i++){
+    var el=cellEls[i], v=S.grid[i];
+    var cls="cell";
+    var r=Math.floor(i/9), c=i%9;
+    if(c===2||c===5) cls+=" br";
+    if(r===2||r===5) cls+=" bb";
+    if(S.puzzle[i]) cls+=" given"; else if(S.hinted.has(i)) cls+=" hinted"; else if(v) cls+=" user";
+    if(i===sel) cls+=" sel";
+    else if(selVal && v===selVal) cls+=" same";
+    else if(peerSet.has(i)) cls+=" peer";
+    if(i===S.wrongCell) cls+=" wrong";
+    if(S.flashCells.has(i)) cls+=" flash";
+    el.className=cls;
+    if(v){
+      el.innerHTML= i===S.lastPop ? '<span class="pop">'+v+"</span>" : String(v);
+      el.setAttribute("aria-label","صف "+(r+1)+" عمود "+(c+1)+": "+v+(S.puzzle[i]?" (معطى)":""));
+    }else if(S.notes[i].size){
+      var h='<span class="notes">';
+      for(var n=1;n<=9;n++)
+        h+="<span"+(S.notes[i].has(n)&&n===selVal?' class="hot"':"")+">"+(S.notes[i].has(n)?n:"")+"</span>";
+      el.innerHTML=h+"</span>";
+      el.setAttribute("aria-label","صف "+(r+1)+" عمود "+(c+1)+": فاضية، مرشحين "+Array.from(S.notes[i]).join(" "));
+    }else{
+      el.innerHTML="";
+      el.setAttribute("aria-label","صف "+(r+1)+" عمود "+(c+1)+": فاضية");
+    }
+  }
+  /* status */
+  $("stTime").textContent=fmt(S.seconds);
+  $("stScore").textContent=S.score.toLocaleString("en");
+  $("stMistakes").innerHTML=S.mistakes+"<small>/"+diff.mistakes+"</small>";
+  $("stMistakeBox").className="stat"+(diff.mistakes-S.mistakes<=1&&!S.over?" warn":"");
+  var pips=$("mistakePips"); pips.innerHTML="";
+  for(var k=0;k<diff.mistakes;k++){ var d=document.createElement("i"); if(k<S.mistakes)d.className="used"; pips.appendChild(d); }
+  var left=S.grid.filter(function(v){return !v;}).length;
+  $("stLeft").textContent=left;
+  $("stAcc").textContent=accuracy();
+  var pct=Math.round((81-left-S.givensCount)/(81-S.givensCount)*100);
+  if(left===0) pct=100;
+  $("dial").style.setProperty("--p",pct);
+  $("dialPct").textContent=pct+"%";
+  $("streakLine").innerHTML="سلسلة الصح: <b>"+S.streak+"</b>"+(S.bestStreak>2?" · أطول سلسلة في الجولة: <b>"+S.bestStreak+"</b>":"")+(S.streak>=5?" · كل خانة دلوقتي عليها مكافأة":"");
+  /* pad + locks */
+  for(var n2=1;n2<=9;n2++){
+    var count=S.grid.filter(function(v){return v===n2;}).length;
+    var rem=9-count, key=$("key"+n2);
+    key.innerHTML=n2+"<small>"+(rem===0?'<b>✓</b> <span class="word">اكتمل</span>':'<span class="word">فاضل </span><b>'+rem+"</b>")+"</small>";
+    key.classList.toggle("done",rem===0&&!S.notesMode);
+    $("lock"+n2).classList.toggle("open",rem===0);
+  }
+  $("pad").classList.toggle("notes-on",S.notesMode);
+  $("padHint").innerHTML=S.notesMode
+    ? "وضع <b>الملاحظات</b> شغّال — الأرقام اللي تدوسها هتتكتب صغيرة جوّه الخانة"
+    : "الرقم الصغير تحت كل زرار = كام مرة لسه فاضل في الشبكة";
+  $("notesBtn").setAttribute("aria-pressed",S.notesMode?"true":"false");
+  $("notesBadge").hidden=!S.notesMode;
+  $("hintBadge").textContent=S.hintsLeft;
+  $("hintBtn").disabled=S.hintsLeft<=0||S.over;
+  $("autoBtn").disabled=S.autoUsed||S.over;
+  $("undoBtn").disabled=!S.undo.length||S.over;
+  $("redoBtn").disabled=!S.redo.length||S.over;
+  $("eraseBtn").disabled=S.over;
+}
+function renderStats(){
+  $("statsBody").innerHTML=DIFFS.map(function(d){
+    var s=stats[d.id];
+    return "<tr><td>"+d.name+"</td><td>"+s.played+"</td><td>"+s.won+"</td><td>"+
+      (s.played?Math.round(s.won/s.played*100)+"٪":"—")+"</td><td>"+
+      (s.best===null?"—":fmt(s.best))+"</td><td>"+
+      (s.top===null?"—":s.top.toLocaleString("en"))+"</td></tr>";
+  }).join("");
+}
+
+/* ============ controls ============ */
+$("newBtn").addEventListener("click",newGame);
+$("undoBtn").addEventListener("click",undo);
+$("redoBtn").addEventListener("click",redo);
+$("eraseBtn").addEventListener("click",erase);
+$("hintBtn").addEventListener("click",hint);
+$("autoBtn").addEventListener("click",autoNotes);
+$("notesBtn").addEventListener("click",function(){
+  if(!S||S.over) return;
+  S.notesMode=!S.notesMode; sfx.note(); render();
+});
+$("pauseBtn").addEventListener("click",function(){ if(S) setPaused(!S.paused); });
+$("soundBtn").addEventListener("click",function(){
+  soundOn=!soundOn;
+  this.setAttribute("aria-pressed",soundOn?"true":"false");
+  Array.prototype.forEach.call(this.querySelectorAll(".wave"),function(w){w.style.display=soundOn?"":"none";});
+  if(soundOn) sfx.note();
+});
+document.addEventListener("keydown",function(e){
+  if(!S) return;
+  var k=e.key;
+  if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==="z"){e.preventDefault();undo();return;}
+  if((e.ctrlKey||e.metaKey)&&(k.toLowerCase()==="y")){e.preventDefault();redo();return;}
+  if(k>="1"&&k<="9"){input(+k);return;}
+  if(k==="Backspace"||k==="Delete"||k==="0"){e.preventDefault();erase();return;}
+  if(k.toLowerCase()==="n"||k==="ن"){S.notesMode=!S.notesMode;render();return;}
+  if(k.toLowerCase()==="h"){hint();return;}
+  if(k.toLowerCase()==="p"){setPaused(!S.paused);return;}
+  if(S.paused||S.over) return;
+  var r=Math.floor(S.sel/9), c=S.sel%9, moved=true;
+  if(k==="ArrowRight") c=Math.min(8,c+1);
+  else if(k==="ArrowLeft") c=Math.max(0,c-1);
+  else if(k==="ArrowDown") r=Math.min(8,r+1);
+  else if(k==="ArrowUp") r=Math.max(0,r-1);
+  else moved=false;
+  if(moved){e.preventDefault();S.sel=r*9+c;render();}
+});
+setInterval(function(){
+  if(S&&!S.paused&&!S.over){ S.seconds++; $("stTime").textContent=fmt(S.seconds); }
+},1000);
+
+newGame();
+})();
+</script>
+</body>
+</html>

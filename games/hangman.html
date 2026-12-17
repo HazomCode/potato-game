@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Hangman — جسر الحروف</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#e6edf0; --panel:#f7fafb; --panel2:#dde7eb; --ink:#17262e; --muted:#5c707a;
+    --line:#c3d2d9; --accent:#0d7a6f; --accent-ink:#ffffff; --hot:#d9542b; --gold:#c98a12;
+    --good:#147a4d; --bad:#c93b2e; --key:#ffffff; --key-line:#b9cbd3; --shadow:0 14px 34px rgba(23,50,64,.13);
+    --slot:#ffffff;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0c161c; --panel:#13232c; --panel2:#1a2e39; --ink:#e8f1f4; --muted:#9db3bd;
+      --line:#2a414d; --accent:#2bb3a3; --accent-ink:#06231f; --hot:#ff7a4d; --gold:#f0b84a;
+      --good:#4cc98a; --bad:#ff6f60; --key:#1b303c; --key-line:#33505f; --shadow:0 14px 34px rgba(0,0,0,.35);
+      --slot:#0f1e27;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"IBM Plex Sans Arabic","Cairo",system-ui,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,select{font:inherit; min-height:2.5rem}
+  button{cursor:pointer}
+  button:focus-visible,select:focus-visible{outline:3px solid var(--gold); outline-offset:2px}
+  .wrap{max-width:1180px; margin:0 auto; padding:18px 16px 40px}
+
+  /* ---------- top HUD ---------- */
+  .hud{display:flex; flex-wrap:wrap; gap:10px; align-items:stretch; margin-bottom:12px}
+  .stat{
+    flex:1 1 110px; background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    padding:8px 14px 10px; min-width:104px;
+  }
+  .stat .k{font-size:.78rem; color:var(--muted); font-weight:600}
+  .stat .v{font-family:"Cairo",sans-serif; font-size:1.55rem; font-weight:900; line-height:1.15; font-variant-numeric:tabular-nums}
+  .stat .v small{font-size:.8rem; font-weight:700; color:var(--muted)}
+  .stat.timer .v{color:var(--accent)}
+  .stat.timer.danger .v{color:var(--bad)}
+  .stat.timer.frozen .v{color:#3d9bd6}
+  .timerbar{height:5px; border-radius:99px; background:var(--panel2); overflow:hidden; margin-top:4px}
+  .timerbar i{display:block; height:100%; background:var(--accent); border-radius:99px; transition:width .25s linear}
+  .stat.timer.danger .timerbar i{background:var(--bad)}
+  .stat.timer.frozen .timerbar i{background:#3d9bd6}
+  .hud-btns{display:flex; gap:8px; align-items:stretch}
+  .icon-btn{
+    background:var(--panel); border:1px solid var(--line); color:var(--ink); border-radius:14px;
+    padding:6px 14px; font-weight:700; font-size:.9rem; display:flex; align-items:center; gap:7px; min-height:44px;
+  }
+  .icon-btn:hover{border-color:var(--accent)}
+  .icon-btn svg{width:19px;height:19px;flex:none}
+
+  /* ---------- setup ---------- */
+  .setup{
+    display:flex; flex-wrap:wrap; gap:12px 18px; align-items:center; background:var(--panel);
+    border:1px solid var(--line); border-radius:16px; padding:12px 16px; margin-bottom:14px;
+  }
+  .setup .lbl{font-weight:800; font-family:"Cairo",sans-serif; font-size:.95rem}
+  .seg{display:flex; background:var(--panel2); border-radius:12px; padding:4px; gap:2px; flex-wrap:wrap}
+  .seg button{
+    border:0; background:transparent; color:var(--muted); font-weight:800; font-family:"Cairo",sans-serif;
+    padding:6px 16px; border-radius:9px; min-height:40px; font-size:.95rem;
+  }
+  .seg button[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink)}
+  .seg button[data-diff="nightmare"][aria-pressed="true"]{background:var(--hot); color:#fff}
+  select{
+    background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:12px;
+    padding:6px 12px; font-weight:700; min-height:44px;
+  }
+  .diff-note{flex-basis:100%; font-size:.88rem; color:var(--muted); margin:0}
+  .diff-note b{color:var(--ink)}
+
+  /* ---------- main grid ---------- */
+  .grid{display:grid; grid-template-columns:1.08fr .92fr; gap:14px; align-items:start}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow)}
+  .scene-card{overflow:hidden}
+  .scene-card svg{display:block; width:100%; height:auto}
+  .scene-foot{display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; padding:12px 16px 14px}
+  .planks{display:flex; align-items:center; gap:5px}
+  .planks .t{font-size:.85rem; font-weight:700; color:var(--muted); margin-inline-end:4px}
+  .pip{width:22px; height:9px; border-radius:3px; background:#b07a45; border:1px solid #8a5c30}
+  .pip.gone{background:transparent; border-style:dashed; border-color:var(--line); transform:rotate(-14deg) translateY(3px)}
+  .status{font-weight:700; font-size:.95rem; min-height:1.5em}
+  .status.good{color:var(--good)} .status.bad{color:var(--bad)}
+
+  .play{padding:18px 18px 20px}
+  .cat-row{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:6px}
+  .chip{
+    background:var(--panel2); border:1px solid var(--line); border-radius:99px; padding:4px 14px;
+    font-weight:800; font-family:"Cairo",sans-serif; font-size:.92rem;
+  }
+  .chip.len{color:var(--muted); font-weight:700}
+  .word{display:flex; flex-wrap:wrap; gap:18px 26px; justify-content:center; padding:20px 4px 8px; min-height:104px; align-items:flex-start}
+  .wgroup{display:flex; gap:6px}
+  .slot{
+    width:42px; height:56px; border-radius:10px; background:var(--slot); border:2px solid var(--line);
+    border-bottom:4px solid var(--accent); display:flex; align-items:center; justify-content:center;
+    font-family:"Cairo",sans-serif; font-size:1.7rem; font-weight:900;
+  }
+  .slot.filled{border-color:var(--accent); animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+  .slot.missed{color:var(--bad); border-color:var(--bad)}
+  @keyframes pop{0%{transform:translateY(8px) scale(.8)}100%{transform:none}}
+  .word.shake{animation:shake .4s}
+  @keyframes shake{0%,100%{transform:none}25%{transform:translateX(6px)}75%{transform:translateX(-6px)}}
+
+  .hint-box{
+    background:var(--panel2); border-radius:12px; padding:10px 14px; font-size:.95rem; margin:10px 0 14px;
+    min-height:46px; display:flex; align-items:center; gap:8px;
+  }
+  .hint-box .h-ico{flex:none; color:var(--gold); display:flex}
+  .hint-box.dim{color:var(--muted)}
+
+  .tools{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px}
+  .tool{
+    flex:1 1 130px; background:transparent; border:1.5px solid var(--accent); color:var(--ink);
+    border-radius:12px; padding:7px 10px; font-weight:800; font-family:"Cairo",sans-serif; font-size:.92rem;
+    display:flex; flex-direction:column; align-items:center; gap:0; line-height:1.35; min-height:52px; justify-content:center;
+  }
+  .tool small{font-family:"IBM Plex Sans Arabic",sans-serif; font-weight:600; color:var(--muted); font-size:.74rem}
+  .tool:hover:not(:disabled){background:var(--panel2)}
+  .tool:disabled{opacity:.38; cursor:not-allowed; border-color:var(--line)}
+
+  .kb{display:grid; grid-template-columns:repeat(8,1fr); gap:7px}
+  .key{
+    background:var(--key); border:1px solid var(--key-line); border-bottom-width:3px; color:var(--ink);
+    border-radius:11px; font-family:"Cairo",sans-serif; font-size:1.25rem; font-weight:800;
+    min-height:52px; padding:2px 0; transition:transform .08s;
+  }
+  .key:hover:not(:disabled){border-color:var(--accent); transform:translateY(-2px)}
+  .key.hit{background:var(--good); border-color:var(--good); color:#fff}
+  .key.miss{background:transparent; color:var(--bad); border-color:var(--line); text-decoration:line-through; opacity:.55}
+  .key.elim{opacity:.22}
+  .key:disabled{cursor:default}
+
+  .actions{display:flex; gap:8px; margin-top:16px; flex-wrap:wrap}
+  .btn{
+    border:0; border-radius:12px; padding:10px 22px; font-family:"Cairo",sans-serif; font-weight:900;
+    font-size:1rem; min-height:48px; background:var(--accent); color:var(--accent-ink);
+  }
+  .btn.ghost{background:transparent; border:1.5px solid var(--line); color:var(--ink)}
+  .btn:hover{filter:brightness(1.07)}
+
+  /* ---------- bottom info ---------- */
+  .below{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px}
+  .below .card{padding:16px 18px}
+  .below h2{font-family:"Cairo",sans-serif; font-size:1.08rem; font-weight:900; margin:0 0 10px}
+  .stats-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px 8px}
+  .stats-grid .k{font-size:.78rem; color:var(--muted); font-weight:600}
+  .stats-grid .v{font-family:"Cairo",sans-serif; font-size:1.3rem; font-weight:900; font-variant-numeric:tabular-nums}
+  .freq{display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 10px}
+  .freq span{
+    background:var(--panel2); border-radius:9px; padding:3px 11px; font-family:"Cairo",sans-serif;
+    font-weight:900; font-size:1.05rem;
+  }
+  .freq span i{font-style:normal; font-size:.72rem; color:var(--muted); font-weight:700; margin-inline-start:4px}
+  .below p{margin:0 0 8px; font-size:.92rem; line-height:1.75; color:var(--muted)}
+  .below p b{color:var(--ink)}
+
+  /* ---------- overlay / dialog ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(6,18,24,.62); display:none; align-items:center; justify-content:center;
+    padding:18px; z-index:50;
+  }
+  .overlay.open{display:flex}
+  .sheet{
+    background:var(--panel); color:var(--ink); border-radius:20px; max-width:480px; width:100%;
+    padding:26px 26px 24px; box-shadow:var(--shadow); max-height:92vh; overflow:auto;
+    padding-bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  }
+  .sheet h2{font-family:"Cairo",sans-serif; font-weight:900; font-size:1.7rem; margin:0 0 4px}
+  .sheet .answer{font-family:"Cairo",sans-serif; font-size:2rem; font-weight:900; color:var(--accent); margin:6px 0 2px}
+  .sheet .fact{
+    background:var(--panel2); border-radius:14px; padding:13px 16px; line-height:1.8; font-size:.98rem; margin:14px 0;
+  }
+  .sheet .fact b{color:var(--gold)}
+  .breakdown{width:100%; border-collapse:collapse; font-size:.95rem; margin-bottom:16px}
+  .breakdown td{padding:6px 2px; border-bottom:1px solid var(--line); color:var(--muted)}
+  .breakdown td:last-child{text-align:left; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums}
+  .breakdown tr.total td{border-bottom:0; font-family:"Cairo",sans-serif; font-weight:900; font-size:1.1rem; color:var(--ink)}
+  .sheet .btn{width:100%}
+  .sheet ul{margin:6px 0 14px; padding-inline-start:20px; line-height:1.9; font-size:.96rem}
+  .sheet h3{font-family:"Cairo",sans-serif; font-weight:900; margin:16px 0 4px; font-size:1.05rem}
+  .sheet p{line-height:1.8; font-size:.96rem; margin:4px 0}
+
+  @media (max-width:880px){
+    .grid{grid-template-columns:1fr}
+    .below{grid-template-columns:1fr}
+    .kb{grid-template-columns:repeat(6,1fr)}
+    .slot{width:38px; height:52px; font-size:1.5rem}
+    .word{gap:14px 20px; min-height:92px}
+  }
+  @media (max-width:420px){
+    .wrap{padding:12px 10px 32px}
+    .slot{width:33px; height:48px; font-size:1.35rem}
+    .wgroup{gap:4px}
+    .key{min-height:50px; font-size:1.15rem}
+    .stat{min-width:88px; padding:7px 11px 8px}
+    .stat .v{font-size:1.3rem}
+    .seg button{padding:6px 12px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important; transition:none !important}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <section class="hud" aria-label="النتيجة">
+    <div class="stat"><div class="k">النقط</div><div class="v" id="hudScore">0</div></div>
+    <div class="stat"><div class="k">سلسلة الفوز</div><div class="v" id="hudStreak">0 <small>ورا بعض</small></div></div>
+    <div class="stat"><div class="k">الجولة</div><div class="v" id="hudRound">1</div></div>
+    <div class="stat timer" id="timerStat">
+      <div class="k" id="timerLabel">الوقت الباقي</div>
+      <div class="v" id="hudTimer">3:00</div>
+      <div class="timerbar"><i id="timerFill" style="width:100%"></i></div>
+    </div>
+    <div class="hud-btns">
+      <button class="icon-btn" id="soundBtn" aria-pressed="true" title="الصوت">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor" stroke="none"/><g id="soundWaves"><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></g></svg>
+        <span id="soundTxt">الصوت شغال</span>
+      </button>
+      <button class="icon-btn" id="helpBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.5 9.2A2.6 2.6 0 1 1 12 12.4V14"/><circle cx="12" cy="17.4" r=".6" fill="currentColor"/></svg>
+        إزاي تلعب؟
+      </button>
+    </div>
+  </section>
+
+  <section class="setup" aria-label="إعدادات اللعبة">
+    <span class="lbl">الصعوبة</span>
+    <div class="seg" id="diffSeg" role="group" aria-label="مستوى الصعوبة">
+      <button data-diff="easy" aria-pressed="true">سهل</button>
+      <button data-diff="medium" aria-pressed="false">متوسط</button>
+      <button data-diff="hard" aria-pressed="false">صعب</button>
+      <button data-diff="nightmare" aria-pressed="false">كابوس</button>
+    </div>
+    <label class="lbl" for="catSel">الفئة</label>
+    <select id="catSel">
+      <option value="random">عشوائي — فاجئني</option>
+    </select>
+    <p class="diff-note" id="diffNote"></p>
+  </section>
+
+  <div class="grid">
+    <section class="card scene-card" aria-label="جسر الحروف">
+      <div id="scene"></div>
+      <div class="scene-foot">
+        <div class="planks" id="planks"></div>
+        <div class="status" id="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="card play" aria-label="الكلمة">
+      <div class="cat-row">
+        <span class="chip" id="catChip">—</span>
+        <span class="chip len" id="lenChip">—</span>
+        <span class="chip len" id="roundPts"></span>
+      </div>
+      <div class="word" id="word" aria-label="الكلمة المخفية"></div>
+      <div class="hint-box dim" id="hintBox">
+        <span class="h-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.7 1 1.5 1 2.5h6c0-1 .2-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg></span>
+        <span id="hintTxt">التلميح مستخبي… دوس «تلميح» لو علّقت.</span>
+      </div>
+
+      <div class="tools">
+        <button class="tool" id="toolHint">تلميح<small id="toolHintSub"></small></button>
+        <button class="tool" id="toolElim">استبعاد ٤ حروف<small>يشيل حروف غلط من اللوحة</small></button>
+        <button class="tool" id="toolFreeze">تجميد الوقت<small>يوقف العدّاد ١٥ ثانية</small></button>
+      </div>
+
+      <div class="kb" id="kb" aria-label="لوحة الحروف"></div>
+
+      <div class="actions">
+        <button class="btn ghost" id="skipBtn">كلمة تانية</button>
+        <button class="btn ghost" id="giveUpBtn">استسلم وشوف الإجابة</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="below">
+    <section class="card" aria-label="إحصائياتك">
+      <h2>أرقامك في الرحلة دي</h2>
+      <div class="stats-grid" id="statsGrid"></div>
+    </section>
+    <section class="card" aria-label="نصايح">
+      <h2>خزنة الحروف</h2>
+      <p>أكتر حروف بتتكرر في العربي، ابدأ بيها قبل ما تخمّن على عماك:</p>
+      <div class="freq">
+        <span>ا<i>الأكتر</i></span><span>ل</span><span>م</span><span>ن</span><span>ه</span><span>ي</span><span>و</span><span>ر</span><span>ت</span><span>ب</span><span>ع</span><span>س</span>
+      </div>
+      <p>كلمة آخرها <b>ة</b> غالبًا مؤنثة، ولو ظهرت <b>ال</b> في الأول يبقى اللي بعدها اسم معرّف. الحروف النادرة زي <b>ظ</b> و<b>ذ</b> و<b>ث</b> سيبها للآخر خالص — كل غلطة بلوح بيقع من الجسر، والتمساح تحت مستني.</p>
+      <p id="bankNote"></p>
+    </section>
+  </div>
+</main>
+
+<div class="overlay" id="endOverlay" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+  <div class="sheet">
+    <h2 id="endTitle"></h2>
+    <p id="endSub" style="color:var(--muted)"></p>
+    <div class="answer" id="endWord"></div>
+    <div class="fact" id="endFact"></div>
+    <table class="breakdown" id="endTable"></table>
+    <button class="btn" id="nextBtn">الكلمة اللي بعدها</button>
+  </div>
+</div>
+
+<div class="overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="sheet">
+    <h2 id="helpTitle">إزاي تلعب جسر الحروف؟</h2>
+    <p>المستكشف عايز يعدّي الجسر المعلق ويوصل لصندوق الكنز، وانت اللي هتعدّيه: كل حرف صح بيقرّبه خطوة، وكل حرف غلط بيوقّع لوح من تحت رجليه ويقرّب التمساح اللي في النهر تحت.</p>
+    <ul>
+      <li>خمّن الحروف من اللوحة، أو اكتب بالكيبورد العربي على طول.</li>
+      <li>الحرف الصح بيظهر في كل أماكنه في الكلمة مرة واحدة.</li>
+      <li>الهمزات مش هتفرق: دوس «ا» وهتتكشف أ وإ وآ كمان، و«ي» بتكشف ى.</li>
+      <li>خلّص الكلمة قبل ما الألواح تخلص وقبل ما الوقت يخلص.</li>
+    </ul>
+    <h3>المستويات</h3>
+    <ul>
+      <li><b>سهل:</b> كلمات قصيرة، ٨ ألواح، ٣ تلميحات، ٣ دقايق.</li>
+      <li><b>متوسط:</b> كلمات أطول، ٦ ألواح، تلميحين، دقيقتين ونص.</li>
+      <li><b>صعب:</b> كلمات وعبارات طويلة، ٥ ألواح، تلميح واحد، وكل غلطة بتنقص ٥ ثواني من وقتك.</li>
+      <li><b>كابوس:</b> عبارات تقيلة، ٤ ألواح بس، من غير أي أدوات، ٧٠ ثانية، وكل غلطة بـ٨ ثواني. بالتوفيق يا بطل.</li>
+    </ul>
+    <h3>الأدوات</h3>
+    <ul>
+      <li><b>تلميح:</b> أول دوسة بتوريك تلميح عن الكلمة، واللي بعدها بتكشف حرف. كل تلميح بيخصم ٣٠ نقطة من مكافأة الجولة.</li>
+      <li><b>استبعاد ٤ حروف:</b> بيشيل ٤ حروف غلط من اللوحة، مرة واحدة في الجولة.</li>
+      <li><b>تجميد الوقت:</b> بيوقف العدّاد ١٥ ثانية تاخد فيها نفَسك.</li>
+    </ul>
+    <h3>النقط</h3>
+    <p>كل حرف صح بـ١٠ نقط عن كل مرة بيظهر فيها. الفوز له مكافأة على حسب الصعوبة، زائد نقط على الوقت والألواح الباقية، ومكافأة سلسلة لو بتكسب ورا بعض، و٥٠ نقطة زيادة لو عدّيت من غير ولا غلطة. وبعد كل كلمة هتلاقي معلومة حقيقية عنها، كسبت أو خسرت.</p>
+    <button class="btn" id="helpClose" style="margin-top:16px">يلا بينا</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= بنك الكلمات: [الكلمة، تلميح، معلومة] ================= */
+var BANK = {
+"حيوانات":[
+["أسد","ملك الغابة وصاحب أعلى زئير","زئير الأسد ممكن يتسمع من على بُعد حوالي ٨ كيلومتر في السافانا المفتوحة."],
+["نمر","قط كبير مخطط، كل واحد فيهم خطوطه مختلفة","مافيش نمرين عندهم نفس نمط الخطوط، زي بصمة الإصبع عند البشر بالظبط."],
+["فيل","أكبر حيوان بري على الكوكب","الفيل بيقدر يتعرف على نفسه في المراية، ودي قدرة نادرة جدًا في عالم الحيوان."],
+["زرافة","أطول حيوان بري، رقبتها لوحدها حكاية","رقبة الزرافة فيها ٧ فقرات بس، نفس عدد فقرات رقبة الإنسان، بس كل فقرة أطول بكتير."],
+["بطريق","طائر ما بيطيرش وبيعشق التلج","البطريق الإمبراطور ممكن يغطس لعمق أكتر من ٥٠٠ متر ويفضل تحت المية حوالي ٢٠ دقيقة."],
+["ثعلب","ماكر الحكايات الشعبية","الثعلب بيستخدم المجال المغناطيسي للأرض عشان يحدد مكان فريسته المستخبية تحت التلج قبل ما ينط عليها."],
+["بومة","صيادة الليل اللي بتلف راسها","البومة تقدر تلف راسها حوالي ٢٧٠ درجة، وطيرانها ساكت تقريبًا بسبب شكل ريشها."],
+["كنغر","بينط وبيشيل ابنه في جيب","الكنغر ما بيقدرش يمشي لورا، وذيله بيشتغل كرجل خامسة وهو بيتحرك على مهله."],
+["خفاش","الثديي الوحيد اللي بيطير بجد","بعض الخفافيش بتصطاد بالصدى: تبعت موجات صوتية وتسمع رجوعها عشان ترسم خريطة للي حواليها في الضلمة."],
+["سنجاب","بيخزن المكسرات وينسى نصها","السناجب بتنسى أماكن كتير من البذور اللي دفنتها، فبتزرع شجر جديد من غير ما تقصد."],
+["أخطبوط","٨ دراعات و٣ قلوب","الأخطبوط عنده ٣ قلوب ودمه أزرق، وتلتين خلاياه العصبية موجودة في دراعاته مش في مخه."],
+["سلحفاة","بيتها على ضهرها وعمرها طويل","في سلاحف عملاقة عدّت ١٧٥ سنة، ومن أشهرها جوناثان، أقدم حيوان بري معروف عايش لحد النهاردة."],
+["حرباء","بتغير لونها وعينيها بيتحركوا لوحدهم","عينين الحرباء بيتحركوا بشكل مستقل، فتقدر تبص في اتجاهين مختلفين في نفس اللحظة."],
+["نعامة","أكبر طائر في العالم وأسرعهم على الأرض","بيضة النعامة هي أكبر بيضة لأي طائر عايش، ووزنها ممكن يوصل لكيلو ونص تقريبًا."],
+["قنديل البحر","شفاف ويلسع وما عندوش مخ","قنديل البحر موجود من قبل الديناصورات بمئات ملايين السنين، وجسمه حوالي ٩٥٪ مية."],
+["وحيد القرن","عملاق بقرن واحد على مناخيره","قرن وحيد القرن معمول من الكيراتين، نفس المادة اللي في ضوافرك وشعرك."],
+["تمساح النيل","زاحف النهر اللي تحت الجسر ده بالظبط","تمساح النيل من أكبر التماسيح في العالم، وممكن يعيش حوالي ٧٠ سنة وأكتر."],
+["الحوت الأزرق","أكبر حيوان عاش على الأرض أصلًا","قلب الحوت الأزرق في حجم عربية صغيرة، ولسانه لوحده ممكن يوزن قد فيل."],
+["باندا عملاقة","دب أبيض وأسود عايش على البامبو","الباندا بتقضي حوالي ١٢ ساعة في اليوم بتاكل بامبو، لأن جسمها بيهضمه بصعوبة."]
+],
+"دول ومدن":[
+["مصر","بلد النيل والأهرامات","هرم خوفو فضل أطول بناء صنعه الإنسان لأكتر من ٣٨٠٠ سنة."],
+["كندا","تاني أكبر دولة في العالم","كندا عندها بحيرات أكتر من باقي دول العالم مجتمعة تقريبًا."],
+["اليابان","بلد الشمس المشرقة والجزر","اليابان بتتكون من أكتر من ١٤ ألف جزيرة، وأكبر ٤ فيهم هم اللي عايش عليهم أغلب الناس."],
+["المغرب","بلد في شمال أفريقيا عاصمتها الرباط","المغرب هي الدولة الأفريقية الوحيدة اللي ليها ساحل على البحر المتوسط والمحيط الأطلسي مع بعض."],
+["سويسرا","بلد الجبال والساعات والشوكولاتة","سويسرا عندها ٤ لغات رسمية: الألمانية والفرنسية والإيطالية والرومانشية."],
+["النرويج","بلد المضايق وشمس نص الليل","في شمال النرويج الشمس ما بتغربش خالص لأسابيع في الصيف، ودي ظاهرة شمس منتصف الليل."],
+["فيتنام","بلد آسيوي مشهور بالرز وخليج ها لونج","فيتنام فيها هانج سون دونج، أكبر كهف معروف في العالم، لدرجة إن جواه سحب بتتكون."],
+["البرازيل","أكبر دولة في أمريكا الجنوبية","البرازيل فيها أغلب غابة الأمازون، وبتتكلم برتغالي مش إسباني زي جيرانها."],
+["إيطاليا","بلد على شكل جزمة","إيطاليا عندها مواقع تراث عالمي لليونسكو أكتر من أي دولة تانية تقريبًا."],
+["مدغشقر","جزيرة أفريقية مليانة حيوانات مش موجودة في حتة تانية","حوالي ٩٠٪ من حيوانات ونباتات مدغشقر مش موجودة في أي مكان تاني على الأرض، ومنها الليمور."],
+["آيسلندا","جزيرة النار والتلج","آيسلندا بتكبر حوالي ٥ سم كل سنة لأنها واقعة على الحد بين صفيحتين تكتونيتين بيبعدوا عن بعض."],
+["أستراليا","قارة ودولة في نفس الوقت","أستراليا أوسع من القمر: قطرها من الشرق للغرب أكبر من قطر القمر نفسه."],
+["القاهرة","عاصمة مصر ومدينة الألف مئذنة","القاهرة الكبرى من أكبر التجمعات السكانية في أفريقيا والشرق الأوسط."],
+["إسطنبول","مدينة واقعة في قارتين","إسطنبول هي المدينة الكبيرة الوحيدة اللي بتمتد بين قارتين: أوروبا وآسيا، ويفصل بينهم مضيق البوسفور."],
+["الأرجنتين","بلد التانجو وشلالات إجوازو","الأرجنتين فيها أكونكاجوا، أعلى قمة جبل بره آسيا كلها."],
+["إندونيسيا","أكبر دولة جزر في العالم","إندونيسيا بتتكون من أكتر من ١٧ ألف جزيرة وبيمتد أرخبيلها على ٣ مناطق زمنية."],
+["الإسكندرية","عروس البحر المتوسط","مكتبة الإسكندرية القديمة كانت من أكبر مكتبات العالم القديم، وفنارها كان واحد من عجائب الدنيا السبع."],
+["كازاخستان","أكبر دولة حبيسة في العالم","كازاخستان أكبر دولة في العالم ما ليهاش منفذ على محيط، ومساحتها قد أوروبا الغربية تقريبًا."],
+["نيوزيلندا","بلد الجزر اللي اتصور فيها سيد الخواتم","نيوزيلندا فيها غنم أكتر من البشر بمراحل، وكانت أول دولة تدي الستات حق التصويت سنة ١٨٩٣."],
+["موريتانيا","بلد صحراوي في غرب أفريقيا","في موريتانيا موجودة عين الصحراء، تكوين صخري دائري عملاق بيبان بوضوح من الفضاء."]
+],
+"مهن":[
+["طبيب","بيعالج الناس وبيكتب روشتات","أقدم نص طبي معروف من مصر القديمة، بردية إدوين سميث، عمرها حوالي ٣٦٠٠ سنة."],
+["معلم","بيبني عقول قبل ما يبني أي حاجة","في فنلندا المعلم لازم يكون معاه ماجستير، والمهنة هناك من أكتر المهن احترامًا وتنافسًا."],
+["خباز","بيصحى قبل الفجر عشان العيش","المصريين القدام كانوا من أوائل اللي عملوا عيش مخمّر، وكان عندهم عشرات الأنواع من الخبز."],
+["نجار","بيحوّل الخشب لعفش","النجارة من أقدم المهن: في قطع أثاث خشبية مصرية عمرها آلاف السنين ولسه متماسكة لحد النهاردة."],
+["طيار","مكتبه على ارتفاع ١٠ كيلومتر","الطيارين والمساعدين بياكلوا وجبات مختلفة عن بعض في رحلات كتير، احتياطًا لو أكل منهم كان فيه مشكلة."],
+["غواص","شغله تحت المية","الغواصين المحترفين في المنصات البحرية ممكن يعيشوا أسابيع في غرف ضغط خاصة اسمها التشبع."],
+["مهندس","بيحوّل الأفكار لمباني وآلات","كلمة مهندس أصلها من الهندسة والقياس، وإيمحوتب اللي بنى هرم زوسر بيعتبر من أوائل المهندسين المعروفين بالاسم في التاريخ."],
+["مبرمج","بيكتب تعليمات للكمبيوتر وبيصارع البجز","أول مبرمجة في التاريخ كانت آدا لافلايس في القرن التسعتاشر، قبل ما الكمبيوتر نفسه يتبني أصلًا."],
+["مصور","بيجمّد اللحظة في صورة","أول صورة فوتوغرافية باقية اتاخدت سنة ١٨٢٦ واحتاجت تعريض حوالي ٨ ساعات."],
+["صحفي","بيجري ورا الخبر قبل ما يبرد","أقدم جريدة لسه بتتصدر في العالم عمرها أكتر من ٣٨٠ سنة وبتطلع من السويد."],
+["صيدلي","خبير الأدوية وجرعاتها","الصيدلي بيقدر يلاحظ تعارضات خطيرة بين أدوية مختلفة، ودي من أهم وظايفه اللي ناس كتير ما تعرفهاش."],
+["مترجم","جسر بين لغتين","في الأمم المتحدة المترجمين الفوريين بيشتغلوا في فرق وبيبدّلوا كل حوالي ٢٠ دقيقة من كتر التركيز المطلوب."],
+["رائد فضاء","شغله بره الكوكب خالص","رواد الفضاء في المحطة الدولية بيشوفوا حوالي ١٦ شروق وغروب في اليوم الواحد."],
+["عالم آثار","بيقرا التاريخ من اللي سابه وراه","علماء الآثار بيستخدموا دلوقتي الليدار والصور بالأقمار الصناعية عشان يكتشفوا مدن مستخبية تحت الغابات والرمال."],
+["رجل إطفاء","بيجري ناحية النار والناس بتجري منها","بدلة رجل الإطفاء الحديثة بتتحمل حرارة مئات الدرجات لفترة قصيرة، ووزن عدته كاملة ممكن يعدي ٢٥ كيلو."],
+["طبيب أسنان","بيسألك أسئلة وبقك مفتوح","طب الأسنان قديم جدًا: في أدلة على حفر وعلاج أسنان من حوالي ٩ آلاف سنة."],
+["محلل بيانات","بيطلّع حكايات من جداول الأرقام","العالم بينتج كل يوم بيانات بمليارات الجيجابايت، وشغلانة محلل البيانات إنه يلاقي الإبرة في كوم القش ده."],
+["مصمم جرافيك","بيظبط الشكل والألوان والخطوط","أشهر لوجوهات العالم اتعملت ببساطة شديدة: لوجو نايكي الأصلي اتصمم سنة ١٩٧١ مقابل ٣٥ دولار بس."],
+["مهندس برمجيات","بيبني أنظمة وبرامج على كبير","مهندس البرمجيات بيقضي وقت في قراية الكود وفهمه أكتر بكتير من وقت كتابته."]
+],
+"أكلات":[
+["كشري","طبق مصر القومي: رز وعدس ومكرونة","الكشري خليط ثقافات: الرز والعدس من الهند، والمكرونة من إيطاليا، واتجمعوا كلهم في مصر."],
+["فلافل","كور مقلية من الفول أو الحمص","الفلافل المصرية بتتعمل بالفول واسمها طعمية، وفي الشام غالبًا بتتعمل بالحمص."],
+["فتة","عيش ورز ولحمة وصوص توم وخل","الفتة من أقدم الأكلات في المنطقة، وفكرتها الأصلية الاستفادة من العيش البايت بدل ما يترمي."],
+["محشي","خضار محشية رز متبل","كلمة محشي جاية من الحشو نفسه، ونسخ منها موجودة من البلقان لحد الشام ومصر، كل بلد بخلطتها."],
+["كنافة","حلو رمضان بالشعر والشربات","الكنافة النابلسية المشهورة بتتعمل بجبنة عكاوي، وفي مصر النسخة بالقشطة والمانجة بقت نجوم رمضان."],
+["سوشي","رز ياباني متبل بالخل مع سمك","كلمة سوشي أصلًا بتشير للرز المتبل بالخل، مش للسمك الني زي ما ناس كتير فاكرة."],
+["بيتزا","عجينة إيطالية غزت العالم","البيتزا المارجريتا اتسمت على اسم الملكة مارجريتا، وألوانها الأحمر والأبيض والأخضر زي علم إيطاليا."],
+["ملوخية","خضرا وبتتاكل بالشهقة","الملوخية كانت أكلة الملوك في مصر القديمة، ويتقال إن اسمها جاي من «ملوكية»."],
+["شاورما","لحمة بتلف على سيخ وبتتقطع شرايح","الشاورما أصلها من الدولة العثمانية، واسمها جاي من كلمة تركية معناها «اللي بيلف»."],
+["بسبوسة","حلو سميد بالشربات","البسبوسة بتتعمل بالسميد والزبادي، وسرها إن الشربات يتحط وهي سخنة عشان تشربه كله."],
+["أم علي","حلو مصري بالرقاق واللبن والمكسرات","حكاية أم علي مرتبطة بالعصر المملوكي، واتسمت على اسم زوجة السلطان عز الدين أيبك."],
+["رز معمر","رز باللبن والقشطة في طاجن","الرز المعمر أكلة ريفية مصرية أصلية، ووشه المحمر بالقشطة هو أحلى حتة فيه باتفاق الجميع."],
+["كباب حلة","لحمة متشوحة ببصل كتير","كباب الحلة ما فيهوش سيخ ولا فحم، سره كله في البصل اللي بيدوب ويعمل الصوص."],
+["سمك مشوي","نجم الإسكندرية والسواحل","الشوي على الردة طريقة مصرية عبقرية: الردة بتحمي السمكة من النار وبتخلي جلدها يتقشر بسهولة."],
+["تشيز كيك","حلو جبنة على قاعدة بسكوت","التشيز كيك أقدم مما تتخيل: اليونانيين القدام كانوا بيعملوا نسخة منه بالجبنة والعسل من آلاف السنين."],
+["طاجن بامية","خضار صوابع في صلصة ولحمة","البامية أصلها أفريقي، ومادتها اللزجة اللي ناس بتتخانق عليها مليانة ألياف مفيدة."],
+["بطاطس محمرة","أشهر طبق جانبي في الكوكب","البطاطس أصلها من جبال الأنديز في أمريكا الجنوبية، وأوروبا في الأول كانت خايفة تاكلها أصلًا."],
+["سلطة يونانية","خيار وطماطم وجبنة فيتا وزيتون","السلطة اليونانية الأصلية ما فيهاش خس خالص، والفيتا بتتحط حتة واحدة كبيرة على الوش."],
+["مكرونة بشاميل","صينية العزومات الرسمية","البشاميل صوص فرنساوي من القرن السبعتاشر، والمصريين أخدوه وعملوا بيه صينية بقت ملكة العزومات."]
+],
+"تكنولوجيا":[
+["هاتف","في جيبك دلوقتي غالبًا","الهاتف اللي في جيبك أقوى بملايين المرات من الكمبيوترات اللي ودّت الإنسان القمر سنة ١٩٦٩."],
+["خادم","كمبيوتر شغال ٢٤ ساعة بيخدم غيره","أغلب الإنترنت عايش على خوادم في مراكز بيانات عملاقة، بعضها بيستهلك كهربا قد مدينة صغيرة."],
+["شبكة","أجهزة متوصلة ببعض","أول رسالة اتبعتت على شبكة أرپانت سنة ١٩٦٩ كانت المفروض «LOGIN» بس النظام وقع بعد حرفين: LO."],
+["روبوت","آلة بتتحرك وتشتغل لوحدها","كلمة روبوت جاية من مسرحية تشيكية سنة ١٩٢٠، وأصلها كلمة معناها الشغل الشاق."],
+["شاشة","بتبص عليها حالًا","شاشات الموبايل الحديثة فيها ملايين البكسلات، وكل بكسل بيتكون من ٣ ألوان بس: أحمر وأخضر وأزرق."],
+["برمجة","فن إنك تقول للكمبيوتر يعمل إيه بالظبط","أول باج كمبيوتر مشهور كان حشرة حقيقية: عثة اتلقت جوه كمبيوتر هارفارد سنة ١٩٤٧ واتلزقت في دفتر الملاحظات."],
+["حاسوب","آلة بتحسب أسرع من أي بني آدم","أول كمبيوتر إلكتروني عام، إينياك، كان وزنه حوالي ٢٧ طن وبياخد أوضة كاملة."],
+["معالج","مخ الجهاز اللي بيحسب كل حاجة","المعالج الحديث فيه مليارات الترانزستورات على حتة سيليكون أصغر من ضافر إبهامك."],
+["بطارية","بتخلص في أسوأ لحظة دايمًا","بطاريات الليثيوم أيون غيّرت العالم كله، ومخترعينها أخدوا جايزة نوبل في الكيميا سنة ٢٠١٩."],
+["تشفير","بيحوّل الكلام لطلاسم ما يفكهاش غير صاحب المفتاح","التشفير قديم: يوليوس قيصر كان بيبدّل الحروف في رسايله العسكرية من أكتر من ألفين سنة."],
+["تطبيق","برنامج على موبايلك","متاجر التطبيقات فيها ملايين التطبيقات، بس أغلب الناس بتستخدم حوالي ١٠ بس كل يوم."],
+["خوارزمية","خطوات مرتبة لحل مشكلة","كلمة خوارزمية جاية من اسم العالم المسلم الخوارزمي، اللي عاش في القرن التاسع وكتب في الجبر والحساب."],
+["الإنترنت","شبكة الشبكات كلها","الإنترنت والويب مش نفس الحاجة: الإنترنت هو البنية التحتية، والويب خدمة شغالة فوقه اتعملت سنة ١٩٨٩."],
+["قمر صناعي","بيلف حوالين الأرض وبيبعت إشارات","في آلاف الأقمار الصناعية شغالة دلوقتي، من الاتصالات للطقس لتحديد المواقع اللي في موبايلك."],
+["تعلم عميق","شبكات عصبية بطبقات كتير","التعلم العميق مستوحى بشكل مبسط من طريقة شغل الخلايا العصبية، وهو اللي ورا ثورة الذكاء الاصطناعي الحالية."],
+["قاعدة بيانات","مخزن منظم للمعلومات","قواعد البيانات الحديثة بتتعامل مع مليارات السجلات وبترد على الاستعلام في أجزاء من الثانية."],
+["طائرة مسيرة","بتطير من غير طيار على متنها","الدرونات بقت بتستخدم في التصوير والزراعة والتوصيل وحتى إنقاذ الناس في الكوارث."],
+["الأمن السيبراني","حراسة الأنظمة من الهاكرز","أكتر الاختراقات بتبدأ مش بكود عبقري، لكن بإيميل خادع أو باسورد ضعيف متكرر."],
+["الذكاء الاصطناعي","آلات بتتعلم من البيانات","مصطلح الذكاء الاصطناعي اتصاغ سنة ١٩٥٦ في مؤتمر دارتموث، يعني الفكرة أقدم من الإنترنت نفسه."],
+["الواقع الافتراضي","نضارة بتنقلك لعالم تاني","نضارات الواقع الافتراضي بتتتبع حركة راسك عشرات المرات في الثانية عشان العالم الرقمي يتحرك معاك من غير تأخير محسوس."]
+],
+"طبيعة وفضاء":[
+["شمس","نجمنا اللي منوّر الدنيا","ضوء الشمس بياخد حوالي ٨ دقايق و٢٠ ثانية عشان يوصل للأرض، يعني انت دايمًا شايفها في الماضي."],
+["قمر","رفيق الأرض اللي بينوّر الليل","القمر بيبعد عن الأرض حوالي ٣.٨ سم كل سنة، وده بيخلي اليوم يطول ببطء شديد."],
+["كوكب","جسم بيلف حوالين نجم","في أكتر من ٥٥٠٠ كوكب معروف بره مجموعتنا الشمسية لحد دلوقتي، والعدد بيزيد كل سنة."],
+["مجرة","مدينة نجوم عملاقة","مجرة درب التبانة فيها ما بين ١٠٠ و٤٠٠ مليار نجم، والشمس واحدة منهم على الطرف."],
+["نيزك","حجر من الفضاء بيولع في السما","الأرض بيخبطها كل يوم طنّات من غبار وحجارة فضائية صغيرة، أغلبها بيتحرق في الغلاف الجوي."],
+["مذنب","كرة تلج وغبار ليها ديل منوّر","ديل المذنب دايمًا بيبقى بعيد عن الشمس، لأن الرياح الشمسية هي اللي بتزقه."],
+["بركان","جبل بيطلّع نار من بطن الأرض","في حوالي ١٥٠٠ بركان نشط على الأرض، وأغلبهم حوالين المحيط الهادي في اللي بيتسمى حلقة النار."],
+["شلال","مية نازلة من عالي","شلالات أنخل في فنزويلا هي الأعلى في العالم، المية بتنزل حوالي ٩٧٩ متر."],
+["صحراء","رمل وشمس ومية قليلة","أكبر صحراء في العالم مش الصحرا الكبرى، دي أنتاركتيكا: الصحراء بتتقاس بقلة المطر مش بالحر."],
+["إعصار","عاصفة دوّارة عملاقة","عين الإعصار في النص هادية بشكل غريب، والرياح الأعنف بتبقى في الحيطة اللي حواليها على طول."],
+["زلزال","الأرض بتتهز من تحتك","الزلازل بتتقاس بمقياس لوغاريتمي: كل درجة زيادة معناها طاقة أكبر بحوالي ٣٢ مرة."],
+["قوس قزح","ألوان بعد المطر","قوس قزح في الحقيقة دايرة كاملة، بس الأرض بتحجب النص اللي تحت، ومن الطيارة ممكن تشوفه كله."],
+["نهر النيل","شريان مصر من آلاف السنين","النيل من أطول أنهار العالم بحوالي ٦٦٥٠ كيلومتر، وبيعدي على ١١ دولة."],
+["جبل إيفرست","أعلى قمة على الأرض","إيفرست لسه بيكبر حوالي ٤ مللي كل سنة لأن الصفايح التكتونية لسه بتزق بعضها."],
+["غابة مطيرة","رئة الكوكب الخضرا","غابة الأمازون فيها حوالي ١٠٪ من أنواع الكائنات الحية المعروفة على الأرض."],
+["كسوف الشمس","القمر بيحجب الشمس","الكسوف الكلي بيحصل لأن القمر أصغر من الشمس بحوالي ٤٠٠ مرة، بس أقرب منها بحوالي ٤٠٠ مرة كمان، فبيبانوا قد بعض."],
+["الثقب الأسود","جاذبية ما بيهربش منها حتى الضوء","أول صورة حقيقية لثقب أسود اتاخدت سنة ٢٠١٩ بشبكة تلسكوبات موزعة على الكوكب كله."],
+["الشفق القطبي","ستاير نور خضرا في سما الشمال","الشفق القطبي بيحصل لما جسيمات من الشمس تخبط غازات الغلاف الجوي حوالين القطبين."],
+["المحيط الهادي","أكبر محيطات الأرض","المحيط الهادي أوسع من مساحة اليابسة كلها مجتمعة، وفيه أعمق نقطة معروفة: خندق ماريانا."],
+["المجموعة الشمسية","الشمس وعيلتها كلها","لو الشمس كانت كرة قدم، الأرض هتبقى قد حبة فلفل أسود على بُعد حوالي ٢٦ متر منها."]
+],
+"رياضة":[
+["تنس","مضرب وكورة صفرا صغيرة","أطول ماتش تنس في التاريخ قعد ١١ ساعة و٥ دقايق على ٣ أيام في ويمبلدون ٢٠١٠."],
+["جودو","فن قتالي ياباني بالرميات","الجودو معناه «الطريق اللين»، وفكرته تستخدم قوة خصمك ضده بدل ما تقاومها."],
+["غطس","نطة من عالي في حمام السباحة","الغطاسين الأولمبيين بينطوا من ١٠ متر وبيوصلوا المية بسرعة حوالي ٥٠ كيلومتر في الساعة."],
+["سباحة","رياضة المية الأولى","السباحة من الرياضات القليلة اللي بتشغّل عضلات الجسم كلها تقريبًا من غير ضغط على المفاصل."],
+["شطرنج","حرب عقول على ٦٤ مربع","عدد الماتشات الممكنة في الشطرنج أكبر من عدد ذرات الكون المرصود."],
+["ملاكمة","قفازات وجولات وحلبة","الملاكمة من أقدم الرياضات: كانت موجودة في الألعاب الأولمبية القديمة من سنة ٦٨٨ قبل الميلاد."],
+["رماية","دقة وهدوء ونَفَس محبوس","الرماة الأولمبيين بيظبطوا الطلقة بين نبضات قلبهم عشان إيديهم ما تتهزش."],
+["مصارعة","أقدم رياضات البشر تقريبًا","المصارعة مرسومة على مقابر مصرية قديمة من آلاف السنين، بحركات شبه اللي بتتلعب لحد النهاردة."],
+["اسكواش","كورة مطاط وحيطان مقفولة","مصر من ملوك الاسكواش في العالم، ولاعبيها ولاعباتها مسيطرين على التصنيف العالمي من سنين."],
+["كرة قدم","اللعبة الشعبية الأولى","كرة القدم الحديثة اتقننت في إنجلترا سنة ١٨٦٣، والنهاردة بيلعبها حوالي ٢٥٠ مليون بني آدم."],
+["كرة سلة","سلة على ارتفاع ٣ متر وشوية","كرة السلة اخترعها مدرس تربية رياضية سنة ١٨٩١ بسلة خوخ حقيقية، عشان كده اسمها سلة."],
+["كرة يد","سريعة وبتتلعب بالإيد في صالة","الكورة في كرة اليد ممكن توصل سرعتها لحوالي ١٣٠ كيلومتر في الساعة في التصويبات القوية."],
+["دراجات","سباقات على عجلتين","سباق طواف فرنسا بيمتد حوالي ٣٥٠٠ كيلومتر في ٣ أسابيع، من أصعب اختبارات التحمل في الرياضة."],
+["كرة طائرة","شبكة وستة ضد ستة","الكرة الطائرة اتخترعت سنة ١٨٩٥ كبديل أهدى من كرة السلة، وبقت من أسرع رياضات الصالات."],
+["رفع أثقال","بار حديد وقوة خام","رفع الأثقال كان في أول أولمبياد حديثة سنة ١٨٩٦، ومصر ليها تاريخ دهبي فيه من زمان."],
+["تنس طاولة","بينج بونج بسرعة البرق","كورة تنس الطاولة ممكن تلف بسرعة آلاف اللفات في الدقيقة، واللاعب عنده أجزاء من الثانية يقرر فيها."],
+["تسلق الجبال","حبال وقمم وهواء قليل","فوق ٨٠٠٠ متر الجسم بيدخل «منطقة الموت» لأن الأكسجين مش كفاية للحياة الطبيعية."],
+["ركوب الأمواج","لوح وموجة وتوازن","ركوب الأمواج أصله من هاواي القديمة، وكان رياضة الملوك هناك قبل ما ينتشر في العالم."],
+["سباق ماراثون","٤٢ كيلومتر جري من غير رحمة","مسافة الماراثون ٤٢.١٩٥ كيلومتر، واتثبتت على الرقم ده من أولمبياد لندن ١٩٠٨."],
+["الجمباز الإيقاعي","شرايط وكور وحركات راقصة","الجمباز الإيقاعي بيجمع بين الباليه والجمباز وأدوات زي الشريط والطوق والكورة في عرض واحد."]
+]
+};
+
+var DIFFS = {
+  easy:      {name:"سهل",   min:0, max:5,  mistakes:8, hints:3, time:180, base:100, timePenalty:0, tools:true,
+              note:"<b>سهل:</b> كلمات قصيرة لحد ٥ حروف، ٨ ألواح في الجسر، ٣ تلميحات، و٣ دقايق على مهلك."},
+  medium:    {name:"متوسط", min:5, max:7,  mistakes:6, hints:2, time:150, base:200, timePenalty:0, tools:true,
+              note:"<b>متوسط:</b> كلمات من ٥ لـ٧ حروف، ٦ ألواح، تلميحين، ودقيقتين ونص. هنا اللعب بيبدأ بجد."},
+  hard:      {name:"صعب",   min:7, max:11, mistakes:5, hints:1, time:100, base:350, timePenalty:5, tools:true,
+              note:"<b>صعب:</b> كلمات وعبارات طويلة، ٥ ألواح، تلميح واحد يتيم، وكل غلطة بتنقص ٥ ثواني من وقتك."},
+  nightmare: {name:"كابوس", min:9, max:99, mistakes:4, hints:0, time:70,  base:600, timePenalty:8, tools:false,
+              note:"<b>كابوس:</b> عبارات تقيلة، ٤ ألواح بس، من غير تلميحات ولا أدوات، ٧٠ ثانية، وكل غلطة بـ٨ ثواني. انت والتمساح."}
+};
+var LETTERS = "ابتثجحخدذرزسشصضطظعغفقكلمنهويـةء".replace("ـ","").split("");
+var NORM = {"أ":"ا","إ":"ا","آ":"ا","ٱ":"ا","ى":"ي","ئ":"ي","ؤ":"و","ة":"ة"};
+function norm(ch){ return NORM[ch] || ch; }
+function letterCount(w){ return w.replace(/\s/g,"").length; }
+function $(id){ return document.getElementById(id); }
+function ar(n){ return Number(n).toLocaleString("ar-EG"); }
+
+/* ================= الحالة ================= */
+var S = {
+  diff:"easy", cat:"random",
+  score:0, streak:0, bestStreak:0, round:0,
+  wins:0, losses:0, perfect:0, guesses:0, hits:0, wordsSeen:{},
+  word:"", wordCat:"", hint:"", fact:"",
+  guessed:{}, eliminated:{}, mistakes:0, hintsLeft:0, hintsUsed:0, clueShown:false,
+  elimUsed:false, freezeUsed:false, frozenUntil:0,
+  timeLeft:0, timeTotal:0, over:true, roundScore:0, sound:true, lastTick:0
+};
+
+/* ================= الصوت ================= */
+var AC=null;
+function beep(freq,dur,type,delay,vol){
+  if(!S.sound) return;
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==="suspended") AC.resume();
+    var t=AC.currentTime+(delay||0), o=AC.createOscillator(), g=AC.createGain();
+    o.type=type||"sine"; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||.14,t); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+dur+.02);
+  }catch(e){}
+}
+function sndHit(n){ beep(523,.14,"triangle",0); beep(659,.16,"triangle",.07); if(n>1) beep(784,.2,"triangle",.14); }
+function sndMiss(){ beep(140,.25,"sawtooth",0,.07); beep(98,.3,"triangle",.05,.12); }
+function sndWin(){ [523,659,784,1047,1319].forEach(function(f,i){ beep(f,.28,"triangle",i*.1); }); }
+function sndLose(){ [392,330,262,196].forEach(function(f,i){ beep(f,.32,"triangle",i*.14,.12); }); }
+function sndTool(){ beep(880,.12,"sine",0); beep(1175,.16,"sine",.08); }
+
+/* ================= المشهد: جسر معلق فوق وادي ================= */
+function bridgePoint(t, sag){
+  var x0=118,y0=196,x1=320,y1=196+sag,x2=522,y2=196, u=1-t;
+  return { x:u*u*x0+2*u*t*x1+t*t*x2, y:u*u*y0+2*u*t*y1+t*t*y2 };
+}
+function renderScene(){
+  var d=DIFFS[S.diff];
+  var total=letterCount(S.word)||1, revealed=0;
+  S.word.split("").forEach(function(c){ if(c!==" " && S.guessed[norm(c)]) revealed++; });
+  var won = S.over && revealed===total && S.word;
+  var prog = won ? 1 : Math.min(.9, .04 + (revealed/total)*.86);
+  var sag = 62 + S.mistakes*9;
+  var nPlanks = 13, breakOrder=[6,3,9,5,11,1,8,4,10,2,7,0,12], broken={};
+  for(var i=0;i<S.mistakes && i<breakOrder.length;i++) broken[breakOrder[i]]=true;
+  var planks="";
+  for(var p=0;p<nPlanks;p++){
+    var t=.035 + (p/(nPlanks-1))*.93, pt=bridgePoint(t,sag);
+    var pt2=bridgePoint(Math.min(1,t+.02),sag);
+    var ang=Math.atan2(pt2.y-pt.y, pt2.x-pt.x)*180/Math.PI;
+    if(broken[p]){
+      planks+='<g transform="translate('+pt.x.toFixed(1)+' '+(pt.y+34+S.mistakes*2).toFixed(1)+') rotate('+(38+p*7)+')" opacity=".85"><rect x="-15" y="-3.5" width="30" height="7" rx="2" fill="#8a5c30"/></g>';
+    }else{
+      planks+='<g transform="translate('+pt.x.toFixed(1)+' '+pt.y.toFixed(1)+') rotate('+ang.toFixed(1)+')"><rect x="-15" y="-3.5" width="30" height="7" rx="2" fill="'+(p%2?"#a9743f":"#bc854c")+'" stroke="#7c5227" stroke-width="1"/></g>';
+    }
+  }
+  var ropes="";
+  [0,-34].forEach(function(off){
+    ropes+='<path d="M118 '+(196+off)+' Q320 '+(196+sag+off+(off?8:0))+' 522 '+(196+off)+'" fill="none" stroke="#5d4226" stroke-width="'+(off?2.5:3.5)+'" stroke-linecap="round"/>';
+  });
+  for(var r=1;r<10;r++){
+    var tt=r/10, a=bridgePoint(tt,sag), b=bridgePoint(tt,sag+8);
+    if(broken[Math.round(tt*(nPlanks-1))]) continue;
+    ropes+='<line x1="'+a.x.toFixed(1)+'" y1="'+(b.y-34).toFixed(1)+'" x2="'+a.x.toFixed(1)+'" y2="'+a.y.toFixed(1)+'" stroke="#6d4e2c" stroke-width="1.6"/>';
+  }
+  /* المستكشف */
+  var ex, ey;
+  if(won){ ex=566; ey=196; }
+  else { var ep=bridgePoint(prog,sag); ex=ep.x; ey=ep.y-4; }
+  var worried = S.mistakes >= d.mistakes-2 && !won;
+  var explorer =
+    '<g transform="translate('+ex.toFixed(1)+' '+ey.toFixed(1)+')">'+
+      '<rect x="7" y="-40" width="11" height="20" rx="4" fill="#0d7a6f"/>' +            /* شنطة */
+      '<path d="M-2 -18 L-8 0 M3 -18 L9 -1" stroke="#33424d" stroke-width="6" stroke-linecap="round"/>' + /* رجلين */
+      '<rect x="-9" y="-44" width="18" height="28" rx="7" fill="#d9542b"/>' +           /* جاكيت */
+      '<path d="M-8 -40 L-20 '+(won?-58:-30)+'" stroke="#d9542b" stroke-width="6" stroke-linecap="round"/>' +
+      '<path d="M8 -40 L20 '+(won?-58:-34)+'" stroke="#c44a24" stroke-width="6" stroke-linecap="round"/>' +
+      '<circle cx="0" cy="-54" r="11" fill="#f0c297"/>' +                               /* وش */
+      '<ellipse cx="0" cy="-63" rx="17" ry="4.5" fill="#8a5c30"/>' +                    /* برنيطة */
+      '<path d="M-10 -63 a10 9 0 0 1 20 0 z" fill="#a9743f"/>' +
+      '<rect x="-10" y="-66" width="20" height="4" fill="#5d4226"/>' +
+      '<circle cx="-4" cy="-54" r="1.7" fill="#22303a"/><circle cx="4" cy="-54" r="1.7" fill="#22303a"/>' +
+      (worried
+        ? '<ellipse cx="0" cy="-47" rx="3" ry="3.6" fill="#7c3a26"/>'
+        : '<path d="M-4 -48 q4 3.5 8 0" fill="none" stroke="#7c3a26" stroke-width="2" stroke-linecap="round"/>') +
+    '</g>';
+  /* التمساح بيقرّب مع كل غلطة */
+  var crocX = 150 + (d.mistakes? (S.mistakes/d.mistakes)*150 : 0);
+  var jaw = 4 + S.mistakes*3;
+  var croc =
+    '<g transform="translate('+crocX.toFixed(0)+' 356)">'+
+      '<path d="M-70 6 q30 -14 78 -8 l60 4 q10 1 10 6 l-2 6 q-70 8 -146 -2 z" fill="#3e6b4a"/>' +
+      '<path d="M30 -2 l46 -'+jaw+' q8 0 6 6 l-50 4 z" fill="#4c7f58"/>' +
+      '<path d="M38 2 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -5" fill="none" stroke="#eef3e4" stroke-width="2.4"/>' +
+      '<circle cx="26" cy="-9" r="6" fill="#3e6b4a"/><circle cx="26" cy="-10" r="3" fill="#f0b84a"/><circle cx="27" cy="-10" r="1.5" fill="#16222a"/>' +
+      '<path d="M-58 -2 l7 -8 l7 7 l7 -8 l7 7 l7 -7 l7 6" fill="none" stroke="#2f5439" stroke-width="4" stroke-linejoin="round"/>' +
+    '</g>';
+  var stars="";
+  [[60,40],[150,24],[250,52],[380,28],[470,60],[560,34],[610,80],[90,86],[320,80],[520,16]].forEach(function(s,i){
+    stars+='<circle cx="'+s[0]+'" cy="'+s[1]+'" r="'+(i%3?1.6:2.4)+'" fill="#ffe9c4" opacity="'+(0.45+(i%4)*.14)+'"/>';
+  });
+  $("scene").innerHTML =
+  '<svg viewBox="0 0 640 400" role="img" aria-label="مستكشف بيعدي جسر معلق فوق وادي، وكل غلطة بتوقع لوح">'+
+    '<defs>'+
+      '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22354f"/><stop offset=".55" stop-color="#7a4a5e"/><stop offset="1" stop-color="#e08a52"/></linearGradient>'+
+      '<linearGradient id="river" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b7d8c"/><stop offset="1" stop-color="#14424f"/></linearGradient>'+
+      '<linearGradient id="rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4663c"/><stop offset="1" stop-color="#6e3a26"/></linearGradient>'+
+    '</defs>'+
+    '<rect width="640" height="400" fill="url(#sky)"/>'+ stars +
+    '<circle cx="540" cy="74" r="30" fill="#f6d9a0"/><circle cx="528" cy="66" r="27" fill="#31425e" opacity=".92"/>' +
+    '<circle cx="320" cy="238" r="58" fill="#f2a65a" opacity=".85"/>' +
+    '<path d="M0 250 L90 196 L180 236 L280 188 L380 232 L480 192 L640 240 L640 400 L0 400 Z" fill="#5b3a4a" opacity=".55"/>' +
+    /* الوادي والنهر */
+    '<rect x="0" y="338" width="640" height="62" fill="url(#river)"/>' +
+    '<path d="M30 352 q22 -6 44 0 M180 378 q22 -6 44 0 M420 356 q22 -6 44 0 M520 382 q22 -6 44 0 M300 366 q18 -5 36 0" fill="none" stroke="#7fc4cf" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>' +
+    croc +
+    /* الجروف */
+    '<path d="M0 400 L0 196 L118 196 L104 252 L126 300 L96 400 Z" fill="url(#rock)"/>' +
+    '<path d="M640 400 L640 196 L522 196 L540 258 L516 306 L548 400 Z" fill="url(#rock)"/>' +
+    '<path d="M0 240 L108 240 M6 292 L118 292 M532 244 L640 244 M524 300 L640 300" stroke="#5d3020" stroke-width="4" opacity=".45"/>' +
+    '<rect x="0" y="188" width="122" height="10" rx="4" fill="#c97e4a"/><rect x="518" y="188" width="122" height="10" rx="4" fill="#c97e4a"/>' +
+    /* صبارة وعلم */
+    '<g stroke="#2e6b52" stroke-width="9" stroke-linecap="round" fill="none"><path d="M38 190 L38 132"/><path d="M38 158 L22 158 L22 140"/><path d="M38 148 L54 148 L54 128"/></g>' +
+    '<line x1="612" y1="190" x2="612" y2="118" stroke="#5d4226" stroke-width="4"/>' +
+    '<path d="M612 118 l-34 9 l34 10 z" fill="#0d7a6f"/>' +
+    /* أعمدة الجسر */
+    '<rect x="110" y="150" width="9" height="48" rx="3" fill="#5d4226"/><rect x="521" y="150" width="9" height="48" rx="3" fill="#5d4226"/>' +
+    ropes + planks +
+    /* صندوق الكنز */
+    '<g transform="translate(566 190)">'+
+      (won ? '<circle cx="26" cy="-26" r="40" fill="#f0b84a" opacity=".35"/>' : '') +
+      '<rect x="4" y="-22" width="46" height="24" rx="4" fill="#7c5227"/>' +
+      '<path d="M4 -22 a23 15 0 0 1 46 0 z" fill="'+(won?"#a9743f":"#8a5c30")+'"/>' +
+      (won ? '<circle cx="14" cy="-26" r="6" fill="#f0b84a"/><circle cx="27" cy="-30" r="7" fill="#ffd479"/><circle cx="40" cy="-26" r="6" fill="#f0b84a"/>' : '') +
+      '<rect x="23" y="-34" width="8" height="36" fill="#c98a12"/>' +
+      '<rect x="21" y="-18" width="12" height="12" rx="2" fill="#f0b84a" stroke="#a9741a"/><circle cx="27" cy="-12" r="2.4" fill="#5d4226"/>' +
+    '</g>'+
+    explorer +
+  '</svg>';
+  var ph='<span class="t">ألواح باقية</span>';
+  for(var k=0;k<d.mistakes;k++) ph+='<span class="pip'+(k<S.mistakes?" gone":"")+'"></span>';
+  $("planks").innerHTML=ph;
+}
+
+/* ================= رسم الواجهة ================= */
+function renderWord(revealAll){
+  var html="";
+  S.word.split(" ").forEach(function(w){
+    html+='<span class="wgroup">';
+    w.split("").forEach(function(c){
+      var shown = S.guessed[norm(c)];
+      if(shown) html+='<span class="slot filled">'+c+'</span>';
+      else if(revealAll) html+='<span class="slot missed">'+c+'</span>';
+      else html+='<span class="slot"></span>';
+    });
+    html+='</span>';
+  });
+  $("word").innerHTML=html;
+}
+function renderKb(){
+  var kb=$("kb"); kb.innerHTML="";
+  LETTERS.forEach(function(L){
+    var b=document.createElement("button");
+    b.className="key"; b.textContent=L; b.setAttribute("aria-label","حرف "+L);
+    var inWord = S.word.split("").some(function(c){ return c!==" " && norm(c)===L; });
+    if(S.guessed[L]){ b.classList.add(inWord?"hit":"miss"); b.disabled=true; }
+    else if(S.eliminated[L]){ b.classList.add("elim"); b.disabled=true; }
+    if(S.over) b.disabled=true;
+    b.addEventListener("click",function(){ guess(L); });
+    kb.appendChild(b);
+  });
+}
+function fmtTime(s){
+  s=Math.max(0,Math.ceil(s));
+  return ar(Math.floor(s/60))+":"+ar(String(s%60).padStart(2,"0")).padStart(2,"٠");
+}
+function renderHud(){
+  $("hudScore").textContent=ar(S.score);
+  $("hudStreak").innerHTML=ar(S.streak)+' <small>ورا بعض</small>';
+  $("hudRound").textContent=ar(Math.max(1,S.round));
+  var frozen = Date.now()<S.frozenUntil && !S.over;
+  $("hudTimer").textContent=fmtTime(S.timeLeft);
+  $("timerFill").style.width=(S.timeTotal? Math.max(0,S.timeLeft/S.timeTotal*100):0)+"%";
+  var ts=$("timerStat");
+  ts.classList.toggle("danger", !S.over && S.timeLeft<=15 && !frozen);
+  ts.classList.toggle("frozen", frozen);
+  $("timerLabel").textContent = frozen ? "الوقت متجمد" : "الوقت الباقي";
+}
+function renderStats(){
+  var acc = S.guesses? Math.round(S.hits/S.guesses*100) : 0;
+  var rows=[
+    ["جولات خلصت", ar(S.wins+S.losses)], ["كسبت", ar(S.wins)], ["خسرت", ar(S.losses)],
+    ["دقة تخمينك", ar(acc)+"٪"], ["أطول سلسلة فوز", ar(S.bestStreak)], ["عبور من غير غلطة", ar(S.perfect)]
+  ];
+  $("statsGrid").innerHTML=rows.map(function(r){
+    return '<div><div class="k">'+r[0]+'</div><div class="v">'+r[1]+'</div></div>';
+  }).join("");
+}
+function renderTools(){
+  var d=DIFFS[S.diff];
+  $("toolHintSub").textContent = !d.tools ? "مافيش في الكابوس"
+    : S.hintsLeft<=0 ? "خلصت التلميحات"
+    : (S.clueShown ? "هيكشف حرف" : "هيوريك تلميح")+" — باقي "+ar(S.hintsLeft);
+  $("toolHint").disabled = S.over || S.hintsLeft<=0;
+  $("toolElim").disabled = S.over || !d.tools || S.elimUsed;
+  $("toolFreeze").disabled = S.over || !d.tools || S.freezeUsed;
+  $("toolElim").querySelector("small").textContent = !d.tools ? "مافيش في الكابوس" : S.elimUsed ? "استخدمتها خلاص" : "يشيل حروف غلط من اللوحة";
+  $("toolFreeze").querySelector("small").textContent = !d.tools ? "مافيش في الكابوس" : S.freezeUsed ? "استخدمتها خلاص" : "يوقف العدّاد ١٥ ثانية";
+}
+function setStatus(msg, cls){
+  var el=$("status"); el.textContent=msg; el.className="status"+(cls?" "+cls:"");
+}
+function renderAll(revealAll){ renderScene(); renderWord(revealAll); renderKb(); renderHud(); renderStats(); renderTools(); }
+
+/* ================= منطق اللعبة ================= */
+function pool(){
+  var d=DIFFS[S.diff], cats = S.cat==="random" ? Object.keys(BANK) : [S.cat], out=[];
+  cats.forEach(function(c){
+    BANK[c].forEach(function(w){
+      var n=letterCount(w[0]);
+      if(n>=d.min && n<=d.max) out.push({cat:c, word:w[0], hint:w[1], fact:w[2]});
+    });
+  });
+  if(!out.length){ /* احتياطي: أقرب كلمات للفئة */
+    cats.forEach(function(c){ BANK[c].forEach(function(w){ out.push({cat:c,word:w[0],hint:w[1],fact:w[2]}); }); });
+  }
+  return out;
+}
+function newRound(){
+  var d=DIFFS[S.diff], p=pool();
+  var fresh=p.filter(function(w){ return !S.wordsSeen[w.word]; });
+  if(!fresh.length){ S.wordsSeen={}; fresh=p; }
+  var pick=fresh[Math.floor(Math.random()*fresh.length)];
+  S.wordsSeen[pick.word]=true;
+  S.word=pick.word; S.wordCat=pick.cat; S.hint=pick.hint; S.fact=pick.fact;
+  S.guessed={}; S.eliminated={}; S.mistakes=0; S.roundScore=0;
+  S.hintsLeft=d.hints; S.hintsUsed=0; S.clueShown=false;
+  S.elimUsed=false; S.freezeUsed=false; S.frozenUntil=0;
+  S.timeLeft=d.time; S.timeTotal=d.time; S.over=false; S.round++;
+  $("catChip").textContent=pick.cat;
+  var words=S.word.split(" ").length;
+  $("lenChip").textContent=ar(letterCount(S.word))+" حرف"+(words>1?" · "+ar(words)+" كلمات":"");
+  $("roundPts").textContent="مكافأة الفوز "+ar(d.base)+"+";
+  $("hintTxt").textContent = d.tools ? "التلميح مستخبي… دوس «تلميح» لو علّقت." : "كابوس: مافيش تلميحات. دماغك والجسر والتمساح.";
+  $("hintBox").classList.add("dim");
+  $("diffNote").innerHTML=d.note;
+  setStatus("المستكشف واقف على أول الجسر… خمّن أول حرف.");
+  $("endOverlay").classList.remove("open");
+  renderAll(false);
+}
+function isWon(){
+  return S.word.split("").every(function(c){ return c===" " || S.guessed[norm(c)]; });
+}
+var PRAISE=["صح! الجسر ثبت تحت رجليه.","حرف في مكانه، كمّل.","أيوه كده! خطوة أقرب للكنز.","دماغ شغالة… التمساح زعلان."];
+var OOPS=["غلط! لوح وقع في النهر.","أوف… الجسر اتهز.","مش موجود. التمساح قرّب شوية.","حرف ضايع، والجسر بيقل."];
+function guess(L){
+  if(S.over || S.guessed[L] || S.eliminated[L]) return;
+  S.guessed[L]=true; S.guesses++;
+  var count=0;
+  S.word.split("").forEach(function(c){ if(c!==" " && norm(c)===L) count++; });
+  var d=DIFFS[S.diff];
+  if(count>0){
+    S.hits++; S.roundScore+=count*10; S.score+=count*10;
+    sndHit(count);
+    setStatus(PRAISE[Math.floor(Math.random()*PRAISE.length)]+(count>1?" الحرف ظهر "+ar(count)+" مرات!":""), "good");
+    renderAll(false);
+    if(isWon()) endRound(true,"win");
+  }else{
+    S.mistakes++; sndMiss();
+    var extra="";
+    if(d.timePenalty){ S.timeLeft=Math.max(0,S.timeLeft-d.timePenalty); extra=" ونقصت "+ar(d.timePenalty)+" ثواني."; }
+    setStatus(OOPS[Math.floor(Math.random()*OOPS.length)]+extra, "bad");
+    var w=$("word"); w.classList.remove("shake"); void w.offsetWidth; w.classList.add("shake");
+    renderAll(false);
+    if(S.mistakes>=d.mistakes) endRound(false,"planks");
+    else if(S.timeLeft<=0) endRound(false,"time");
+  }
+}
+function endRound(won, why){
+  if(S.over) return;
+  S.over=true;
+  var d=DIFFS[S.diff], lines=[], bonus=0;
+  lines.push(["نقط الحروف الصح", S.roundScore]);
+  if(won){
+    S.wins++; S.streak++; S.bestStreak=Math.max(S.bestStreak,S.streak);
+    var timeBonus=Math.round(S.timeLeft)*2;
+    var plankBonus=(d.mistakes-S.mistakes)*20;
+    var streakBonus=Math.max(0,S.streak-1)*25;
+    var perfectBonus=S.mistakes===0?50:0;
+    if(S.mistakes===0) S.perfect++;
+    var hintCost=S.hintsUsed*30;
+    lines.push(["مكافأة الفوز ("+d.name+")", d.base]);
+    lines.push(["الوقت الباقي ("+fmtTime(S.timeLeft)+")", timeBonus]);
+    lines.push(["ألواح سليمة ("+ar(d.mistakes-S.mistakes)+")", plankBonus]);
+    if(streakBonus) lines.push(["سلسلة فوز ×"+ar(S.streak), streakBonus]);
+    if(perfectBonus) lines.push(["عبور نضيف من غير غلطة", perfectBonus]);
+    if(hintCost) lines.push(["تلميحات استخدمتها ("+ar(S.hintsUsed)+")", -hintCost]);
+    bonus=d.base+timeBonus+plankBonus+streakBonus+perfectBonus-hintCost;
+    S.score+=bonus; sndWin();
+    $("endTitle").textContent = S.mistakes===0 ? "عبور أسطوري!" : "وصل للكنز!";
+    $("endSub").textContent = "عدّيت الجسر في فئة "+S.wordCat+" على مستوى "+d.name+(S.streak>1?" — دي "+ar(S.streak)+" مرة ورا بعض.":".");
+    setStatus("الكنز اتفتح. التمساح هيبات جعان.","good");
+  }else{
+    S.losses++; S.streak=0; sndLose();
+    $("endTitle").textContent = why==="time" ? "الوقت خلص!" : why==="giveup" ? "رجعنا بالسلامة" : "الجسر وقع!";
+    $("endSub").textContent = why==="time" ? "الشمس غابت والجسر اتقفل. الكلمة كانت:"
+      : why==="giveup" ? "المستكشف رجع على الجرف. الكلمة كانت:"
+      : "آخر لوح وقع… بس المستكشف بيعرف يعوم، ما تقلقش. الكلمة كانت:";
+    setStatus("الجولة دي راحت، اللي بعدها بتاعتك.","bad");
+  }
+  var total=S.roundScore+bonus;
+  $("endWord").textContent=S.word;
+  $("endFact").innerHTML="<b>معلومة على الماشي:</b> "+S.fact;
+  $("endTable").innerHTML = lines.map(function(l){
+      return "<tr><td>"+l[0]+"</td><td>"+(l[1]<0?"−":"+")+ar(Math.abs(l[1]))+"</td></tr>";
+    }).join("") +
+    '<tr class="total"><td>مجموع الجولة</td><td>'+ar(total)+' نقطة</td></tr>'+
+    '<tr><td>مجموعك الكلي</td><td>'+ar(S.score)+'</td></tr>';
+  renderAll(!won);
+  setTimeout(function(){ $("endOverlay").classList.add("open"); $("nextBtn").focus(); }, won?650:800);
+}
+
+/* ================= الأدوات ================= */
+$("toolHint").addEventListener("click",function(){
+  if(S.over || S.hintsLeft<=0) return;
+  S.hintsLeft--; S.hintsUsed++; sndTool();
+  if(!S.clueShown){
+    S.clueShown=true;
+    $("hintTxt").textContent=S.hint;
+    $("hintBox").classList.remove("dim");
+    setStatus("التلميح ظهر… فكّر فيه كويس.");
+    renderTools();
+  }else{
+    var hidden=[];
+    S.word.split("").forEach(function(c){
+      if(c!==" " && !S.guessed[norm(c)] && hidden.indexOf(norm(c))<0) hidden.push(norm(c));
+    });
+    if(hidden.length){
+      var L=hidden[Math.floor(Math.random()*hidden.length)];
+      S.guessed[L]=true;
+      setStatus("اتكشف حرف «"+L+"» هدية من الجسر.","good");
+      renderAll(false);
+      if(isWon()) endRound(true,"win");
+    }
+  }
+});
+$("toolElim").addEventListener("click",function(){
+  if(S.over || S.elimUsed || !DIFFS[S.diff].tools) return;
+  S.elimUsed=true; sndTool();
+  var wrong=LETTERS.filter(function(L){
+    return !S.guessed[L] && !S.word.split("").some(function(c){ return c!==" " && norm(c)===L; });
+  });
+  wrong.sort(function(){ return Math.random()-.5; });
+  wrong.slice(0,4).forEach(function(L){ S.eliminated[L]=true; });
+  setStatus("شيلنا ٤ حروف غلط من اللوحة. الاحتمالات قلّت.","good");
+  renderAll(false);
+});
+$("toolFreeze").addEventListener("click",function(){
+  if(S.over || S.freezeUsed || !DIFFS[S.diff].tools) return;
+  S.freezeUsed=true; S.frozenUntil=Date.now()+15000; sndTool();
+  setStatus("الوقت اتجمد ١٥ ثانية… خد نفَسك وفكّر.","good");
+  renderAll(false);
+});
+
+/* ================= تحكم ================= */
+$("nextBtn").addEventListener("click",newRound);
+$("skipBtn").addEventListener("click",function(){ if(!S.over){ S.streak=0; } newRound(); });
+$("giveUpBtn").addEventListener("click",function(){ if(!S.over) endRound(false,"giveup"); });
+$("diffSeg").addEventListener("click",function(e){
+  var b=e.target.closest("button[data-diff]"); if(!b) return;
+  S.diff=b.getAttribute("data-diff"); S.streak=0;
+  Array.prototype.forEach.call(this.querySelectorAll("button"),function(x){
+    x.setAttribute("aria-pressed", x===b ? "true":"false");
+  });
+  newRound();
+});
+var catSel=$("catSel");
+Object.keys(BANK).forEach(function(c){
+  var o=document.createElement("option"); o.value=c; o.textContent=c+" ("+ar(BANK[c].length)+" كلمة)"; catSel.appendChild(o);
+});
+catSel.addEventListener("change",function(){ S.cat=this.value; newRound(); });
+$("helpBtn").addEventListener("click",function(){ $("helpOverlay").classList.add("open"); $("helpClose").focus(); });
+$("helpClose").addEventListener("click",function(){ $("helpOverlay").classList.remove("open"); });
+$("helpOverlay").addEventListener("click",function(e){ if(e.target===this) this.classList.remove("open"); });
+$("soundBtn").addEventListener("click",function(){
+  S.sound=!S.sound;
+  this.setAttribute("aria-pressed", S.sound?"true":"false");
+  $("soundTxt").textContent=S.sound?"الصوت شغال":"الصوت ساكت";
+  $("soundWaves").style.opacity=S.sound?"1":".25";
+  if(S.sound) sndTool();
+});
+document.addEventListener("keydown",function(e){
+  if(e.metaKey||e.ctrlKey||e.altKey) return;
+  if($("helpOverlay").classList.contains("open")){
+    if(e.key==="Escape") $("helpOverlay").classList.remove("open");
+    return;
+  }
+  if($("endOverlay").classList.contains("open")){
+    if(e.key==="Enter"||e.key===" "){ e.preventDefault(); newRound(); }
+    return;
+  }
+  if(e.target && (e.target.tagName==="SELECT"||e.target.tagName==="INPUT")) return;
+  var L=norm(e.key);
+  if(LETTERS.indexOf(L)>=0) guess(L);
+});
+
+/* ================= العدّاد ================= */
+S.lastTick=Date.now();
+setInterval(function(){
+  var now=Date.now(), dt=(now-S.lastTick)/1000; S.lastTick=now;
+  if(S.over || $("helpOverlay").classList.contains("open")) return;
+  if(now<S.frozenUntil){ renderHud(); return; }
+  S.timeLeft-=dt;
+  if(S.timeLeft<=0){ S.timeLeft=0; renderHud(); endRound(false,"time"); return; }
+  renderHud();
+},200);
+
+var totalWords=Object.keys(BANK).reduce(function(a,c){ return a+BANK[c].length; },0);
+$("bankNote").innerHTML="البنك فيه <b>"+ar(totalWords)+" كلمة وعبارة</b> في "+ar(Object.keys(BANK).length)+" فئات، وكل واحدة ليها تلميح ومعلومة حقيقية بتظهر بعد الجولة. الكلمات ما بتتكررش لحد ما تخلّص اللي في مستواك.";
+newRound();
+</script>
+</body>
+</html>

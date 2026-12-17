@@ -1,0 +1,1083 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Stroop — مصنع الحبر الكذّاب</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Changa:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  button,[role="button"],select,summary,input:not([type="checkbox"]):not([type="radio"]){min-height:2rem}
+  body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+</style>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#eceef6; --bg2:#e2e5f1; --panel:#ffffff; --panel2:#f4f5fb;
+  --ink:#181b30; --muted:#5c6178; --faint:#8a8fa8;
+  --line:#d3d7e8; --line2:#c0c5dc;
+  --accent:#4f46e5; --accent-ink:#ffffff; --accent-soft:#e6e4ff;
+  --good:#15803d; --good-soft:#dcf2e3; --bad:#dc2626; --bad-soft:#fde3e3;
+  --warn:#b45309; --gold:#d97706;
+  --stage:#fbfbfe; --grid:rgba(24,27,48,.055);
+  --shadow:0 18px 40px -22px rgba(24,27,48,.35);
+  --shadow-sm:0 6px 18px -10px rgba(24,27,48,.3);
+  --radius:18px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e101d; --bg2:#0a0c16; --panel:#171a2c; --panel2:#1d2138;
+    --ink:#eceefb; --muted:#a6abc6; --faint:#767ca0;
+    --line:#2a2f4c; --line2:#3a4066;
+    --accent:#818cf8; --accent-ink:#12142a; --accent-soft:#262b52;
+    --good:#4ade80; --good-soft:#14301f; --bad:#f87171; --bad-soft:#3a1a20;
+    --warn:#fbbf24; --gold:#fbbf24;
+    --stage:#141728; --grid:rgba(236,238,251,.05);
+    --shadow:0 18px 40px -20px rgba(0,0,0,.7);
+    --shadow-sm:0 6px 18px -10px rgba(0,0,0,.6);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:34px 34px;
+}
+button{font-family:inherit;cursor:pointer;color:inherit}
+.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 56px}
+
+/* ---------- intro ---------- */
+.intro{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.intro h1{font-family:Changa,sans-serif;font-weight:800;font-size:clamp(1.7rem,5vw,2.6rem);line-height:1.15;margin:0;letter-spacing:0}
+.intro h1 .lie{color:#e63946}
+.intro h1 .truth{color:#2f6df6}
+@media (prefers-color-scheme:dark){.intro h1 .truth{color:#6ea8ff}.intro h1 .lie{color:#ff6b7a}}
+.intro p{margin:6px 0 0;color:var(--muted);font-size:.98rem;max-width:56ch;line-height:1.7}
+.intro-actions{display:flex;gap:8px;flex-shrink:0}
+.icon-btn{
+  display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:8px 14px;
+  background:var(--panel);border:1.5px solid var(--line);border-radius:999px;
+  font-size:.88rem;font-weight:600;box-shadow:var(--shadow-sm);
+}
+.icon-btn:hover{border-color:var(--line2)}
+.icon-btn svg{width:18px;height:18px;flex-shrink:0}
+.icon-btn[aria-pressed="false"]{color:var(--faint)}
+
+/* ---------- settings ---------- */
+.settings{
+  background:var(--panel);border:1.5px solid var(--line);border-radius:var(--radius);
+  padding:14px 16px;box-shadow:var(--shadow-sm);margin-bottom:16px;
+  display:grid;grid-template-columns:1.35fr 1fr;gap:14px 28px;
+}
+.set-group{min-width:0}
+.set-label{font-size:.8rem;font-weight:700;color:var(--faint);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.set-label::after{content:"";flex:1;height:1px;background:var(--line)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{
+  min-height:44px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);
+  background:var(--panel2);font-weight:700;font-size:.92rem;line-height:1.25;
+  display:flex;flex-direction:column;align-items:flex-start;gap:0;text-align:right;
+}
+.seg button small{font-size:.7rem;font-weight:500;color:var(--muted)}
+.seg button:hover:not(:disabled){border-color:var(--line2)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg button[aria-pressed="true"] small{color:var(--faint)}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.seg.diff button[data-diff="nightmare"][aria-pressed="true"]{background:#7f1d2e;border-color:#7f1d2e;color:#ffe4e6}
+.seg.diff button[data-diff="nightmare"][aria-pressed="true"] small{color:#fda4af}
+
+/* ---------- layout ---------- */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+
+/* ---------- stage ---------- */
+.stage{
+  background:var(--stage);border:1.5px solid var(--line);border-radius:22px;
+  box-shadow:var(--shadow);padding:18px;position:relative;overflow:hidden;
+}
+.stage.shake{animation:shake .38s ease}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}88%{transform:translateX(3px)}}
+.hud{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.hud-item{display:flex;flex-direction:column;line-height:1.15;min-width:64px}
+.hud-item .k{font-size:.7rem;font-weight:700;color:var(--faint)}
+.hud-item .v{font-family:Changa,sans-serif;font-size:1.45rem;font-weight:700}
+.hud-item .v.combo-hot{color:var(--gold)}
+.hud-spacer{flex:1}
+.hearts{display:flex;gap:3px;align-items:center;min-height:26px}
+.hearts svg{width:22px;height:22px}
+.hearts .on{color:#e63946}
+.hearts .off{color:var(--line2)}
+.hud-btn{
+  min-height:40px;min-width:40px;padding:6px 12px;border-radius:11px;
+  border:1.5px solid var(--line);background:var(--panel2);font-weight:700;font-size:.85rem;
+  display:inline-flex;align-items:center;gap:6px;justify-content:center;
+}
+.hud-btn svg{width:16px;height:16px}
+.hud-btn[hidden]{display:none}
+
+.timer-row{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.timer-track{flex:1;height:12px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);overflow:hidden}
+.timer-fill{height:100%;width:100%;border-radius:999px;background:var(--accent);transition:background .15s}
+.timer-fill.low{background:#e63946}
+.timer-ms{font-family:Changa,sans-serif;font-weight:700;font-size:1rem;min-width:86px;text-align:left;color:var(--muted)}
+.timer-ms.low{color:var(--bad)}
+
+.rule{
+  display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;
+  font-weight:700;font-size:1.02rem;padding:10px 14px;border-radius:13px;margin-bottom:14px;
+  background:var(--accent-soft);color:var(--ink);min-height:48px;line-height:1.5;
+}
+.rule .rule-tag{
+  font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:999px;flex-shrink:0;
+  background:var(--ink);color:var(--bg);
+}
+.rule.rule-meaning{background:var(--good-soft)}
+.rule.rule-reverse{background:var(--bad-soft)}
+
+.specimen{
+  position:relative;border:2px dashed var(--line2);border-radius:18px;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:22px 22px;
+  min-height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:34px 16px 26px;margin-bottom:14px;overflow:hidden;
+}
+.specimen-tag{
+  position:absolute;top:0;inset-inline-start:18px;background:var(--ink);color:var(--bg);
+  font-size:.72rem;font-weight:700;padding:4px 12px;border-radius:0 0 10px 10px;
+}
+.specimen-level{
+  position:absolute;top:0;inset-inline-end:18px;background:var(--panel2);border:1.5px solid var(--line);border-top:none;
+  font-size:.72rem;font-weight:700;padding:4px 12px;border-radius:0 0 10px 10px;color:var(--muted);
+}
+.ink-drop{position:absolute;opacity:.16;pointer-events:none}
+.word{
+  font-family:Changa,sans-serif;font-weight:800;line-height:1.1;text-align:center;
+  font-size:clamp(3.4rem,13vw,6.2rem);margin:0;user-select:none;-webkit-user-select:none;
+}
+.word.pop{animation:pop .18s ease}
+@keyframes pop{0%{transform:scale(.92);opacity:.4}100%{transform:scale(1);opacity:1}}
+.word.hidden-word{visibility:hidden}
+.feedback{min-height:30px;margin-top:10px;font-weight:700;font-size:1rem;text-align:center;line-height:1.5}
+.feedback.good{color:var(--good)}
+.feedback.bad{color:var(--bad)}
+.feedback .pts{font-family:Changa,sans-serif}
+.paused-veil{
+  position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  background:var(--stage);z-index:3;text-align:center;padding:16px;
+}
+.paused-veil.show{display:flex}
+.paused-veil .big{font-family:Changa,sans-serif;font-size:1.8rem;font-weight:800}
+.paused-veil p{margin:0;color:var(--muted);font-size:.9rem}
+
+/* answers */
+.answers{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.answers.six{grid-template-columns:repeat(3,1fr)}
+.answer{
+  position:relative;display:flex;align-items:center;gap:12px;min-height:68px;
+  padding:10px 14px;border-radius:15px;border:2px solid var(--line);background:var(--panel);
+  font-size:1.12rem;font-weight:700;text-align:right;box-shadow:var(--shadow-sm);
+  transition:transform .08s ease,border-color .12s,background .12s;
+}
+.answer:hover:not(:disabled){border-color:var(--line2)}
+.answer:active:not(:disabled){transform:scale(.975)}
+.answer .chip{
+  width:38px;height:38px;border-radius:50% 50% 50% 6px;flex-shrink:0;transform:rotate(-45deg);
+  box-shadow:inset -5px -6px 0 rgba(0,0,0,.16),inset 4px 5px 0 rgba(255,255,255,.28);
+}
+.answer .key{
+  margin-inline-start:auto;font-size:.72rem;font-weight:700;color:var(--faint);
+  border:1.5px solid var(--line);border-bottom-width:3px;border-radius:7px;padding:1px 7px;direction:ltr;
+}
+.answer.correct{border-color:var(--good);background:var(--good-soft)}
+.answer.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.answer.dim{opacity:.42}
+.answer:disabled{cursor:default}
+
+.start-box{text-align:center;padding:6px 0 2px}
+.start-btn{
+  min-height:58px;padding:12px 38px;border:none;border-radius:16px;
+  background:var(--ink);color:var(--bg);font-family:Changa,sans-serif;
+  font-size:1.3rem;font-weight:800;box-shadow:var(--shadow);
+}
+.start-btn:hover{opacity:.9}
+.start-hint{color:var(--muted);font-size:.88rem;margin:12px 0 0;line-height:1.7}
+.start-hint b{color:var(--ink)}
+
+/* ---------- sidebar ---------- */
+.side{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow-sm)}
+.card h2{font-family:Changa,sans-serif;font-size:1.12rem;font-weight:700;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.card h2 svg{width:19px;height:19px;color:var(--accent)}
+.stat-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.stat-row:last-child{border-bottom:none}
+.stat-row .k{color:var(--muted);font-size:.9rem}
+.stat-row .v{font-family:Changa,sans-serif;font-weight:700;font-size:1.12rem;white-space:nowrap}
+.stat-row .v small{font-size:.72rem;color:var(--faint);font-family:"IBM Plex Sans Arabic",sans-serif;font-weight:600}
+.acc-track{height:10px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);overflow:hidden;margin:4px 0 10px}
+.acc-fill{height:100%;width:0%;background:var(--good);border-radius:999px;transition:width .3s ease}
+.acc-big{font-family:Changa,sans-serif;font-size:2.1rem;font-weight:800;line-height:1}
+.acc-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px}
+.acc-head .k{color:var(--muted);font-size:.9rem;font-weight:600}
+.tally{display:flex;gap:8px;margin-top:10px}
+.tally>div{flex:1;text-align:center;background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;padding:8px 4px}
+.tally .n{font-family:Changa,sans-serif;font-size:1.3rem;font-weight:700;line-height:1.1}
+.tally .t{font-size:.72rem;color:var(--muted);font-weight:600}
+.tally .g .n{color:var(--good)} .tally .b .n{color:var(--bad)} .tally .w .n{color:var(--warn)}
+.side-note{font-size:.85rem;color:var(--muted);line-height:1.75;margin:0}
+.side-note b{color:var(--ink)}
+
+/* ---------- info ---------- */
+.info{
+  margin-top:16px;background:var(--panel);border:1.5px solid var(--line);border-radius:22px;
+  padding:24px;box-shadow:var(--shadow-sm);
+}
+.info h2{font-family:Changa,sans-serif;font-size:1.6rem;font-weight:800;margin:0 0 6px}
+.info .lede{color:var(--muted);line-height:1.85;margin:0 0 20px;max-width:78ch}
+.info .lede b{color:var(--ink)}
+.info-cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px}
+.info h3{font-family:Changa,sans-serif;font-size:1.15rem;font-weight:700;margin:0 0 10px}
+.steps{margin:0;padding:0;list-style:none;counter-reset:step}
+.steps li{counter-increment:step;display:flex;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);line-height:1.75;font-size:.95rem;color:var(--muted)}
+.steps li:last-child{border-bottom:none}
+.steps li::before{
+  content:counter(step);flex-shrink:0;width:28px;height:28px;border-radius:50% 50% 50% 6px;transform:rotate(-45deg);
+  background:var(--ink);color:var(--bg);font-family:Changa,sans-serif;font-weight:700;font-size:.9rem;
+  display:flex;align-items:center;justify-content:center;
+}
+.steps li span b{color:var(--ink)}
+.modes-list{margin:0 0 20px;padding:0;list-style:none}
+.modes-list li{padding:8px 0;border-bottom:1px dashed var(--line);line-height:1.75;font-size:.95rem;color:var(--muted)}
+.modes-list li:last-child{border-bottom:none}
+.modes-list b{color:var(--ink)}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-inline-end:7px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{padding:8px 8px;text-align:right;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--faint);font-size:.76rem;font-weight:700}
+td{color:var(--muted)}
+td:first-child{color:var(--ink);font-weight:700;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+.keys-line{margin:16px 0 0;font-size:.88rem;color:var(--muted);line-height:2}
+kbd{
+  font-family:inherit;font-size:.78rem;font-weight:700;border:1.5px solid var(--line2);border-bottom-width:3px;
+  border-radius:7px;padding:1px 8px;background:var(--panel2);color:var(--ink);direction:ltr;display:inline-block;
+}
+.tips{margin-top:20px;background:var(--panel2);border:1.5px solid var(--line);border-radius:15px;padding:16px 18px}
+.tips h3{margin-bottom:6px}
+.tips p{margin:0;color:var(--muted);line-height:1.9;font-size:.95rem}
+.tips b{color:var(--ink)}
+
+/* ---------- report overlay ---------- */
+.report-veil{
+  position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+  background:rgba(10,11,22,.62);padding:16px;overflow-y:auto;
+}
+.report-veil.show{display:flex}
+.report{
+  background:var(--panel);border:1.5px solid var(--line);border-radius:22px;box-shadow:var(--shadow);
+  max-width:520px;width:100%;padding:26px 24px calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  margin:auto;animation:pop .22s ease;
+}
+.report .stamp{
+  display:inline-block;font-size:.74rem;font-weight:700;letter-spacing:.02em;
+  border:2px solid #e63946;color:#e63946;border-radius:8px;padding:3px 12px;transform:rotate(-3deg);
+}
+.report h2{font-family:Changa,sans-serif;font-size:1.9rem;font-weight:800;margin:12px 0 2px;line-height:1.2}
+.report .rank-line{color:var(--muted);margin:0 0 18px;line-height:1.7;font-size:.95rem}
+.report .rank-line b{color:var(--gold)}
+.report-score{display:flex;align-items:baseline;gap:10px;margin-bottom:16px}
+.report-score .n{font-family:Changa,sans-serif;font-size:3rem;font-weight:800;line-height:1}
+.report-score .t{color:var(--muted);font-weight:600}
+.report-score .best-badge{margin-inline-start:auto;background:var(--good-soft);color:var(--good);font-weight:700;font-size:.8rem;padding:5px 12px;border-radius:999px}
+.report-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:16px}
+.report-grid>div{background:var(--panel2);border:1.5px solid var(--line);border-radius:13px;padding:10px 8px;text-align:center}
+.report-grid .n{font-family:Changa,sans-serif;font-size:1.35rem;font-weight:700;line-height:1.15}
+.report-grid .n small{font-size:.68rem;color:var(--faint)}
+.report-grid .t{font-size:.72rem;color:var(--muted);font-weight:600;line-height:1.4}
+.report .analysis{background:var(--accent-soft);border-radius:13px;padding:12px 16px;font-size:.92rem;line-height:1.85;margin:0 0 20px}
+.report .analysis b{font-weight:700}
+.report-actions{display:flex;gap:10px;flex-wrap:wrap}
+.report-actions .again{
+  flex:1;min-height:54px;border:none;border-radius:14px;background:var(--ink);color:var(--bg);
+  font-family:Changa,sans-serif;font-size:1.18rem;font-weight:800;padding:10px 20px;
+}
+.report-actions .ghost{
+  min-height:54px;border-radius:14px;border:1.5px solid var(--line2);background:var(--panel2);
+  font-weight:700;padding:10px 20px;font-size:.95rem;
+}
+
+.toast{
+  position:absolute;top:14px;inset-inline-start:50%;transform:translate(50%,-16px);z-index:5;
+  background:var(--ink);color:var(--bg);font-family:Changa,sans-serif;font-weight:800;font-size:1.05rem;
+  padding:8px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translate(50%,0)}
+
+@media (max-width:900px){
+  .grid{grid-template-columns:1fr}
+  .settings{grid-template-columns:1fr}
+  .info-cols{grid-template-columns:1fr}
+  .side{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+}
+@media (max-width:620px){
+  .wrap{padding:14px 12px 48px}
+  .stage{padding:14px}
+  .side{grid-template-columns:1fr}
+  .answers.six{grid-template-columns:repeat(2,1fr)}
+  .answer{min-height:62px;font-size:1.05rem;padding:8px 12px;gap:10px}
+  .answer .chip{width:32px;height:32px}
+  .answer .key{display:none}
+  .specimen{min-height:180px;padding:32px 10px 20px}
+  .hud-item{min-width:56px}
+  .hud-item .v{font-size:1.25rem}
+  .timer-ms{min-width:74px;font-size:.92rem}
+  .report{padding:20px 16px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .report-grid{grid-template-columns:repeat(3,1fr);gap:7px}
+  .report-grid>div{padding:8px 4px}
+  .report-grid .n{font-size:1.12rem}
+  .report-score .n{font-size:2.4rem}
+  .info{padding:18px 16px}
+  .seg button{flex:1 1 42%}
+  table{font-size:.82rem}
+  th,td{padding:7px 5px}
+}
+@media (prefers-reduced-motion:reduce){
+  .stage.shake,.word.pop,.report{animation:none}
+  *{transition:none!important}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <div class="intro">
+    <div>
+      <h1>الكلمة <span class="lie">بتكدب</span>… والحبر <span class="truth">بيقول الحقيقة</span></h1>
+      <p>مصنع الحبر الكذّاب بيطبع كل لون بحبر غلط قصدًا. مهمتك تدوس على اللون الصح قبل ما الوقت يخلص — ومخك هيحاول يقرا الكلمة ويوقعك في الفخ كل مرة.</p>
+    </div>
+    <div class="intro-actions">
+      <button class="icon-btn" id="soundBtn" aria-pressed="true" title="الصوت (M)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path id="soundWaves" d="M15.5 8.5a5 5 0 0 1 0 7M18.6 5.4a9 9 0 0 1 0 13.2"/></svg>
+        <span id="soundLabel">الصوت شغّال</span>
+      </button>
+      <button class="icon-btn" id="infoBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        إزاي ألعب؟
+      </button>
+    </div>
+  </div>
+
+  <section class="settings" aria-label="إعدادات اللعبة">
+    <div class="set-group">
+      <div class="set-label">وضع اللعب</div>
+      <div class="seg" id="modeSeg">
+        <button data-mode="ink" aria-pressed="true">لون الحبر<small>تجاهل الكلمة خالص</small></button>
+        <button data-mode="meaning" aria-pressed="false">معنى الكلمة<small>تجاهل الحبر خالص</small></button>
+        <button data-mode="mixed" aria-pressed="false">ميكس<small>القاعدة بتتغير كل جولة</small></button>
+        <button data-mode="reverse" aria-pressed="false">العكسي<small>الزراير نفسها بتكدب</small></button>
+      </div>
+    </div>
+    <div class="set-group">
+      <div class="set-label">الصعوبة</div>
+      <div class="seg diff" id="diffSeg">
+        <button data-diff="easy" aria-pressed="false">سهل<small>4 ألوان · وقت واسع</small></button>
+        <button data-diff="medium" aria-pressed="true">متوسط<small>6 ألوان · ضغط حقيقي</small></button>
+        <button data-diff="hard" aria-pressed="false">صعب<small>8 ألوان · 6 زراير</small></button>
+        <button data-diff="nightmare" aria-pressed="false">كابوس<small>قلبين بس · أقل من ثانيتين</small></button>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="stage" id="stage" aria-label="ساحة اللعب">
+      <div class="toast" id="toast"></div>
+
+      <div class="hud">
+        <div class="hud-item"><span class="k">النقط</span><span class="v num" id="hudScore">0</span></div>
+        <div class="hud-item"><span class="k">الكومبو</span><span class="v num" id="hudCombo">×0</span></div>
+        <div class="hud-item"><span class="k">الجولة</span><span class="v num" id="hudRound">—</span></div>
+        <div class="hud-spacer"></div>
+        <div class="hearts" id="hearts" aria-label="القلوب"></div>
+        <button class="hud-btn" id="pauseBtn" hidden>
+          <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+          إيقاف
+        </button>
+        <button class="hud-btn" id="quitBtn" hidden>إنهاء</button>
+      </div>
+
+      <div class="timer-row">
+        <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+        <div class="timer-ms num" id="timerMs">— ms</div>
+      </div>
+
+      <div class="rule" id="ruleBanner">
+        <span class="rule-tag" id="ruleTag">مثال</span>
+        <span id="ruleText">الكلمة مكتوب فيها «أحمر»… بس حبرها أزرق. في وضع الحبر، الإجابة الصح: أزرق</span>
+      </div>
+
+      <div class="specimen">
+        <span class="specimen-tag" id="specimenTag">عيّنة تجريبية</span>
+        <span class="specimen-level" id="specimenLevel">المستوى <span class="num" id="hudLevel">1</span></span>
+        <svg class="ink-drop" style="bottom:-14px;inset-inline-start:12px" width="70" height="70" viewBox="0 0 100 100"><path d="M50 5 C50 5 12 48 12 68 a38 30 0 0 0 76 0 C88 48 50 5 50 5Z" fill="#2f6df6"/><circle cx="88" cy="88" r="6" fill="#2f6df6"/><circle cx="6" cy="80" r="4" fill="#2f6df6"/></svg>
+        <svg class="ink-drop" style="top:-10px;inset-inline-end:70px" width="46" height="46" viewBox="0 0 100 100"><path d="M50 5 C50 5 12 48 12 68 a38 30 0 0 0 76 0 C88 48 50 5 50 5Z" fill="#e63946"/><circle cx="90" cy="86" r="7" fill="#e63946"/></svg>
+        <p class="word" id="word" style="color:#2f6df6">أحمر</p>
+        <div class="feedback" id="feedback" aria-live="polite"></div>
+        <div class="paused-veil" id="pausedVeil">
+          <div class="big">وقّفنا المصنع</div>
+          <p>الكلمة مستخبية عشان مفيش غش. جاهز تكمل؟</p>
+          <button class="start-btn" id="resumeBtn" style="margin-top:14px;min-height:50px;font-size:1.12rem;padding:8px 32px">كمّل لعب</button>
+        </div>
+      </div>
+
+      <div class="answers" id="answers" hidden></div>
+
+      <div class="start-box" id="startBox">
+        <button class="start-btn" id="startBtn">ابدأ التجربة</button>
+        <p class="start-hint" id="startHint"></p>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="card" aria-label="زمن رد الفعل">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>سرعة مخك</h2>
+        <div class="stat-row"><span class="k">آخر إجابة صح</span><span class="v num" id="stLast">—</span></div>
+        <div class="stat-row"><span class="k">المتوسط</span><span class="v num" id="stAvg">—</span></div>
+        <div class="stat-row"><span class="k">أسرع إجابة</span><span class="v num" id="stBest">—</span></div>
+        <div class="stat-row"><span class="k">وقت الجولة الحالي</span><span class="v num" id="stBudget">—</span></div>
+        <div class="stat-row"><span class="k">أطول كومبو</span><span class="v num" id="stMaxCombo">0</span></div>
+        <div class="stat-row"><span class="k">أحسن نقط في الجلسة</span><span class="v num" id="stSessionBest">0</span></div>
+      </section>
+
+      <section class="card" aria-label="الدقة">
+        <div class="acc-head"><span class="k">الدقة</span><span class="acc-big num" id="stAcc">—</span></div>
+        <div class="acc-track"><div class="acc-fill" id="accFill"></div></div>
+        <div class="tally">
+          <div class="g"><div class="n num" id="stCorrect">0</div><div class="t">صح</div></div>
+          <div class="b"><div class="n num" id="stWrong">0</div><div class="t">غلط</div></div>
+          <div class="w"><div class="n num" id="stTimeout">0</div><div class="t">الوقت خلص</div></div>
+        </div>
+        <p class="side-note" style="margin-top:14px">كل <b>8 إجابات صح</b> بتطلع مستوى، وكل <b>16</b> بتكسب قلب زيادة (لحد 4). الوقت بينكمش مع كل جولة، فالسرعة اللي تكفيك دلوقتي مش هتكفيك بعد شوية.</p>
+      </section>
+    </aside>
+  </div>
+
+  <section class="info" id="info">
+    <h2>ليه مخك بيتلخبط؟ تأثير ستروب</h2>
+    <p class="lede">سنة <b>1935</b> عالم النفس الأمريكي <b>جون ريدلي ستروب</b> نشر تجربة بسيطة وعبقرية: كلمات ألوان مطبوعة بحبر مختلف عن معناها، والمطلوب تسمية لون الحبر مش قراية الكلمة. النتيجة إن الناس بتبطأ وبتغلط بشكل واضح لما الكلمة والحبر يتعارضوا. السبب إن <b>القراية عندك تلقائية</b> — سنين من التدريب خلّت مخك يقرا الكلمة قبل ما تفكر أصلًا — بينما تسمية اللون محتاجة مجهود واعي. اللعبة دي معركة بين الاتنين: العادة التلقائية ضد تركيزك، والمؤقّت واقف يتفرج ويضغط عليك. التجربة لحد النهاردة بتتستخدم في علم النفس العصبي لقياس الانتباه والقدرة على كبح الاستجابة التلقائية.</p>
+
+    <div class="info-cols">
+      <div>
+        <h3>إزاي تلعب</h3>
+        <ol class="steps">
+          <li><span><b>اختار الوضع والصعوبة</b> من فوق، وبعدين دوس «ابدأ التجربة».</span></li>
+          <li><span><b>اقرا شريط القاعدة</b> اللي فوق الكلمة — هو اللي بيقولك الجولة دي عايزة إيه بالظبط، وبيتغير في وضع الميكس.</span></li>
+          <li><span><b>دوس على اللون الصح</b> من الزراير قبل ما شريط الوقت يفضى. الوقت بينكمش كل جولة.</span></li>
+          <li><span><b>الإجابة السريعة بتساوي نقط أكتر</b>، والكومبو المتواصل بيزوّد قيمة كل إجابة. الغلطة أو انتهاء الوقت بيكلّفوك قلب وبيصفّروا الكومبو.</span></li>
+          <li><span><b>خلصت القلوب؟</b> بيطلع لك تقرير المختبر: نقطك، دقتك، متوسط وأسرع زمن رد فعل، وتحليل لطريقة لعبك.</span></li>
+        </ol>
+        <p class="keys-line">الكيبورد: <kbd>1</kbd>–<kbd>6</kbd> لاختيار زرار &nbsp;·&nbsp; <kbd>Space</kbd> للبدء &nbsp;·&nbsp; <kbd>P</kbd> إيقاف مؤقت &nbsp;·&nbsp; <kbd>M</kbd> كتم الصوت. والماوس واللمس شغّالين طبعًا.</p>
+      </div>
+      <div>
+        <h3>الأوضاع الأربعة</h3>
+        <ul class="modes-list">
+          <li><span class="dot" style="background:#2f6df6"></span><b>لون الحبر:</b> التجربة الأصلية. دوس على لون الحبر وتجاهل الكلمة تمامًا.</span></li>
+          <li><span class="dot" style="background:#16a34a"></span><b>معنى الكلمة:</b> العكس — اقرا الكلمة وتجاهل حبرها. أسهل على مخك… لحد ما تتعود وتلاقي نفسك بتتلخبط.</span></li>
+          <li><span class="dot" style="background:#d97706"></span><b>ميكس:</b> القاعدة بتتنطط بين الحبر والمعنى من جولة للتانية. لازم تقرا الشريط كل مرة.</span></li>
+          <li><span class="dot" style="background:#e63946"></span><b>العكسي:</b> الزراير نفسها بتكدب — كل زرار اسمه حاجة ولون قطرته حاجة تانية. دوس على <b>الاسم</b> اللي يساوي لون حبر الكلمة، وتجاهل ألوان الزراير.</span></li>
+        </ul>
+        <h3>الصعوبات بالأرقام</h3>
+        <table>
+          <thead><tr><th>الصعوبة</th><th>ألوان</th><th>زراير</th><th>الوقت بيبدأ</th><th>وبينزل لحد</th><th>قلوب</th><th>النقط</th></tr></thead>
+          <tbody>
+            <tr><td>سهل</td><td class="num">4</td><td class="num">4</td><td class="num">4.5s</td><td class="num">2.4s</td><td class="num">3</td><td class="num">×1</td></tr>
+            <tr><td>متوسط</td><td class="num">6</td><td class="num">4</td><td class="num">3.4s</td><td class="num">1.6s</td><td class="num">3</td><td class="num">×1.5</td></tr>
+            <tr><td>صعب</td><td class="num">8</td><td class="num">6</td><td class="num">2.6s</td><td class="num">1.1s</td><td class="num">3</td><td class="num">×2</td></tr>
+            <tr><td>كابوس</td><td class="num">8</td><td class="num">6</td><td class="num">1.9s</td><td class="num">0.75s</td><td class="num">2</td><td class="num">×3</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tips">
+      <h3>حيل من جوه المختبر</h3>
+      <p><b>ضيّق عينك شوية</b> أو بص على حرف واحد من الكلمة بدل الكلمة كلها — كده القراية التلقائية بتضعف والحبر بيبان أوضح. في الميكس، <b>لون شريط القاعدة</b> بيقولك المطلوب قبل ما تقراه: البنفسجي للحبر والأخضر للمعنى. ولو الكومبو عالي، متجازفش بسرعة زيادة: الغلطة الواحدة بتصفّر الكومبو وبتاخد قلب، وده أغلى بكتير من مكافأة السرعة. أما الكابوس… فمتحاولش تفكر، خلّي عينك تقرر.</p>
+    </div>
+  </section>
+</main>
+
+<div class="report-veil" id="reportVeil" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+  <div class="report">
+    <span class="stamp">تقرير المختبر الرسمي</span>
+    <h2 id="reportTitle">خلصت التجربة</h2>
+    <p class="rank-line" id="reportRank"></p>
+    <div class="report-score">
+      <span class="n num" id="repScore">0</span><span class="t">نقطة</span>
+      <span class="best-badge" id="repBestBadge" hidden>رقم قياسي جديد في الجلسة</span>
+    </div>
+    <div class="report-grid" id="reportGrid"></div>
+    <p class="analysis" id="reportAnalysis"></p>
+    <div class="report-actions">
+      <button class="again" id="againBtn">تجربة تانية</button>
+      <button class="ghost" id="closeReportBtn">غيّر الإعدادات</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------------- data ---------------- */
+var COLORS = [
+  {id:"red",    name:"أحمر",    hex:"#e63946"},
+  {id:"blue",   name:"أزرق",    hex:"#2f6df6"},
+  {id:"green",  name:"أخضر",    hex:"#16a34a"},
+  {id:"yellow", name:"أصفر",    hex:"#d9a400"},
+  {id:"purple", name:"بنفسجي",  hex:"#8b5cf6"},
+  {id:"orange", name:"برتقالي", hex:"#f06a12"},
+  {id:"pink",   name:"وردي",    hex:"#ec4899"},
+  {id:"teal",   name:"فيروزي",  hex:"#0aa2b5"}
+];
+
+var DIFFS = {
+  easy:      {label:"سهل",   pool:4, options:4, base:4500, shrink:50, min:2400, lives:3, mult:1,   congruent:0.20},
+  medium:    {label:"متوسط", pool:6, options:4, base:3400, shrink:70, min:1600, lives:3, mult:1.5, congruent:0.10},
+  hard:      {label:"صعب",   pool:8, options:6, base:2600, shrink:80, min:1100, lives:3, mult:2,   congruent:0},
+  nightmare: {label:"كابوس", pool:8, options:6, base:1900, shrink:65, min:750,  lives:2, mult:3,   congruent:0}
+};
+
+var MODES = {
+  ink:     {label:"لون الحبر"},
+  meaning: {label:"معنى الكلمة"},
+  mixed:   {label:"ميكس"},
+  reverse: {label:"العكسي"}
+};
+
+var RULES = {
+  ink:     {tag:"الحبر",  text:"دوس على لون الحبر — وتجاهل الكلمة مكتوب فيها إيه", cls:""},
+  meaning: {tag:"المعنى", text:"دوس على معنى الكلمة — وتجاهل لون حبرها", cls:"rule-meaning"},
+  reverse: {tag:"عكسي",  text:"دوس على الاسم اللي يساوي لون الحبر — ألوان الزراير بتكدب", cls:"rule-reverse"}
+};
+
+/* ---------------- dom ---------------- */
+function $(id){ return document.getElementById(id); }
+var stage=$("stage"), wordEl=$("word"), feedbackEl=$("feedback"), answersEl=$("answers"),
+    startBox=$("startBox"), startBtn=$("startBtn"), startHint=$("startHint"),
+    ruleBanner=$("ruleBanner"), ruleTag=$("ruleTag"), ruleText=$("ruleText"),
+    timerFill=$("timerFill"), timerMs=$("timerMs"), heartsEl=$("hearts"),
+    pauseBtn=$("pauseBtn"), quitBtn=$("quitBtn"), pausedVeil=$("pausedVeil"),
+    toastEl=$("toast"), reportVeil=$("reportVeil");
+
+/* ---------------- state ---------------- */
+var mode="ink", diffKey="medium";
+var state="idle"; // idle | playing | feedback | paused | over
+var G=null;       // current game
+var sessionBest=0;
+var rafId=null, feedbackTimer=null, toastTimer=null;
+var soundOn=true, audioCtx=null;
+
+function diff(){ return DIFFS[diffKey]; }
+function rand(n){ return Math.floor(Math.random()*n); }
+function pick(arr){ return arr[rand(arr.length)]; }
+function shuffle(a){
+  a=a.slice();
+  for(var i=a.length-1;i>0;i--){ var j=rand(i+1); var t=a[i]; a[i]=a[j]; a[j]=t; }
+  return a;
+}
+function fmt(n){ return Math.round(n).toLocaleString("en-US"); }
+
+/* ---------------- sound ---------------- */
+function beep(freq, dur, type, vol, delay){
+  if(!soundOn) return;
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    var t=audioCtx.currentTime+(delay||0);
+    var o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type=type||"sine"; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||0.14,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t+dur+0.02);
+  }catch(e){}
+}
+var SFX={
+  correct:function(combo){ var base=520+Math.min(combo,12)*35; beep(base,0.12,"sine",0.15); beep(base*1.5,0.16,"sine",0.1,0.05); },
+  wrong:function(){ beep(165,0.22,"sawtooth",0.09); beep(120,0.26,"sawtooth",0.07,0.06); },
+  timeout:function(){ beep(880,0.1,"square",0.06); beep(880,0.14,"square",0.06,0.14); },
+  level:function(){ [523,659,784,1047].forEach(function(f,i){ beep(f,0.18,"triangle",0.14,i*0.07); }); },
+  heart:function(){ beep(659,0.14,"sine",0.14); beep(988,0.22,"sine",0.14,0.1); },
+  over:function(){ [392,330,262,196].forEach(function(f,i){ beep(f,0.3,"triangle",0.13,i*0.15); }); },
+  click:function(){ beep(700,0.06,"sine",0.07); }
+};
+
+/* ---------------- rendering ---------------- */
+var HEART='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.7-9.8-9C.5 8.6 2.4 5 5.7 5c1.9 0 3.4 1 4.3 2.4h4C15 6 16.4 5 18.3 5c3.3 0 5.2 3.6 3.5 7-2.3 4.3-9.8 9-9.8 9z" transform="scale(0.92) translate(1,0)"/></svg>';
+HEART='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.7C6.4 16.9 3 13.6 3 9.9 3 7.2 5.1 5 7.8 5c1.7 0 3.3.9 4.2 2.3C12.9 5.9 14.5 5 16.2 5 18.9 5 21 7.2 21 9.9c0 3.7-3.4 7-9 10.8z"/></svg>';
+
+function renderHearts(){
+  var lives = G ? G.lives : diff().lives;
+  var max = G ? Math.max(G.maxLives, lives) : diff().lives;
+  var html="";
+  for(var i=0;i<max;i++) html+='<span class="'+(i<lives?"on":"off")+'">'+HEART+'</span>';
+  heartsEl.innerHTML=html;
+  heartsEl.setAttribute("aria-label","القلوب: "+lives);
+}
+
+function level(){ return G ? 1+Math.floor(G.correct/8) : 1; }
+
+function renderStats(){
+  $("hudScore").textContent = G ? fmt(G.score) : "0";
+  var combo = G ? G.combo : 0;
+  var comboEl=$("hudCombo");
+  comboEl.textContent="×"+combo;
+  comboEl.classList.toggle("combo-hot", combo>=5);
+  $("hudRound").textContent = G ? G.round : "—";
+  $("hudLevel").textContent = level();
+  renderHearts();
+
+  var rts = G ? G.reactions : [];
+  $("stLast").innerHTML = rts.length ? fmt(rts[rts.length-1])+" <small>ms</small>" : "—";
+  $("stAvg").innerHTML  = rts.length ? fmt(rts.reduce(function(a,b){return a+b;},0)/rts.length)+" <small>ms</small>" : "—";
+  $("stBest").innerHTML = rts.length ? fmt(Math.min.apply(null,rts))+" <small>ms</small>" : "—";
+  $("stBudget").innerHTML = (G && G.budget) ? fmt(G.budget)+" <small>ms</small>" : "—";
+  $("stMaxCombo").textContent = G ? G.maxCombo : 0;
+  $("stSessionBest").textContent = fmt(Math.max(sessionBest, G?G.score:0));
+
+  var answered = G ? G.correct+G.wrong+G.timeouts : 0;
+  var acc = answered ? Math.round(G.correct/answered*100) : null;
+  $("stAcc").textContent = acc===null ? "—" : acc+"%";
+  $("accFill").style.width = (acc||0)+"%";
+  $("stCorrect").textContent = G ? G.correct : 0;
+  $("stWrong").textContent = G ? G.wrong : 0;
+  $("stTimeout").textContent = G ? G.timeouts : 0;
+}
+
+function renderHint(){
+  var d=diff();
+  startHint.innerHTML =
+    "الوضع: <b>"+MODES[mode].label+"</b> · الصعوبة: <b>"+d.label+"</b> · "+
+    "<span class='num'>"+d.pool+"</span> ألوان و<span class='num'>"+d.options+"</span> زراير · "+
+    "الوقت بيبدأ <span class='num'>"+(d.base/1000)+"</span> ثانية وبينكمش لحد <span class='num'>"+(d.min/1000)+"</span> · "+
+    "النقط <span class='num'>×"+d.mult+"</span>";
+}
+
+function showToast(text){
+  toastEl.textContent=text;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ toastEl.classList.remove("show"); },1400);
+}
+
+function setFeedback(html, cls){
+  feedbackEl.innerHTML=html||"";
+  feedbackEl.className="feedback"+(cls?" "+cls:"");
+}
+
+function setSettingsEnabled(on){
+  document.querySelectorAll("#modeSeg button,#diffSeg button").forEach(function(b){ b.disabled=!on; });
+}
+
+/* ---------------- game flow ---------------- */
+function startGame(){
+  clearTimeout(feedbackTimer); cancelAnimationFrame(rafId);
+  var d=diff();
+  G={
+    score:0, combo:0, maxCombo:0, round:0,
+    correct:0, wrong:0, timeouts:0,
+    lives:d.lives, maxLives:d.lives,
+    reactions:[], budget:0, current:null,
+    roundStart:0, deadline:0, remaining:0,
+    byRule:{ink:{ok:0,n:0},meaning:{ok:0,n:0},reverse:{ok:0,n:0}},
+    lastWordId:null, lastRule:null, sameRuleStreak:0
+  };
+  reportVeil.classList.remove("show");
+  pausedVeil.classList.remove("show");
+  startBox.hidden=true;
+  answersEl.hidden=false;
+  pauseBtn.hidden=false; quitBtn.hidden=false;
+  setSettingsEnabled(false);
+  renderStats();
+  nextRound();
+}
+
+function budgetFor(round){
+  var d=diff();
+  return Math.max(d.min, d.base-(round-1)*d.shrink);
+}
+
+function chooseRule(){
+  if(mode==="ink") return "ink";
+  if(mode==="meaning") return "meaning";
+  if(mode==="reverse") return "reverse";
+  // mixed: flip often, never 3 of the same in a row
+  var r = Math.random()<0.5 ? "ink" : "meaning";
+  if(G.sameRuleStreak>=2 && G.lastRule) r = G.lastRule==="ink" ? "meaning" : "ink";
+  if(r===G.lastRule) G.sameRuleStreak++; else { G.lastRule=r; G.sameRuleStreak=1; }
+  return r;
+}
+
+function nextRound(){
+  var d=diff();
+  G.round++;
+  var pool=COLORS.slice(0,d.pool);
+  var rule=chooseRule();
+
+  var word=pick(pool);
+  if(pool.length>2 && word.id===G.lastWordId) word=pick(pool.filter(function(c){return c.id!==G.lastWordId;}));
+  G.lastWordId=word.id;
+
+  var ink;
+  if(Math.random()<d.congruent){ ink=word; }
+  else { ink=pick(pool.filter(function(c){ return c.id!==word.id; })); }
+
+  var target = rule==="meaning" ? word : ink;
+
+  // options: always include target + the trap (the other of word/ink), fill the rest
+  var optIds={}; var opts=[];
+  [target, word, ink].forEach(function(c){ if(!optIds[c.id]){ optIds[c.id]=1; opts.push(c); } });
+  var rest=shuffle(pool.filter(function(c){ return !optIds[c.id]; }));
+  while(opts.length<d.options && rest.length) opts.push(rest.pop());
+  opts=shuffle(opts);
+
+  // reverse mode: every chip lies (derangement of the option colours)
+  var chips=null;
+  if(rule==="reverse"){
+    var tries=0;
+    do{ chips=shuffle(opts); tries++; }
+    while(tries<40 && chips.some(function(c,i){ return c.id===opts[i].id; }));
+    if(chips.some(function(c,i){ return c.id===opts[i].id; })){
+      chips=opts.slice(1).concat(opts[0]);
+    }
+  }
+
+  G.current={word:word, ink:ink, rule:rule, target:target, opts:opts, chips:chips};
+  G.budget=budgetFor(G.round);
+
+  // render
+  var R=RULES[rule];
+  ruleBanner.className="rule"+(R.cls?" "+R.cls:"");
+  ruleTag.textContent=R.tag;
+  ruleText.textContent=R.text;
+  $("specimenTag").textContent="عيّنة رقم "+G.round;
+  wordEl.textContent=word.name;
+  wordEl.style.color=ink.hex;
+  wordEl.classList.remove("hidden-word","pop");
+  void wordEl.offsetWidth;
+  wordEl.classList.add("pop");
+  setFeedback("");
+
+  answersEl.className="answers"+(opts.length>4?" six":"");
+  answersEl.innerHTML="";
+  opts.forEach(function(c,i){
+    var chipColor = chips ? chips[i].hex : c.hex;
+    var b=document.createElement("button");
+    b.className="answer";
+    b.type="button";
+    b.dataset.id=c.id;
+    b.setAttribute("aria-label", c.name);
+    b.innerHTML='<span class="chip" style="background:'+chipColor+'"></span><span>'+c.name+'</span><span class="key">'+(i+1)+'</span>';
+    b.addEventListener("click", function(){ answer(c.id, b); });
+    answersEl.appendChild(b);
+  });
+
+  renderStats();
+  state="playing";
+  G.roundStart=performance.now();
+  G.deadline=G.roundStart+G.budget;
+  tick();
+}
+
+function tick(){
+  cancelAnimationFrame(rafId);
+  function frame(now){
+    if(state!=="playing") return;
+    var left=G.deadline-now;
+    if(left<=0){
+      timerFill.style.width="0%";
+      timerMs.textContent="0 ms";
+      onTimeout();
+      return;
+    }
+    var ratio=left/G.budget;
+    timerFill.style.width=(ratio*100)+"%";
+    var low = left<600 || ratio<0.25;
+    timerFill.classList.toggle("low", low);
+    timerMs.classList.toggle("low", low);
+    timerMs.textContent=fmt(left)+" ms";
+    rafId=requestAnimationFrame(frame);
+  }
+  rafId=requestAnimationFrame(frame);
+}
+
+function lockAnswers(correctId, chosenBtn){
+  Array.prototype.forEach.call(answersEl.children, function(b){
+    b.disabled=true;
+    if(b.dataset.id===correctId) b.classList.add("correct");
+    else if(b===chosenBtn) b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+}
+
+function trapExplanation(){
+  var c=G.current;
+  if(c.rule==="meaning") return "الكلمة كانت «"+c.word.name+"» مهما كان حبرها";
+  if(c.rule==="reverse") return "الحبر كان "+c.ink.name+" — والزراير كانت بتكدب";
+  return c.word.id===c.ink.id
+    ? "دي كانت سهلة: الكلمة وحبرها "+c.ink.name
+    : "الحبر كان "+c.ink.name+"، والكلمة «"+c.word.name+"» كانت الفخ";
+}
+
+var PRAISE=["صح!","عينك أسرع من الفخ","مظبوط","كده تمام","الحبر ما خدعكش","تركيز عالي"];
+
+function answer(id, btn){
+  if(state!=="playing") return;
+  var now=performance.now();
+  var rt=now-G.roundStart;
+  var c=G.current, d=diff();
+  state="feedback";
+  cancelAnimationFrame(rafId);
+  G.byRule[c.rule].n++;
+
+  if(id===c.target.id){
+    G.byRule[c.rule].ok++;
+    var prevLevel=level();
+    G.correct++; G.combo++;
+    G.maxCombo=Math.max(G.maxCombo,G.combo);
+    G.reactions.push(rt);
+    var timeRatio=Math.max(0,(G.deadline-now)/G.budget);
+    var pts=Math.round((100 + timeRatio*100 + Math.min(G.combo-1,20)*10) * d.mult);
+    G.score+=pts;
+    lockAnswers(c.target.id, btn);
+    setFeedback(pick(PRAISE)+' <span class="pts num">+'+fmt(pts)+'</span> · <span class="num">'+fmt(rt)+' ms</span>', "good");
+    SFX.correct(G.combo);
+
+    if(G.correct%16===0 && G.lives<4){
+      G.lives++; G.maxLives=Math.max(G.maxLives,G.lives);
+      showToast("قلب زيادة! المصنع بيكافئك");
+      SFX.heart();
+    } else if(level()>prevLevel){
+      showToast("المستوى "+level()+" — الوقت بينكمش");
+      SFX.level();
+    } else if(G.combo>0 && G.combo%10===0){
+      showToast("كومبو ×"+G.combo+" — مخك on fire");
+    }
+    renderStats();
+    feedbackTimer=setTimeout(nextRound, 340);
+  } else {
+    G.wrong++; G.combo=0; G.lives--;
+    lockAnswers(c.target.id, btn);
+    setFeedback("وقعت في الفخ! "+trapExplanation(), "bad");
+    stage.classList.remove("shake"); void stage.offsetWidth; stage.classList.add("shake");
+    SFX.wrong();
+    renderStats();
+    feedbackTimer=setTimeout(afterLoss, 1150);
+  }
+}
+
+function onTimeout(){
+  if(state!=="playing") return;
+  state="feedback";
+  var c=G.current;
+  G.byRule[c.rule].n++;
+  G.timeouts++; G.combo=0; G.lives--;
+  lockAnswers(c.target.id, null);
+  setFeedback("الوقت خلص! "+trapExplanation(), "bad");
+  stage.classList.remove("shake"); void stage.offsetWidth; stage.classList.add("shake");
+  SFX.timeout();
+  renderStats();
+  feedbackTimer=setTimeout(afterLoss, 1150);
+}
+
+function afterLoss(){
+  if(G.lives<=0) endGame();
+  else nextRound();
+}
+
+function pauseGame(){
+  if(state!=="playing") return;
+  state="paused";
+  G.remaining=G.deadline-performance.now();
+  cancelAnimationFrame(rafId);
+  wordEl.classList.add("hidden-word");
+  pausedVeil.classList.add("show");
+  Array.prototype.forEach.call(answersEl.children,function(b){ b.disabled=true; });
+}
+function resumeGame(){
+  if(state!=="paused") return;
+  pausedVeil.classList.remove("show");
+  wordEl.classList.remove("hidden-word");
+  Array.prototype.forEach.call(answersEl.children,function(b){ b.disabled=false; });
+  var now=performance.now();
+  // keep reaction time honest: shift the round start by the paused duration
+  G.roundStart = now - (G.budget - G.remaining);
+  G.deadline = now + G.remaining;
+  state="playing";
+  tick();
+}
+
+function rankFor(correct, acc){
+  if(correct>=60) return {t:"كبير مفتشي الحبر", d:"المصنع كله مش عارف يخدعك. ستروب نفسه كان هيطلب توقيعك."};
+  if(correct>=42) return {t:"مفتش حبر محترف", d:"عينك بتشوف الحبر قبل ما مخك يقرا. دي مهارة نادرة فعلًا."};
+  if(correct>=28) return {t:"فني معمل متمكن", d:"وقعت في فخاخ قليلة وكمّلت لحد ما الوقت بقى قاسي."};
+  if(correct>=16) return {t:"متدرب واعد", d:"بدأت تفهم لعبة المصنع. شوية تدريب وهتبقى خطر عليه."};
+  if(correct>=7)  return {t:"زائر المصنع", d:"الكلمات كسبت الجولة دي، بس مخك بدأ يتعلم الحيلة."};
+  return {t:"عيّنة أولى", d:"كل مفتش كبير بدأ من هنا. جرّب تضيّق عينك وتبص على حرف واحد."};
+}
+
+function endGame(){
+  state="over";
+  cancelAnimationFrame(rafId);
+  clearTimeout(feedbackTimer);
+  pausedVeil.classList.remove("show");
+  SFX.over();
+
+  var answered=G.correct+G.wrong+G.timeouts;
+  var acc=answered?Math.round(G.correct/answered*100):0;
+  var rts=G.reactions;
+  var avg=rts.length?rts.reduce(function(a,b){return a+b;},0)/rts.length:null;
+  var best=rts.length?Math.min.apply(null,rts):null;
+  var isBest=G.score>sessionBest && G.score>0;
+  sessionBest=Math.max(sessionBest,G.score);
+  var rank=rankFor(G.correct, acc);
+
+  $("reportTitle").textContent = G.lives<=0 ? "خلصت التجربة" : "وقّفت التجربة بنفسك";
+  $("reportRank").innerHTML='رتبتك: <b>'+rank.t+'</b> — '+rank.d;
+  $("repScore").textContent=fmt(G.score);
+  $("repBestBadge").hidden=!isBest;
+
+  var cells=[
+    [level(), "المستوى اللي وصلته"],
+    [acc+"%", "الدقة"],
+    [G.correct+" / "+answered, "إجابات صح"],
+    [avg?fmt(avg)+' <small>ms</small>':"—", "متوسط رد الفعل"],
+    [best?fmt(best)+' <small>ms</small>':"—", "أسرع إجابة"],
+    ["×"+G.maxCombo, "أطول كومبو"],
+    [G.wrong, "فخاخ وقعت فيها"],
+    [G.timeouts, "مرات الوقت خلص"],
+    [fmt(G.budget)+' <small>ms</small>', "أضيق وقت واجهته"]
+  ];
+  $("reportGrid").innerHTML=cells.map(function(c){
+    return '<div><div class="n num">'+c[0]+'</div><div class="t">'+c[1]+'</div></div>';
+  }).join("");
+
+  // analysis
+  var notes=[];
+  notes.push("لعبت وضع <b>"+MODES[mode].label+"</b> على صعوبة <b>"+diff().label+"</b>.");
+  var inkS=G.byRule.ink, meanS=G.byRule.meaning;
+  if(inkS.n>=3 && meanS.n>=3){
+    var ia=Math.round(inkS.ok/inkS.n*100), ma=Math.round(meanS.ok/meanS.n*100);
+    notes.push("دقتك مع الحبر <b class='num'>"+ia+"%</b> ومع المعنى <b class='num'>"+ma+"%</b>"+
+      (ia<ma ? " — وده بالظبط تأثير ستروب: القراية التلقائية أقوى من تسمية اللون." :
+       ia>ma ? " — غريبة وجميلة: إنت من القليلين اللي الحبر عندهم أسهل من القراية." :
+               " — متعادل تمامًا، مخك بيبدّل بين القاعدتين من غير ما يتعثر."));
+  }
+  if(avg){
+    notes.push(avg<700 ? "متوسط رد فعلك تحت <b class='num'>700 ms</b>، وده سريع جدًا في مهمة متعارضة زي دي." :
+               avg<1100 ? "متوسط رد فعلك في المنطقة القوية — أسرع من أغلب الناس في أول محاولاتهم." :
+                          "إنت بتلعب بحذر. جرّب تسرّع شوية: مكافأة الوقت والكومبو بيفرقوا جامد في النقط.");
+  }
+  if(G.timeouts>G.wrong && G.timeouts>0) notes.push("عدوك الأساسي كان <b>الوقت</b> مش الفخاخ — قرر أسرع ولو على حساب دقة بسيطة.");
+  else if(G.wrong>G.timeouts && G.wrong>0) notes.push("عدوك الأساسي كان <b>الفخ</b> نفسه — بطّأ ربع ثانية وبص على الحبر بس.");
+  $("reportAnalysis").innerHTML=notes.join(" ");
+
+  renderStats();
+  reportVeil.classList.add("show");
+  reportVeil.scrollTop=0;
+  $("againBtn").focus({preventScroll:true});
+}
+
+function backToIdle(){
+  state="idle";
+  cancelAnimationFrame(rafId); clearTimeout(feedbackTimer);
+  reportVeil.classList.remove("show");
+  pausedVeil.classList.remove("show");
+  answersEl.hidden=true;
+  startBox.hidden=false;
+  pauseBtn.hidden=true; quitBtn.hidden=true;
+  setSettingsEnabled(true);
+  G=null;
+  ruleBanner.className="rule";
+  ruleTag.textContent="مثال";
+  ruleText.textContent="الكلمة مكتوب فيها «أحمر»… بس حبرها أزرق. في وضع الحبر، الإجابة الصح: أزرق";
+  $("specimenTag").textContent="عيّنة تجريبية";
+  wordEl.textContent="أحمر";
+  wordEl.style.color="#2f6df6";
+  wordEl.classList.remove("hidden-word");
+  setFeedback("");
+  timerFill.style.width="100%";
+  timerFill.classList.remove("low");
+  timerMs.textContent="— ms";
+  timerMs.classList.remove("low");
+  renderHint();
+  renderStats();
+}
+
+/* ---------------- controls ---------------- */
+function segWire(id, attr, onPick){
+  var seg=$(id);
+  seg.addEventListener("click", function(e){
+    var b=e.target.closest("button");
+    if(!b || b.disabled) return;
+    Array.prototype.forEach.call(seg.children,function(x){ x.setAttribute("aria-pressed", x===b ? "true":"false"); });
+    onPick(b.dataset[attr]);
+    SFX.click();
+  });
+}
+segWire("modeSeg","mode",function(v){ mode=v; renderHint(); });
+segWire("diffSeg","diff",function(v){ diffKey=v; renderHint(); renderHearts(); });
+
+startBtn.addEventListener("click", startGame);
+$("againBtn").addEventListener("click", startGame);
+$("closeReportBtn").addEventListener("click", backToIdle);
+pauseBtn.addEventListener("click", pauseGame);
+$("resumeBtn").addEventListener("click", resumeGame);
+quitBtn.addEventListener("click", function(){
+  if(state==="playing"||state==="paused"||state==="feedback") endGame();
+});
+$("infoBtn").addEventListener("click", function(){
+  $("info").scrollIntoView({behavior:"smooth", block:"start"});
+});
+
+var soundBtn=$("soundBtn");
+function toggleSound(){
+  soundOn=!soundOn;
+  soundBtn.setAttribute("aria-pressed", soundOn?"true":"false");
+  $("soundLabel").textContent = soundOn ? "الصوت شغّال" : "الصوت مكتوم";
+  $("soundWaves").style.opacity = soundOn ? "1" : "0.25";
+  if(soundOn) SFX.click();
+}
+soundBtn.addEventListener("click", toggleSound);
+
+document.addEventListener("keydown", function(e){
+  if(e.key>="1" && e.key<="6" && state==="playing"){
+    var b=answersEl.children[parseInt(e.key,10)-1];
+    if(b) b.click();
+  } else if(e.code==="Space"){
+    if(state==="idle"){ e.preventDefault(); startGame(); }
+    else if(state==="over"){ e.preventDefault(); startGame(); }
+    else if(state==="paused"){ e.preventDefault(); resumeGame(); }
+  } else if(e.key==="p" || e.key==="P" || e.key==="ح"){
+    if(state==="playing") pauseGame(); else if(state==="paused") resumeGame();
+  } else if(e.key==="m" || e.key==="M" || e.key==="ؤ"){
+    toggleSound();
+  } else if(e.key==="Escape" && state==="over"){
+    backToIdle();
+  }
+});
+
+document.addEventListener("visibilitychange", function(){
+  if(document.hidden && state==="playing") pauseGame();
+});
+
+/* ---------------- init ---------------- */
+renderHint();
+renderStats();
+})();
+</script>
+</body>
+</html>

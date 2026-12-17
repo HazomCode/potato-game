@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Typing Attack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+</style>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#d9e7ea; --panel:#f2f7f7; --panel2:#e3eef0; --ink:#122b34; --muted:#52707a;
+    --line:#b9cfd4; --accent:#0b7a82; --accent-ink:#ffffff; --gold:#b97d08; --gold-bg:#f7e3b0;
+    --red:#c0392b; --red-bg:#f6d3cc; --ice:#1d6fb8; --ice-bg:#cfe6f7; --life:#b8326a; --life-bg:#f6d2e0;
+    --sky1:#a8d3de; --sky2:#e6efe4; --sea:#2d7d8c; --sea2:#1c5a6b; --star:rgba(255,255,255,.55);
+    --word-bg:#fdfefe; --shadow:0 10px 28px rgba(18,60,72,.14);
+    --display:"Noto Kufi Arabic",sans-serif; --body:"IBM Plex Sans Arabic",system-ui,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#07131c; --panel:#0e1e2a; --panel2:#132837; --ink:#e9f3f3; --muted:#93b3bc;
+      --line:#23404f; --accent:#2ec4b0; --accent-ink:#04201c; --gold:#f2c14e; --gold-bg:#3d2f0c;
+      --red:#ff7a66; --red-bg:#40201a; --ice:#7cc4ff; --ice-bg:#14324d; --life:#ff8fb8; --life-bg:#3d1a2b;
+      --sky1:#0d2a40; --sky2:#081826; --sea:#0f4256; --sea2:#082c3c; --star:rgba(220,245,255,.9);
+      --word-bg:#122836; --shadow:0 12px 32px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.55}
+  main{max-width:1180px;margin:0 auto;padding:14px 14px 48px}
+  h1,h2,h3{font-family:var(--display);line-height:1.35;margin:0}
+  button{font-family:inherit;cursor:pointer}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+  @media (max-width:880px){.layout{grid-template-columns:minmax(0,1fr)}}
+
+  /* ---------- HUD ---------- */
+  .hud{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin-bottom:8px}
+  .hud .cell{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 14px;min-width:92px;flex:1}
+  .hud .cell small{display:block;color:var(--muted);font-size:.72rem;font-weight:600}
+  .hud .cell b{font-family:var(--display);font-size:1.25rem;line-height:1.25;font-variant-numeric:tabular-nums}
+  .hearts{color:var(--red);letter-spacing:2px;font-size:1.05rem !important}
+  .hearts .lost{opacity:.22}
+  .icon-btns{display:flex;gap:8px}
+  .icon-btn{width:46px;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;padding:0}
+  .icon-btn svg{width:20px;height:20px}
+  .icon-btn[aria-pressed="false"]{opacity:.45}
+  .progress{height:10px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-bottom:8px;position:relative}
+  .progress i{display:block;height:100%;width:0%;background:var(--accent);border-radius:99px;transition:width .35s ease}
+
+  /* ---------- Arena ---------- */
+  .arena{position:relative;height:580px;border-radius:20px;overflow:hidden;border:1px solid var(--line);
+    background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 72%,var(--sky2) 100%);box-shadow:var(--shadow);touch-action:manipulation}
+  @media (max-width:880px){.arena{height:min(600px,72dvh);min-height:480px}}
+  .arena.shake{animation:shake .4s ease}
+  @keyframes shake{0%,100%{transform:none}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}}
+  .star{position:absolute;border-radius:50%;background:var(--star);pointer-events:none}
+  .moon{position:absolute;top:26px;left:34px;width:52px;height:52px;border-radius:50%;background:var(--gold-bg);
+    box-shadow:inset -12px 4px 0 0 rgba(0,0,0,.08),0 0 34px rgba(242,193,78,.45);pointer-events:none}
+  .sea{position:absolute;left:0;right:0;bottom:0;height:66px;background:linear-gradient(180deg,var(--sea),var(--sea2));pointer-events:none}
+  .sea::before,.sea::after{content:"";position:absolute;left:-10%;right:-10%;height:14px;top:-7px;border-radius:50%;
+    background:radial-gradient(ellipse 60px 8px at 60px 7px, rgba(255,255,255,.5) 40%, transparent 41%);background-size:120px 14px;background-repeat:repeat-x}
+  .sea::after{top:16px;opacity:.45;background-position:50px 0}
+  .lighthouse{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);width:104px;pointer-events:none;z-index:3}
+  .lamp-glow{position:absolute;bottom:158px;left:50%;width:130px;height:130px;transform:translate(-50%,50%);border-radius:50%;
+    background:radial-gradient(circle,rgba(242,193,78,.5),transparent 65%);pointer-events:none;z-index:2}
+  .frozen-tint{position:absolute;inset:0;background:rgba(124,196,255,.18);backdrop-filter:saturate(.6);z-index:5;pointer-events:none;display:none}
+  .arena.frozen .frozen-tint{display:block}
+  .freeze-chip{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:8;background:var(--ice-bg);color:var(--ice);
+    border:1.5px solid var(--ice);border-radius:99px;padding:3px 16px;font-weight:700;font-family:var(--display);display:none}
+  .arena.frozen .freeze-chip{display:block}
+  .banner{position:absolute;top:16%;left:50%;transform:translate(-50%,-50%) scale(.9);z-index:9;font-family:var(--display);
+    font-size:clamp(1.4rem,4.5vw,2.2rem);font-weight:800;color:var(--ink);background:var(--panel);border:2px solid var(--accent);
+    padding:8px 28px;border-radius:16px;opacity:0;pointer-events:none;transition:.22s ease;white-space:nowrap}
+  .banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+  .word{position:absolute;top:0;z-index:6;transform:translate(-50%,0);background:var(--word-bg);color:var(--ink);
+    border:2px solid var(--line);border-radius:6px 22px 22px 22px;padding:5px 16px 7px;font-family:var(--display);
+    font-size:1.22rem;font-weight:700;white-space:nowrap;box-shadow:0 6px 14px rgba(6,30,40,.18);will-change:transform}
+  .word.en{font-family:var(--mono);font-size:1.08rem;letter-spacing:.01em}
+  .word .done{color:var(--accent)}
+  .word .rest{opacity:1}
+  .word.target{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 32%,transparent),0 6px 14px rgba(6,30,40,.18)}
+  .word.danger{border-color:var(--red);animation:pulse .5s ease infinite alternate}
+  @keyframes pulse{from{box-shadow:0 0 0 0 rgba(255,90,70,.0)}to{box-shadow:0 0 0 5px rgba(255,90,70,.35)}}
+  .word .tag{position:absolute;top:-13px;inset-inline-start:8px;font-size:.66rem;font-family:var(--body);font-weight:700;
+    padding:0 9px;border-radius:99px;line-height:1.7}
+  .word.bonus{border-color:var(--gold);background:var(--gold-bg)} .word.bonus .tag{background:var(--gold);color:#241a02}
+  .word.bomb{border-color:var(--red);background:var(--red-bg)} .word.bomb .tag{background:var(--red);color:#fff}
+  .word.freeze{border-color:var(--ice);background:var(--ice-bg)} .word.freeze .tag{background:var(--ice);color:#fff}
+  .word.life{border-color:var(--life);background:var(--life-bg)} .word.life .tag{background:var(--life);color:#fff}
+  .beam{position:absolute;height:3px;background:linear-gradient(90deg,rgba(242,193,78,.95),rgba(242,193,78,.15));
+    transform-origin:0 50%;z-index:4;pointer-events:none;border-radius:99px}
+  .spark{position:absolute;width:7px;height:7px;border-radius:2px;z-index:7;pointer-events:none}
+  .float-score{position:absolute;z-index:8;font-family:var(--display);font-weight:800;color:var(--accent);
+    transform:translate(-50%,0);pointer-events:none;font-size:1.05rem;text-shadow:0 1px 0 var(--panel)}
+
+  /* ---------- Input bar ---------- */
+  .input-bar{display:flex;gap:8px;margin-top:10px;align-items:stretch}
+  .input-bar .field{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:var(--panel);border:2px solid var(--line);
+    border-radius:16px;padding:4px 16px;transition:border-color .15s}
+  .input-bar .field:focus-within{border-color:var(--accent)}
+  .input-bar .field.err{border-color:var(--red);animation:shake .3s ease}
+  .input-bar label{color:var(--muted);font-size:.8rem;font-weight:700;white-space:nowrap}
+  #typeInput{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font-family:var(--display);
+    font-size:1.35rem;font-weight:700;outline:none;min-height:52px}
+  #typeInput::placeholder{color:var(--muted);font-size:1rem;font-family:var(--body);font-weight:500}
+  .clear-btn{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:16px;padding:0 16px;font-weight:700}
+  .hint{color:var(--muted);font-size:.82rem;margin:7px 4px 0}
+
+  /* ---------- Overlays ---------- */
+  .overlay{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:14px;overflow-y:auto;
+    background:color-mix(in srgb,var(--sky2) 72%,transparent);backdrop-filter:blur(5px)}
+  .overlay[hidden]{display:none}
+  .sheet{background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);
+    padding:20px 20px 18px;width:min(520px,100%);margin:auto}
+  .sheet h1,.sheet h2{font-size:1.55rem;font-weight:800}
+  .sheet .sub{color:var(--muted);margin:5px 0 14px;font-size:.95rem}
+  .pick-label{font-size:.8rem;font-weight:700;color:var(--muted);margin:12px 0 6px}
+  .pills{display:flex;gap:7px;flex-wrap:wrap}
+  .pill{flex:1;border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:12px;
+    padding:8px 10px;font-weight:700;font-family:var(--display);font-size:.98rem;min-height:44px}
+  .pill small{display:block;font-family:var(--body);font-weight:500;color:var(--muted);font-size:.72rem}
+  .pill[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--ink)}
+  .diff-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .diff-grid .pill{text-align:start}
+  .diff-grid .pill .d-name{display:flex;justify-content:space-between;align-items:center}
+  .diff-grid .mult{color:var(--gold);font-family:var(--mono);font-size:.85rem}
+  .primary{width:100%;margin-top:16px;background:var(--accent);color:var(--accent-ink);border:0;border-radius:14px;
+    font-family:var(--display);font-size:1.15rem;font-weight:800;padding:13px;min-height:54px}
+  .ghost{width:100%;margin-top:8px;background:transparent;color:var(--ink);border:1.5px solid var(--line);border-radius:14px;
+    font-family:var(--display);font-weight:700;padding:11px;min-height:48px}
+  .grade{font-family:var(--display);font-size:3.4rem;font-weight:800;color:var(--gold);line-height:1}
+  .report-head{display:flex;gap:16px;align-items:center;margin-bottom:6px}
+  .report-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:12px}
+  @media (max-width:460px){
+    .report-grid{gap:5px}.report-grid .r{padding:5px 8px}
+    .report-grid .r b{font-size:.95rem}.report-grid .r small{font-size:.66rem}
+    .grade{font-size:2.6rem}.sheet{padding:16px 14px 14px}
+  }
+  .report-grid .r{background:var(--panel2);border-radius:12px;padding:8px 12px}
+  .report-grid .r small{display:block;color:var(--muted);font-size:.72rem;font-weight:600}
+  .report-grid .r b{font-family:var(--display);font-size:1.12rem;font-variant-numeric:tabular-nums}
+
+  /* ---------- Sidebar ---------- */
+  aside{display:grid;gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+  .card h2{font-size:1.02rem;margin-bottom:10px}
+  .meter{margin-bottom:12px}
+  .meter .row{display:flex;justify-content:space-between;align-items:baseline}
+  .meter .row span{color:var(--muted);font-size:.84rem;font-weight:600}
+  .meter .row b{font-family:var(--display);font-size:1.45rem;font-variant-numeric:tabular-nums}
+  .meter .row b small{font-size:.75rem;color:var(--muted)}
+  .bar{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden;margin-top:3px}
+  .bar i{display:block;height:100%;width:0%;background:var(--accent);border-radius:99px;transition:width .3s ease}
+  .bar.gold i{background:var(--gold)}
+  .stat-rows{display:grid;grid-template-columns:1fr 1fr;gap:7px 14px;font-size:.92rem}
+  .stat-rows div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding-bottom:4px}
+  .stat-rows span{color:var(--muted)}
+  .stat-rows b{font-variant-numeric:tabular-nums;font-family:var(--display)}
+  .combo-big{color:var(--gold)}
+  .legend{display:grid;gap:9px;font-size:.9rem}
+  .legend div{display:flex;gap:10px;align-items:flex-start}
+  .chip{flex:none;font-size:.72rem;font-weight:700;padding:2px 11px;border-radius:99px;margin-top:2px}
+  .chip.bonus{background:var(--gold-bg);color:var(--gold);border:1.5px solid var(--gold)}
+  .chip.bomb{background:var(--red-bg);color:var(--red);border:1.5px solid var(--red)}
+  .chip.freeze{background:var(--ice-bg);color:var(--ice);border:1.5px solid var(--ice)}
+  .chip.life{background:var(--life-bg);color:var(--life);border:1.5px solid var(--life)}
+  .legend p{margin:0;color:var(--muted)} .legend p b{color:var(--ink)}
+
+  /* ---------- Guide ---------- */
+  .guide{margin-top:30px}
+  .guide>h2{font-size:1.5rem;font-weight:800;margin-bottom:4px}
+  .guide>.sub{color:var(--muted);margin:0 0 16px}
+  .guide-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:12px}
+  .guide .card h3{font-size:1.05rem;margin-bottom:8px}
+  .guide .card p,.guide .card li{color:var(--muted);font-size:.94rem}
+  .guide .card p{margin:0 0 8px}
+  .guide ul{margin:0;padding-inline-start:19px;display:grid;gap:5px}
+  .guide b{color:var(--ink)}
+  .guide .num{font-family:var(--mono);color:var(--accent);font-weight:700}
+  .diff-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
+  .diff-card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+  .diff-card h3{display:flex;justify-content:space-between;align-items:center;font-size:1.12rem}
+  .diff-card h3 .mult{color:var(--gold);font-family:var(--mono);font-size:.9rem}
+  .diff-card ul{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:5px;font-size:.9rem}
+  .diff-card li{display:flex;justify-content:space-between;color:var(--muted);border-bottom:1px dashed var(--line);padding-bottom:4px}
+  .diff-card li b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .diff-card.nightmare{border-color:var(--red)}
+  kbd{font-family:var(--mono);font-size:.8rem;background:var(--panel2);border:1px solid var(--line);border-bottom-width:2.5px;border-radius:6px;padding:1px 7px;color:var(--ink)}
+  @media (prefers-reduced-motion: reduce){
+    .arena.shake,.word.danger,.input-bar .field.err{animation:none}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="layout">
+    <section aria-label="ساحة اللعب">
+      <div class="hud">
+        <div class="cell"><small>النقط</small><b id="hudScore">0</b></div>
+        <div class="cell"><small>المستوى</small><b id="hudLevel">1</b></div>
+        <div class="cell"><small>القلوب</small><b class="hearts" id="hudLives">♥♥♥♥</b></div>
+        <div class="cell"><small>الكومبو</small><b id="hudCombo">×1</b></div>
+        <div class="icon-btns">
+          <button class="icon-btn" id="pauseBtn" aria-label="إيقاف مؤقت" title="إيقاف مؤقت (Esc)">
+            <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
+          </button>
+          <button class="icon-btn" id="soundBtn" aria-label="الصوت" aria-pressed="true" title="الصوت">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="progress" title="تقدمك للمستوى اللي جاي"><i id="levelBar"></i></div>
+
+      <div class="arena" id="arena">
+        <div class="moon"></div>
+        <div class="lamp-glow"></div>
+        <div class="sea"></div>
+        <svg class="lighthouse" viewBox="0 0 104 168" aria-hidden="true">
+          <path d="M8 168 L26 146 L44 154 L60 142 L80 152 L98 168 Z" fill="#33505c"/>
+          <path d="M36 148 L42 52 L62 52 L68 148 Z" fill="#e9f1f1"/>
+          <path d="M39.4 118 L64.6 118 L66.4 140 L37.6 140 Z" fill="#0b7a82"/>
+          <path d="M41 84 L63 84 L64 102 L40 102 Z" fill="#0b7a82"/>
+          <rect x="36" y="44" width="32" height="7" rx="2" fill="#223c46"/>
+          <rect x="41" y="26" width="22" height="18" rx="3" fill="#f2c14e"/>
+          <rect x="49.5" y="26" width="5" height="18" fill="#d99a1f"/>
+          <path d="M38 27 L52 8 L66 27 Z" fill="#223c46"/>
+          <circle cx="52" cy="7" r="3.4" fill="#f2c14e"/>
+          <rect x="47" y="128" width="10" height="18" rx="5" fill="#223c46"/>
+        </svg>
+        <div class="frozen-tint"></div>
+        <div class="freeze-chip" id="freezeChip">الوقت متجمّد</div>
+        <div class="banner" id="banner" role="status"></div>
+        <div id="wordsLayer"></div>
+
+        <div class="overlay" id="startOverlay">
+          <div class="sheet">
+            <h1>منارة الحبر</h1>
+            <p class="sub">عاصفة كلمات نازلة على المنارة. اكتب الكلمة صح قبل ما تقع في البحر، وشعاع المنارة هيدوّبها. كل مستوى الكلمات بتطول وتسرع.</p>
+            <div class="pick-label">لغة الكلمات</div>
+            <div class="pills" id="modePills">
+              <button class="pill" data-mode="ar" aria-pressed="true">عربي<small>منارة · مخطوطات</small></button>
+              <button class="pill" data-mode="en" aria-pressed="false">English<small>harbor · cipher</small></button>
+              <button class="pill" data-mode="mix" aria-pressed="false">مختلط<small>هتبدّل لغة الكيبورد</small></button>
+            </div>
+            <div class="pick-label">الصعوبة</div>
+            <div class="diff-grid" id="diffGrid"></div>
+            <button class="primary" id="startBtn">ولّع المنارة وابدأ</button>
+            <button class="ghost" id="howBtn">ازاي ألعب؟ دليل الحارس تحت</button>
+          </div>
+        </div>
+
+        <div class="overlay" id="pauseOverlay" hidden>
+          <div class="sheet" style="text-align:center">
+            <h2>استراحة الحارس</h2>
+            <p class="sub" id="pauseSub">العاصفة واقفة مستنياك.</p>
+            <button class="primary" id="resumeBtn">كمّل</button>
+            <button class="ghost" id="restartBtn">ابدأ من الأول</button>
+            <button class="ghost" id="quitBtn">غيّر اللغة أو الصعوبة</button>
+          </div>
+        </div>
+
+        <div class="overlay" id="endOverlay" hidden>
+          <div class="sheet">
+            <div class="report-head">
+              <div class="grade" id="endGrade">A</div>
+              <div>
+                <h2 id="endTitle">المنارة وقعت</h2>
+                <p class="sub" id="endComment" style="margin:2px 0 0"></p>
+              </div>
+            </div>
+            <div class="report-grid" id="reportGrid"></div>
+            <button class="primary" id="againBtn">عاصفة تانية</button>
+            <button class="ghost" id="settingsBtn">غيّر اللغة أو الصعوبة</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="input-bar">
+        <div class="field" id="inputField">
+          <label for="typeInput">اكتب هنا</label>
+          <input id="typeInput" type="text" autocomplete="off" autocapitalize="none" autocorrect="off"
+                 spellcheck="false" enterkeyhint="done" placeholder="ابدأ بأول حرف من أي كلمة نازلة…" />
+        </div>
+        <button class="clear-btn" id="clearBtn" aria-label="امسح اللي كتبته">مسح</button>
+      </div>
+      <p class="hint" id="hint">الحرف الغلط مش هيتكتب، بس هيتحسب عليك في الدقة. <kbd>Esc</kbd> إيقاف مؤقت، و<kbd>Backspace</kbd> لو عايز تبدّل الكلمة اللي شغال عليها.</p>
+    </section>
+
+    <aside>
+      <div class="card" aria-label="أرقامك لحظة بلحظة">
+        <h2>عدّادات الحارس</h2>
+        <div class="meter">
+          <div class="row"><span>السرعة WPM</span><b id="mWpm">0 <small>كلمة/دقيقة</small></b></div>
+          <div class="bar"><i id="wpmBar"></i></div>
+        </div>
+        <div class="meter">
+          <div class="row"><span>الدقة</span><b id="mAcc">100<small>%</small></b></div>
+          <div class="bar gold"><i id="accBar" style="width:100%"></i></div>
+        </div>
+        <div class="stat-rows">
+          <div><span>الكومبو</span><b class="combo-big" id="sCombo">0</b></div>
+          <div><span>أعلى كومبو</span><b id="sMaxCombo">0</b></div>
+          <div><span>كلمات دوّبتها</span><b id="sWords">0</b></div>
+          <div><span>وقعت في البحر</span><b id="sMissed">0</b></div>
+          <div><span>الوقت</span><b id="sTime">0:00</b></div>
+          <div><span>أخطاء</span><b id="sErrors">0</b></div>
+          <div><span>حروف صح</span><b id="sChars">0</b></div>
+          <div><span>كلمات خاصة</span><b id="sSpecial">0</b></div>
+          <div><span>للمستوى الجاي</span><b id="sNext">8</b></div>
+          <div><span>أحسن نتيجة</span><b id="sBest">0</b></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>الكلمات الخاصة</h2>
+        <div class="legend">
+          <div><span class="chip bonus">دهب</span><p><b>الدهبية:</b> نقطها ×3 وزيادة 200 فوقها.</p></div>
+          <div><span class="chip bomb">قنبلة</span><p><b>المتفجرة:</b> بتمسح كل الكلمات اللي على الشاشة مرة واحدة.</p></div>
+          <div><span class="chip freeze">تجميد</span><p><b>المتجمّدة:</b> بتوقّف العاصفة 4 ثواني كاملة.</p></div>
+          <div><span class="chip life">قلب</span><p><b>الوردية:</b> بترجّع لك قلب. نادرة، متسيبهاش.</p></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="guide" id="guide">
+    <h2>دليل الحارس</h2>
+    <p class="sub">كل اللي محتاج تعرفه عن العاصفة، النقط، وازاي تبقى أسرع من الكلمات.</p>
+    <div class="guide-grid">
+      <div class="card">
+        <h3>ازاي تلعب</h3>
+        <ul>
+          <li>اكتب <b>أول حرف</b> من أي كلمة نازلة، والمنارة هتمسكها هي بالذات وتعلّم عليها.</li>
+          <li>كمّل الكلمة كلها قبل ما توصل للبحر. كل كلمة عادية تقع بتكلّفك <b>قلب</b> وبتكسّر الكومبو.</li>
+          <li>الكلمات الدهبية والمتجمّدة والوردية لو وقعوا <b>مش بيخسّروك قلب</b>، بس بتضيع عليك فايدتهم. القنبلة لو وقعت بتخسّرك.</li>
+          <li>الكلمة اللي قربت تقع بتولّع <b>أحمر</b> وتنبض، دي أولويتك دايمًا.</li>
+          <li>كل مستوى: كلمات أطول، نزول أسرع، ووقت أقل بين كل كلمة والتانية.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>حساب النقط</h3>
+        <ul>
+          <li><span class="num">10</span> نقط لكل حرف، و<span class="num">5</span> زيادة عن كل مستوى وصلت له.</li>
+          <li>كل ما دوّبت الكلمة وهي <b>لسه عالية</b> خدت بونص لحد <span class="num">+20</span>.</li>
+          <li>الكومبو بيضاعف: 3 كلمات ورا بعض <b>×1.5</b>، و6 بـ<b>×2</b>، و12 بـ<b>×3</b>، و20 بـ<b>×4</b>.</li>
+          <li>الصعوبة بتضاعف كل حاجة: الكابوس <b>×4</b>، يعني أرقام مجنونة لو صمدت.</li>
+          <li>الكلمة الدهبية <b>×3 + 200</b>، والقنبلة بتحسب لك نص نقط كل كلمة مسحتها.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>السرعة والدقة</h3>
+        <p><b>WPM</b> يعني كلمة في الدقيقة، والكلمة هنا بتتحسب 5 حروف زي اختبارات الكتابة العالمية. فوق <span class="num">40</span> انت سريع، وفوق <span class="num">65</span> انت وحش كيبورد.</p>
+        <p>الحرف الغلط مش بيظهر في الخانة أصلًا، بس بيتحسب غلطة وينزّل دقتك. الدقة فوق <span class="num">95%</span> مع مستوى عالي هي طريقك لتقدير <b>S</b> في التقرير الأخير.</p>
+        <p>العربي هنا متسامح: <b>إ أ آ</b> زي <b>ا</b>، و<b>ة</b> زي <b>ه</b>، و<b>ى</b> زي <b>ي</b>. ركّز في السرعة مش في الهمزات.</p>
+      </div>
+      <div class="card">
+        <h3>نصايح من حارس قديم</h3>
+        <ul>
+          <li>عينك على <b>أوطى كلمة</b> دايمًا، مش على أطول واحدة.</li>
+          <li>لو كلمتين قربوا يقعوا، خد <b>الأقصر</b> الأول.</li>
+          <li>القنبلة والتجميد مش رفاهية في الصعب والكابوس، دول طوق النجاة. سيب اللي في إيدك وروح لهم.</li>
+          <li>غلطت ومسكت كلمة مش عايزها؟ <kbd>Backspace</kbd> لحد ما تفضي الخانة وابدأ غيرها.</li>
+          <li>على الموبايل دوس على خانة الكتابة والكيبورد هيطلع. في المختلط هتحتاج تبدّل لغة الكيبورد بنفسك، وده جزء من التحدي.</li>
+          <li><kbd>Esc</kbd> بيوقّف ويرجّع في أي لحظة.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="diff-cards" id="diffCards"></div>
+  </section>
+</main>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var arena=$("arena"), layer=$("wordsLayer"), input=$("typeInput"), field=$("inputField");
+
+var WORDS={
+ ar:{
+  short:["قمر","بحر","نجم","نور","ريح","مطر","قلم","جبل","نهر","رمل","شمس","كتاب","موج","حبر","ليل","فجر","برق","رعد","ثلج","زهر","طير","ذهب","سيف","درع","نار","حلم","كنز","جسر","شراع","ضوء","ظلال","سحاب","غيم","برج","تاج","عرش","كهف","صخر","وادي","قارب","حكيم","شاعر","صياد","غواص"],
+  medium:["سفينة","منارة","عاصفة","خريطة","بوصلة","مكتبة","مخطوط","حكاية","جزيرة","محيط","مرجان","ياقوت","بلورة","شعلة","فانوس","رسالة","قصيدة","مغامرة","قرصان","قبطان","دوامة","سحابة","ضباب","شاطئ","مفاتيح","بوابة","قلعة","أبراج","حراس","مملكة","سلطان","مسافر","رحالة","كواكب","مذنبات","مرصد","برمجة","حاسوب","شبكات","بيانات","تشفير","حماية","خوادم","واجهات","مهندس","مطور","تقنية","ابتكار","مختبر","هندسة","فيزياء","كيمياء","تاريخ","حضارة","معابد","نقوش","بردية","مستقبل"],
+  long:["مغامرات","مخطوطات","أساطير","منارات","عواصف","مكتبات","استكشاف","ملاحة","إشارات","انعكاس","مجرات","تلسكوب","خوارزمية","تطبيقات","اصطناعي","روبوتات","معادلات","جغرافيا","أهرامات","هيروغليفي","خوارزميات","معلومات","اتصالات","إلكتروني","ميكانيكا","استراتيجية","مسؤولية","احترافي","استثنائي","اكتشافات","موسوعات","حضارات","مستكشفين","برمجيات"]
+ },
+ en:{
+  short:["moon","sea","star","wave","ink","light","wind","rain","book","map","key","gold","ship","sail","port","rock","sand","tide","glow","dawn","storm","cloud","pearl","coral","tower","flame","spell","quest","code","data","byte","node","boat","reef","mist","frost"],
+  medium:["harbor","compass","treasure","captain","island","ocean","crystal","lantern","voyage","horizon","thunder","blizzard","emerald","sapphire","kingdom","fortress","guardian","wizard","dragon","phoenix","mystery","legend","ancient","secret","scroll","library","archive","cipher","firewall","server","network","database","keyboard","function","variable","security","tempest","anchor","beacon","current"],
+  long:["lighthouse","manuscript","adventure","expedition","constellation","thunderstorm","shipwreck","extraordinary","programming","cybersecurity","vulnerability","authentication","asynchronous","configuration","infrastructure","hieroglyphic","civilization","archaeology","observatory","telescope","algorithm","interface","developer","encryption","lightning","magnificent","treacherous"]
+ }
+};
+
+var DIFFS={
+ easy:     {name:"سهل",   lives:5, speed:36, spawn:2150, max:4, mult:1,   idx:0, desc:"عاصفة هادية، 5 قلوب"},
+ medium:   {name:"متوسط", lives:4, speed:52, spawn:1750, max:5, mult:1.5, idx:1, desc:"ريح بتزيد، 4 قلوب"},
+ hard:     {name:"صعب",   lives:3, speed:72, spawn:1400, max:6, mult:2.5, idx:2, desc:"موج عالي، 3 قلوب"},
+ nightmare:{name:"كابوس", lives:2, speed:100,spawn:1050, max:8, mult:4,   idx:3, desc:"قلبين وكلمات طويلة"}
+};
+var TAGS={bonus:"دهب ×3",bomb:"قنبلة",freeze:"تجميد",life:"قلب"};
+var MODES={ar:"عربي",en:"English",mix:"مختلط"};
+
+var sel={mode:"ar",diff:"medium"};
+var best=0, soundOn=true, audio=null;
+var S=null, rafId=null, lastT=0, lastVal="";
+function setInput(v){ input.value=v; lastVal=v; }
+
+function normalize(s){
+  return s.toLowerCase()
+    .replace(/[ً-ٰٟـ]/g,"")
+    .replace(/[إأآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي")
+    .replace(/ؤ/g,"و").replace(/ئ/g,"ي").trim();
+}
+function fmt(n){return Math.round(n).toLocaleString("en-US")}
+function fmtTime(ms){var s=Math.floor(ms/1000);return Math.floor(s/60)+":"+("0"+(s%60)).slice(-2)}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+
+/* stars */
+for(var i=0;i<46;i++){
+  var st=document.createElement("div");st.className="star";
+  var sz=(Math.random()*2.4+1.2).toFixed(1);
+  st.style.width=sz+"px";st.style.height=sz+"px";
+  st.style.left=(Math.random()*98)+"%";st.style.top=(Math.random()*62)+"%";
+  st.style.opacity=(Math.random()*.7+.25).toFixed(2);
+  arena.insertBefore(st,arena.firstChild);
+}
+
+/* difficulty pickers + guide cards */
+var diffGrid=$("diffGrid"), diffCards=$("diffCards");
+Object.keys(DIFFS).forEach(function(k){
+  var d=DIFFS[k];
+  var b=document.createElement("button");
+  b.className="pill";b.dataset.diff=k;b.setAttribute("aria-pressed",k===sel.diff?"true":"false");
+  b.innerHTML='<span class="d-name"><span>'+d.name+'</span><span class="mult">×'+d.mult+'</span></span><small>'+d.desc+'</small>';
+  b.addEventListener("click",function(){
+    sel.diff=k;
+    diffGrid.querySelectorAll(".pill").forEach(function(p){p.setAttribute("aria-pressed",p.dataset.diff===k?"true":"false")});
+    blip(520,.05,"sine",.05);
+  });
+  diffGrid.appendChild(b);
+
+  var c=document.createElement("div");
+  c.className="diff-card"+(k==="nightmare"?" nightmare":"");
+  c.innerHTML="<h3><span>"+d.name+'</span><span class="mult">نقط ×'+d.mult+"</span></h3><ul>"+
+    "<li><span>القلوب</span><b>"+d.lives+"</b></li>"+
+    "<li><span>سرعة النزول في البداية</span><b>"+d.speed+" بكسل/ث</b></li>"+
+    "<li><span>كلمة جديدة كل</span><b>"+(d.spawn/1000).toFixed(2)+" ثانية</b></li>"+
+    "<li><span>أقصى كلمات على الشاشة</span><b>"+d.max+"</b></li>"+
+    "<li><span>الكلمات الطويلة</span><b>"+["من المستوى 4","من المستوى 3","من المستوى 2","من أول دقيقة"][d.idx]+"</b></li></ul>";
+  diffCards.appendChild(c);
+});
+$("modePills").addEventListener("click",function(e){
+  var b=e.target.closest(".pill"); if(!b) return;
+  sel.mode=b.dataset.mode;
+  this.querySelectorAll(".pill").forEach(function(p){p.setAttribute("aria-pressed",p.dataset.mode===sel.mode?"true":"false")});
+  blip(620,.05,"sine",.05);
+});
+
+/* ---------- sound ---------- */
+function ensureAudio(){
+  if(!audio){ try{ audio=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(audio&&audio.state==="suspended") audio.resume();
+}
+function blip(freq,dur,type,vol,slideTo){
+  if(!soundOn||!audio) return;
+  var o=audio.createOscillator(), g=audio.createGain(), t=audio.currentTime;
+  o.type=type||"sine"; o.frequency.setValueAtTime(freq,t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+  g.gain.setValueAtTime(vol||.08,t);
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t+dur+.02);
+}
+$("soundBtn").addEventListener("click",function(){
+  soundOn=!soundOn; this.setAttribute("aria-pressed",soundOn?"true":"false");
+  if(soundOn){ensureAudio();blip(660,.07,"sine",.07)}
+});
+
+/* ---------- game state ---------- */
+function newState(){
+  var d=DIFFS[sel.diff];
+  return {playing:true,paused:false,over:false,diff:d,diffKey:sel.diff,mode:sel.mode,
+    score:0,level:1,lives:d.lives,maxLives:d.lives,combo:0,maxCombo:0,
+    words:0,missed:0,correct:0,errors:0,specials:0,elapsed:0,
+    inLevel:0,need:8,active:[],spawnTimer:0,spawned:0,frozenFor:0,target:null};
+}
+function comboMult(c){ return c>=20?4 : c>=12?3 : c>=6?2 : c>=3?1.5 : 1; }
+
+function startGame(){
+  ensureAudio();
+  S=newState();
+  layer.innerHTML=""; setInput("");
+  input.dir = S.mode==="en" ? "ltr" : S.mode==="ar" ? "rtl" : "auto";
+  $("startOverlay").hidden=true; $("endOverlay").hidden=true; $("pauseOverlay").hidden=true;
+  arena.classList.remove("frozen");
+  spawnWord(); S.spawnTimer=650;
+  updateHUD(); banner("المستوى 1 — العاصفة بدأت");
+  blip(440,.12,"triangle",.09,880);
+  lastT=performance.now();
+  cancelAnimationFrame(rafId); rafId=requestAnimationFrame(loop);
+  input.focus({preventScroll:true});
+}
+
+function pickText(){
+  var lang = S.mode==="mix" ? (Math.random()<.5?"ar":"en") : S.mode;
+  var eff=S.level+S.diff.idx, r=Math.random(), tier;
+  if(eff<=2)      tier=r<.72?"short":"medium";
+  else if(eff<=4) tier=r<.35?"short":r<.85?"medium":"long";
+  else if(eff<=6) tier=r<.15?"short":r<.65?"medium":"long";
+  else            tier=r<.05?"short":r<.45?"medium":"long";
+  var pool=WORDS[lang][tier], usedFirst={}, used={};
+  S.active.forEach(function(w){usedFirst[w.norm[0]]=1;used[w.text]=1});
+  var fallback=null;
+  for(var t=0;t<40;t++){
+    var txt=pool[Math.floor(Math.random()*pool.length)];
+    if(used[txt]) continue;
+    if(!fallback) fallback={text:txt,lang:lang};
+    if(!usedFirst[normalize(txt)[0]]) return {text:txt,lang:lang};
+  }
+  return fallback||{text:pool[0],lang:lang};
+}
+
+function spawnWord(){
+  if(S.active.length>=S.diff.max) return;
+  var p=pickText(), type="normal";
+  if(S.spawned>=3){
+    var r=Math.random();
+    if(r<.05) type="bonus";
+    else if(r<.085) type="freeze";
+    else if(r<.115 && S.active.length>=2) type="bomb";
+    else if(r<.135 && S.lives<S.maxLives+1) type="life";
+  }
+  S.spawned++;
+  var el=document.createElement("div");
+  el.className="word"+(p.lang==="en"?" en":"")+(type!=="normal"?" "+type:"");
+  el.dir=p.lang==="en"?"ltr":"rtl";
+  layer.appendChild(el);
+  var W=arena.clientWidth;
+  var w={text:p.text,norm:normalize(p.text),lang:p.lang,type:type,el:el,y:-46,
+    x:W*(0.14+Math.random()*0.72),
+    speed:(S.diff.speed+(S.level-1)*8)*(0.86+Math.random()*0.28)*(1-Math.min(Math.max(p.text.length-4,0),7)*0.018)};
+  renderWord(w,0);
+  var half=el.offsetWidth/2+8;
+  w.x=clamp(w.x,half,Math.max(half,W-half));
+  el.style.left=w.x+"px";
+  el.style.transform="translate(-50%,"+w.y+"px)";
+  S.active.push(w);
+}
+
+function renderWord(w,typedLen){
+  var tag=w.type!=="normal"?'<span class="tag">'+TAGS[w.type]+"</span>":"";
+  w.el.innerHTML=tag+'<span class="done">'+w.text.slice(0,typedLen)+'</span><span class="rest">'+w.text.slice(typedLen)+"</span>";
+  w.el.classList.toggle("target",typedLen>0);
+}
+
+function refreshTargets(){
+  var v=normalize(input.value);
+  S.target=null;
+  S.active.forEach(function(w){
+    var isT=v.length>0 && w.norm.indexOf(v)===0;
+    if(isT) S.target=w;
+    renderWord(w,isT?v.length:0);
+  });
+}
+
+/* ---------- typing ---------- */
+function handleValue(newVal){
+  if(!S||!S.playing||S.paused||S.over){ setInput(""); return; }
+  var old=lastVal;
+  if(newVal.length<=old.length){ setInput(newVal); refreshTargets(); return; }
+  /* process added chars one by one (also tames paste) */
+  var cur=old, added=newVal.slice(old.length);
+  if(newVal.slice(0,old.length)!==old){ cur=""; added=newVal; }
+  for(var i=0;i<added.length;i++){
+    var ch=added[i];
+    if(ch===" "||ch==="\n") continue;
+    var trial=cur+ch, n=normalize(trial);
+    var hit=null;
+    for(var j=0;j<S.active.length;j++){ if(S.active[j].norm.indexOf(n)===0){hit=S.active[j];break} }
+    if(hit){
+      cur=trial; S.correct++;
+      blip(700+S.combo*14+Math.random()*60,.045,"sine",.045);
+      if(n===hit.norm){ setInput(""); destroyWord(hit,true); cur=""; }
+    }else{
+      S.errors++;
+      blip(150,.09,"square",.05,110);
+      field.classList.remove("err"); void field.offsetWidth; field.classList.add("err");
+    }
+  }
+  setInput(cur);
+  refreshTargets(); updateHUD();
+}
+input.addEventListener("input",function(){ handleValue(input.value); });
+$("clearBtn").addEventListener("click",function(){ setInput(""); if(S)refreshTargets(); input.focus({preventScroll:true}); });
+arena.addEventListener("pointerdown",function(e){
+  if(S&&S.playing&&!S.paused&&!e.target.closest(".overlay")) input.focus({preventScroll:true});
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"&&S&&S.playing&&!S.over){ togglePause(); return; }
+  if(S&&S.playing&&!S.paused&&!S.over&&document.activeElement!==input&&e.key.length===1&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
+    input.focus({preventScroll:true});
+    handleValue(input.value+e.key);
+    e.preventDefault();
+  }
+});
+
+/* ---------- word outcomes ---------- */
+function wordPoints(w){
+  var H=arena.clientHeight;
+  var heightBonus=Math.round(clamp(1-w.y/H,0,1)*20);
+  return (w.text.length*10+(S.level-1)*5+heightBonus)*S.diff.mult*comboMult(S.combo);
+}
+function removeWord(w){
+  var i=S.active.indexOf(w); if(i>=0)S.active.splice(i,1);
+  w.el.remove();
+  if(S.target===w){S.target=null;setInput("");}
+}
+function destroyWord(w,byTyping){
+  var cx=w.x, cy=w.y+20, type=w.type;
+  S.combo++; S.maxCombo=Math.max(S.maxCombo,S.combo);
+  var pts=wordPoints(w);
+  if(type==="bonus") pts=pts*3+200;
+  S.score+=pts; S.words++; S.inLevel++;
+  if(type!=="normal") S.specials++;
+  beamTo(cx,cy); burst(cx,cy,type); floatScore(cx,cy,"+"+fmt(pts));
+  removeWord(w);
+
+  if(type==="bomb"){
+    blip(120,.35,"sawtooth",.12,45);
+    var rest=S.active.slice(); setInput("");
+    rest.forEach(function(o){
+      S.score+=wordPoints(o)/2; S.words++; S.inLevel++;
+      burst(o.x,o.y+20,"bomb"); removeWord(o);
+    });
+    banner("القنبلة مسحت الشاشة");
+    S.spawnTimer=Math.min(S.spawnTimer,700);
+  }else if(type==="freeze"){
+    S.frozenFor=4000; arena.classList.add("frozen");
+    blip(1200,.3,"sine",.09,1900); banner("العاصفة اتجمّدت — 4 ثواني");
+  }else if(type==="life"){
+    S.lives=Math.min(S.lives+1,S.maxLives+1);
+    blip(660,.14,"triangle",.1,990); banner("رجع لك قلب ♥");
+  }else if(type==="bonus"){
+    blip(880,.12,"triangle",.1,1320); setTimeout(function(){blip(1320,.12,"triangle",.08)},80);
+  }else{
+    blip(520+S.combo*20,.1,"triangle",.09,780+S.combo*20);
+  }
+  if(S.combo>0&&(S.combo===6||S.combo===12||S.combo===20)) banner("كومبو "+S.combo+" — النقط ×"+comboMult(S.combo));
+  checkLevel(); updateHUD();
+}
+function landWord(w){
+  var harmful=(w.type==="normal"||w.type==="bomb");
+  burst(w.x,arena.clientHeight-58,"splash");
+  removeWord(w);
+  S.missed++;
+  if(harmful){
+    S.lives--; S.combo=0;
+    arena.classList.remove("shake"); void arena.offsetWidth; arena.classList.add("shake");
+    blip(180,.28,"sawtooth",.1,70);
+    if(navigator.vibrate) navigator.vibrate(60);
+    if(S.lives<=0){ updateHUD(); endGame(); return; }
+    banner(S.lives===1?"قلب واحد بس فاضل!":"كلمة وقعت في البحر");
+  }
+  refreshTargets(); updateHUD();
+}
+function checkLevel(){
+  while(S.inLevel>=S.need){
+    S.inLevel-=S.need; S.level++; S.need=8+(S.level-1)*2;
+    banner("المستوى "+S.level+" — الريح بتقوى");
+    blip(523,.12,"triangle",.1); setTimeout(function(){blip(659,.12,"triangle",.1)},110);
+    setTimeout(function(){blip(784,.18,"triangle",.1)},220);
+  }
+}
+
+/* ---------- effects ---------- */
+var bannerTimer=null;
+function banner(txt){
+  var b=$("banner"); b.textContent=txt; b.classList.add("show");
+  clearTimeout(bannerTimer);
+  bannerTimer=setTimeout(function(){b.classList.remove("show")},1400);
+}
+function beamTo(x,y){
+  var lx=arena.clientWidth/2, ly=arena.clientHeight-160;
+  var dx=x-lx, dy=y-ly, len=Math.sqrt(dx*dx+dy*dy);
+  var b=document.createElement("div"); b.className="beam";
+  b.style.left=lx+"px"; b.style.top=ly+"px"; b.style.width=len+"px";
+  b.style.transform="rotate("+Math.atan2(dy,dx)+"rad)";
+  arena.appendChild(b);
+  b.animate([{opacity:1},{opacity:0}],{duration:260,easing:"ease-out"}).onfinish=function(){b.remove()};
+}
+function burst(x,y,type){
+  var colors={normal:["#2ec4b0","#f2c14e","#e9f3f3"],bonus:["#f2c14e","#ffe08a","#d99a1f"],
+    bomb:["#ff7a66","#f2c14e","#c0392b"],freeze:["#7cc4ff","#d6ecff","#1d6fb8"],
+    life:["#ff8fb8","#ffd2e0","#b8326a"],splash:["#7cc4ff","#bfe6f2","#2d7d8c"]}[type]||["#2ec4b0"];
+  for(var i=0;i<14;i++){
+    var s=document.createElement("div"); s.className="spark";
+    s.style.background=colors[i%colors.length];
+    s.style.left=x+"px"; s.style.top=y+"px";
+    arena.appendChild(s);
+    var a=Math.random()*Math.PI*2, d=34+Math.random()*64;
+    s.animate([
+      {transform:"translate(-50%,-50%) rotate(0deg)",opacity:1},
+      {transform:"translate("+(Math.cos(a)*d-3)+"px,"+(Math.sin(a)*d+26)+"px) rotate("+(Math.random()*340)+"deg)",opacity:0}
+    ],{duration:480+Math.random()*280,easing:"cubic-bezier(.15,.7,.3,1)"}).onfinish=(function(el){return function(){el.remove()}})(s);
+  }
+}
+function floatScore(x,y,txt){
+  var f=document.createElement("div"); f.className="float-score"; f.textContent=txt; f.dir="ltr";
+  f.style.left=x+"px"; f.style.top=(y-16)+"px";
+  arena.appendChild(f);
+  f.animate([{transform:"translate(-50%,0)",opacity:1},{transform:"translate(-50%,-44px)",opacity:0}],
+    {duration:820,easing:"ease-out"}).onfinish=function(){f.remove()};
+}
+
+/* ---------- loop ---------- */
+function loop(t){
+  rafId=requestAnimationFrame(loop);
+  var dt=Math.min(t-lastT,80); lastT=t;
+  if(!S||!S.playing||S.paused||S.over) return;
+  S.elapsed+=dt;
+  var frozen=S.frozenFor>0;
+  if(frozen){
+    S.frozenFor-=dt;
+    $("freezeChip").textContent="الوقت متجمّد — "+Math.max(0,S.frozenFor/1000).toFixed(1);
+    if(S.frozenFor<=0) arena.classList.remove("frozen");
+  }else{
+    S.spawnTimer-=dt;
+    if(S.spawnTimer<=0){
+      spawnWord();
+      S.spawnTimer=S.diff.spawn*Math.max(.55,1-(S.level-1)*.07)*(0.82+Math.random()*.36);
+    }
+    var H=arena.clientHeight, floor=H-72;
+    S.active.slice().forEach(function(w){
+      w.y+=w.speed*dt/1000;
+      w.el.style.transform="translate(-50%,"+w.y+"px)";
+      w.el.classList.toggle("danger",w.y>floor-130);
+      if(w.y>=floor) landWord(w);
+    });
+  }
+  updateMeters();
+}
+
+/* ---------- HUD ---------- */
+function wpm(){ return S&&S.elapsed>2500 ? (S.correct/5)/(S.elapsed/60000) : 0; }
+function accuracy(){ return !S||(S.correct+S.errors)===0 ? 100 : S.correct/(S.correct+S.errors)*100; }
+function updateMeters(){
+  if(!S) return;
+  var w=Math.round(wpm());
+  $("mWpm").innerHTML=w+" <small>كلمة/دقيقة</small>";
+  $("wpmBar").style.width=clamp(w/80*100,0,100)+"%";
+  $("sTime").textContent=fmtTime(S.elapsed);
+}
+function updateHUD(){
+  if(!S) return;
+  $("hudScore").textContent=fmt(S.score);
+  $("hudLevel").textContent=S.level;
+  var hearts="";
+  for(var i=0;i<Math.max(S.maxLives,S.lives);i++) hearts+= i<S.lives ? "♥" : '<span class="lost">♥</span>';
+  $("hudLives").innerHTML=hearts;
+  $("hudCombo").textContent="×"+comboMult(S.combo)+(S.combo>1?" · "+S.combo:"");
+  $("levelBar").style.width=clamp(S.inLevel/S.need*100,0,100)+"%";
+  var acc=accuracy();
+  $("mAcc").innerHTML=acc.toFixed(0)+"<small>%</small>";
+  $("accBar").style.width=acc+"%";
+  $("sCombo").textContent=S.combo;
+  $("sMaxCombo").textContent=S.maxCombo;
+  $("sWords").textContent=S.words;
+  $("sMissed").textContent=S.missed;
+  $("sErrors").textContent=S.errors;
+  $("sChars").textContent=S.correct;
+  $("sSpecial").textContent=S.specials;
+  $("sNext").textContent=Math.max(0,S.need-S.inLevel)+" كلمة";
+  $("sBest").textContent=fmt(Math.max(best,S.score));
+  updateMeters();
+}
+
+/* ---------- pause / end ---------- */
+function togglePause(force){
+  if(!S||!S.playing||S.over) return;
+  S.paused = typeof force==="boolean" ? force : !S.paused;
+  $("pauseOverlay").hidden=!S.paused;
+  if(S.paused) $("pauseSub").textContent="المستوى "+S.level+" · "+fmt(S.score)+" نقطة · "+Math.round(wpm())+" كلمة في الدقيقة. العاصفة واقفة مستنياك.";
+  else { lastT=performance.now(); input.focus({preventScroll:true}); }
+}
+$("pauseBtn").addEventListener("click",function(){ ensureAudio(); togglePause(); });
+$("resumeBtn").addEventListener("click",function(){ togglePause(false); });
+$("restartBtn").addEventListener("click",startGame);
+$("againBtn").addEventListener("click",startGame);
+$("startBtn").addEventListener("click",startGame);
+function toSettings(){
+  if(S){S.playing=false;S.over=true;}
+  layer.innerHTML=""; setInput("");
+  $("pauseOverlay").hidden=true; $("endOverlay").hidden=true; $("startOverlay").hidden=false;
+  arena.classList.remove("frozen");
+}
+$("quitBtn").addEventListener("click",toSettings);
+$("settingsBtn").addEventListener("click",toSettings);
+$("howBtn").addEventListener("click",function(){ $("guide").scrollIntoView({behavior:"smooth"}); });
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden&&S&&S.playing&&!S.paused&&!S.over) togglePause(true);
+});
+
+function endGame(){
+  S.over=true; S.playing=false;
+  best=Math.max(best,S.score);
+  blip(392,.2,"triangle",.1); setTimeout(function(){blip(311,.2,"triangle",.1)},180);
+  setTimeout(function(){blip(262,.4,"triangle",.1)},370);
+  var acc=accuracy(), w=Math.round(wpm()), grade, comment;
+  if(S.score>=9000&&acc>=92){grade="S";comment="حارس أسطوري. العاصفة نفسها خافت من سرعة صوابعك."}
+  else if(S.score>=5500){grade="A";comment="صمود محترم جدًا، المنارة فخورة بيك."}
+  else if(S.score>=3200){grade="B";comment="شغل نضيف. شوية سرعة كمان وتكسر الدنيا."}
+  else if(S.score>=1600){grade="C";comment="بداية كويسة، بس البحر لسه كسبان الجولة دي."}
+  else{grade="D";comment="العاصفة كانت أقوى المرة دي. جرّب مستوى أهدى وارجع انتقم."}
+  $("endGrade").textContent=grade;
+  $("endTitle").textContent="المنارة وقعت في المستوى "+S.level;
+  $("endComment").textContent=comment;
+  var rows=[
+    ["النقط",fmt(S.score)],["أحسن نتيجة",fmt(best)],["المستوى",S.level],
+    ["السرعة",w+" WPM"],["الدقة",acc.toFixed(1)+"%"],["الوقت",fmtTime(S.elapsed)],
+    ["كلمات دوّبتها",S.words],["وقعت في البحر",S.missed],["أعلى كومبو",S.maxCombo],
+    ["حروف صح",S.correct],["أخطاء",S.errors],["كلمات خاصة",S.specials],
+    ["الصعوبة",S.diff.name+" ×"+S.diff.mult],["اللغة",MODES[S.mode]],
+    ["متوسط الكلمة",S.words?(S.correct/S.words).toFixed(1)+" حرف":"—"]
+  ];
+  $("reportGrid").innerHTML=rows.map(function(r){
+    return '<div class="r"><small>'+r[0]+"</small><b>"+r[1]+"</b></div>";
+  }).join("");
+  $("endOverlay").hidden=false;
+  updateHUD();
+}
+})();
+</script>
+</body>
+</html>

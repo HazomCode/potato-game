@@ -1,0 +1,1261 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>الضامة — ديوان الأبنوس</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#dde3dd;
+    --bg-2:#cdd6cd;
+    --panel:#f0f2ee;
+    --panel-2:#e4e9e2;
+    --ink:#17262a;
+    --ink-soft:#4c5e60;
+    --line:#b9c4b9;
+    --brass:#9a742f;
+    --brass-bright:#c39a45;
+    --teal:#24474b;
+    --amber:#c96a1e;
+    --danger:#b23a2e;
+    --good:#2e7d5b;
+    --sq-light:#e6d3a8;
+    --sq-dark:#365a5c;
+    --frame-1:#3d2c1c;
+    --frame-2:#241a10;
+    --shadow:0 18px 45px rgba(23,38,42,.22);
+    --btn:#17262a;
+    --btn-ink:#f0e6cf;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0c1416;
+      --bg-2:#101d1f;
+      --panel:#142124;
+      --panel-2:#1a2a2d;
+      --ink:#e9e2d0;
+      --ink-soft:#a9b4ab;
+      --line:#2b3d3f;
+      --brass:#c9a45c;
+      --brass-bright:#e3c37c;
+      --teal:#7fb3b0;
+      --amber:#e08a35;
+      --danger:#e07a6b;
+      --good:#6fc79c;
+      --sq-light:#dcc69c;
+      --sq-dark:#2e4f51;
+      --frame-1:#31241a;
+      --frame-2:#180f08;
+      --shadow:0 22px 55px rgba(0,0,0,.55);
+      --btn:#e3c37c;
+      --btn-ink:#20160a;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;
+    background:
+      radial-gradient(900px 500px at 85% -10%, color-mix(in srgb, var(--brass) 16%, transparent), transparent 60%),
+      radial-gradient(700px 500px at 0% 30%, color-mix(in srgb, var(--teal) 18%, transparent), transparent 60%),
+      linear-gradient(180deg,var(--bg),var(--bg-2));
+    color:var(--ink);
+    min-height:100vh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button{font-family:inherit;min-height:2rem;cursor:pointer}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 18px 56px}
+
+  /* ---------- top ---------- */
+  .top{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+  .top h1{
+    font-family:"Aref Ruqaa",serif;font-weight:700;
+    font-size:clamp(1.9rem,5vw,2.9rem);line-height:1.25;margin:0;
+  }
+  .top h1 .gold{color:var(--brass)}
+  .top p{margin:6px 0 0;color:var(--ink-soft);max-width:56ch;line-height:1.8;font-size:.98rem}
+  .session{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    padding:7px 16px;font-size:.88rem;color:var(--ink-soft);white-space:nowrap;
+  }
+  .chip b{color:var(--ink);font-size:1rem;margin-inline-start:4px;font-variant-numeric:tabular-nums}
+
+  /* ---------- layout ---------- */
+  .layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.85fr);gap:22px;align-items:start}
+  @media (max-width:880px){.layout{grid-template-columns:1fr}}
+
+  .board-card{
+    background:var(--panel);border:1px solid var(--line);border-radius:22px;
+    padding:16px;box-shadow:var(--shadow);
+  }
+  .status{
+    display:flex;align-items:center;gap:12px;min-height:54px;
+    background:var(--panel-2);border:1px solid var(--line);border-radius:14px;
+    padding:8px 16px;margin-bottom:14px;
+  }
+  .status .turn-dot{
+    width:26px;height:26px;border-radius:50%;flex:0 0 auto;
+    border:2px solid color-mix(in srgb,var(--brass) 70%, transparent);
+    transition:background .3s;
+  }
+  .status .turn-dot.you{background:radial-gradient(circle at 35% 30%,#f2b36b,#c96a1e 60%,#8f470e)}
+  .status .turn-dot.cpu{background:radial-gradient(circle at 35% 30%,#4d5a5e,#1c2225 60%,#0b0e0f)}
+  .status-text{font-weight:600;font-size:1.05rem;line-height:1.55}
+  .status-sub{color:var(--ink-soft);font-size:.85rem;line-height:1.5}
+  .status.alert{border-color:var(--danger)}
+  .status.alert .status-text{color:var(--danger)}
+  .think-dots{display:none;gap:4px;margin-inline-start:auto}
+  .think-dots.on{display:flex}
+  .think-dots i{width:7px;height:7px;border-radius:50%;background:var(--brass);animation:blink 1s infinite}
+  .think-dots i:nth-child(2){animation-delay:.18s}
+  .think-dots i:nth-child(3){animation-delay:.36s}
+  @keyframes blink{0%,100%{opacity:.2;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+
+  .player-row{display:flex;align-items:center;gap:10px;padding:4px 4px 10px;min-height:42px}
+  .player-row.bottom{padding:10px 4px 2px}
+  .avatar{
+    width:34px;height:34px;border-radius:11px;flex:0 0 auto;display:grid;place-items:center;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--brass);
+  }
+  .avatar svg{width:20px;height:20px}
+  .who{line-height:1.35}
+  .who b{display:block;font-size:.98rem}
+  .who span{font-size:.78rem;color:var(--ink-soft)}
+  .tray{display:flex;align-items:center;gap:2px;margin-inline-start:auto;flex-wrap:wrap;justify-content:flex-end;max-width:46%}
+  .tray .mini{
+    width:19px;height:19px;border-radius:50%;margin-inline-start:-6px;
+    border:1.5px solid color-mix(in srgb,var(--brass) 65%, transparent);
+    box-shadow:0 2px 4px rgba(0,0,0,.35);
+  }
+  .tray .mini.amber{background:radial-gradient(circle at 35% 30%,#f2b36b,#c96a1e 62%,#8f470e)}
+  .tray .mini.ebony{background:radial-gradient(circle at 35% 30%,#4d5a5e,#1c2225 62%,#0b0e0f)}
+  .tray .mini.king{outline:2px solid var(--brass-bright);outline-offset:-1px}
+  .tray .diff{font-weight:700;color:var(--brass);font-size:.9rem;margin-inline-start:8px;font-variant-numeric:tabular-nums}
+
+  /* ---------- board ---------- */
+  .frame{
+    position:relative;border-radius:16px;padding:clamp(10px,2.4vw,18px);
+    background:
+      repeating-linear-gradient(93deg, rgba(255,255,255,.035) 0 2px, transparent 2px 9px),
+      linear-gradient(145deg,var(--frame-1),var(--frame-2));
+    box-shadow:inset 0 1px 0 rgba(255,220,170,.35), inset 0 0 0 1px rgba(0,0,0,.5), 0 14px 34px rgba(0,0,0,.35);
+  }
+  .frame::before{
+    content:"";position:absolute;inset:5px;border-radius:12px;pointer-events:none;
+    border:1px solid rgba(211,175,105,.55);
+  }
+  .corner{position:absolute;width:11px;height:11px;background:linear-gradient(145deg,#e8cd8d,#9a742f);transform:rotate(45deg);z-index:3;box-shadow:0 1px 3px rgba(0,0,0,.6)}
+  .corner.a{top:6px;right:6px}.corner.b{top:6px;left:6px}.corner.c{bottom:6px;right:6px}.corner.d{bottom:6px;left:6px}
+  .board{
+    position:relative;width:100%;aspect-ratio:1;border-radius:8px;overflow:hidden;
+    box-shadow:0 0 0 2px rgba(0,0,0,.45), inset 0 0 30px rgba(0,0,0,.25);
+    touch-action:manipulation;user-select:none;-webkit-user-select:none;
+  }
+  .squares{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
+  .sq{border:0;padding:0;margin:0;position:relative;min-height:0;background:var(--sq-light)}
+  .sq.dark{background:linear-gradient(145deg,color-mix(in srgb,var(--sq-dark) 88%, #fff),var(--sq-dark) 55%,color-mix(in srgb,var(--sq-dark) 82%, #000))}
+  .sq.light{background:linear-gradient(145deg,color-mix(in srgb,var(--sq-light) 90%, #fff),var(--sq-light) 55%,color-mix(in srgb,var(--sq-light) 86%, #7a5c22))}
+  .sq:focus-visible{outline:3px solid var(--brass-bright);outline-offset:-3px;z-index:2}
+  .sq .coord{position:absolute;font-size:10px;font-weight:700;opacity:.75;pointer-events:none;line-height:1}
+  .sq .coord.file{bottom:3px;right:4px}
+  .sq .coord.rank{top:3px;left:4px}
+  .sq.dark .coord{color:var(--sq-light)}
+  .sq.light .coord{color:var(--sq-dark)}
+  .sq.last::after{content:"";position:absolute;inset:0;background:rgba(240,190,80,.42)}
+  .sq.selected::after{content:"";position:absolute;inset:0;background:rgba(240,190,80,.62);box-shadow:inset 0 0 0 3px rgba(255,225,150,.95)}
+  .sq.hint-sq::after{content:"";position:absolute;inset:0;background:rgba(90,200,160,.5);box-shadow:inset 0 0 0 3px rgba(160,255,215,.9)}
+  .sq .dot{
+    position:absolute;inset:0;margin:auto;width:30%;height:30%;border-radius:50%;
+    background:rgba(18,38,36,.55);box-shadow:inset 0 0 0 2px rgba(255,240,200,.55);
+    pointer-events:none;z-index:2;animation:pop .18s ease;
+  }
+  .sq .ring{
+    position:absolute;inset:4.5%;border-radius:50%;pointer-events:none;z-index:2;
+    border:4px solid rgba(220,70,45,.92);box-shadow:0 0 0 2px rgba(255,220,190,.5), inset 0 0 18px rgba(220,70,45,.35);
+    animation:pop .18s ease;
+  }
+  @keyframes pop{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+  .sq.must::before{
+    content:"";position:absolute;inset:3%;border-radius:50%;z-index:1;pointer-events:none;
+    border:3px dashed rgba(255,120,80,.95);animation:spin-pulse 1.1s ease-in-out infinite;
+  }
+  @keyframes spin-pulse{0%,100%{opacity:.45;transform:scale(.96)}50%{opacity:1;transform:scale(1.02)}}
+  .sq.playable{cursor:pointer}
+
+  .pieces{position:absolute;inset:0;pointer-events:none;z-index:4}
+  .piece{
+    position:absolute;top:0;left:0;width:12.5%;height:12.5%;padding:1.1%;
+    transition:transform .42s cubic-bezier(.45,.05,.25,1.15);
+    will-change:transform;
+  }
+  .disc{
+    width:100%;height:100%;border-radius:50%;position:relative;display:grid;place-items:center;
+    transition:transform .2s ease, opacity .3s ease, box-shadow .2s ease;
+  }
+  .disc::before{
+    content:"";position:absolute;inset:9%;border-radius:50%;
+    border:2px solid rgba(255,235,195,.4);
+    box-shadow:inset 0 2px 5px rgba(0,0,0,.35), inset 0 -2px 4px rgba(255,240,210,.25);
+  }
+  .disc::after{
+    content:"";position:absolute;inset:24%;border-radius:50%;
+    border:1.5px dashed rgba(255,235,195,.35);
+  }
+  .piece.amber .disc{
+    background:radial-gradient(circle at 34% 28%,#f7c47e,#e08a35 42%,#b35e13 74%,#7e3f08);
+    box-shadow:0 5px 9px rgba(0,0,0,.45), inset 0 -4px 7px rgba(90,40,0,.55), inset 0 3px 5px rgba(255,225,180,.6);
+  }
+  .piece.ebony .disc{
+    background:radial-gradient(circle at 34% 28%,#5b6a6e,#273133 42%,#141a1c 74%,#070a0b);
+    box-shadow:0 5px 9px rgba(0,0,0,.55), inset 0 -4px 7px rgba(0,0,0,.7), inset 0 3px 5px rgba(200,230,225,.35);
+  }
+  .piece.sel .disc{transform:translateY(-7%) scale(1.09);box-shadow:0 14px 18px rgba(0,0,0,.5), 0 0 0 3px rgba(255,225,150,.9)}
+  .piece.dead .disc{transform:scale(0) rotate(40deg);opacity:0}
+  .crown{width:58%;height:58%;z-index:2;display:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+  .piece.king .crown{display:block;animation:crown-in .45s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes crown-in{from{transform:scale(0) translateY(30%)}to{transform:scale(1) translateY(0)}}
+
+  .overlay{
+    position:absolute;inset:0;z-index:8;display:none;place-items:center;text-align:center;
+    background:color-mix(in srgb, #0a1214 72%, transparent);backdrop-filter:blur(3px);
+    padding:20px;
+  }
+  .overlay.on{display:grid}
+  .overlay .card{color:#f0e6cf;max-width:340px}
+  .overlay h2{font-family:"Aref Ruqaa",serif;font-size:2.2rem;margin:0 0 6px;color:#e8cd8d}
+  .overlay p{margin:0 0 18px;line-height:1.8;color:#d8d2c0}
+  .overlay button{
+    background:#e3c37c;color:#20160a;border:0;border-radius:999px;
+    padding:12px 30px;font-weight:700;font-size:1rem;min-height:48px;
+  }
+
+  /* ---------- side panel ---------- */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow)}
+  .panel h3{margin:0 0 10px;font-size:1rem}
+  .panel section + section{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+
+  .eval-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .eval-label{font-size:.86rem;color:var(--ink-soft)}
+  .eval-bar{
+    height:16px;border-radius:999px;overflow:hidden;display:flex;direction:ltr;
+    background:linear-gradient(90deg,#2a3437,#141a1c);border:1px solid var(--line);margin-top:8px;
+  }
+  .eval-fill{
+    height:100%;width:50%;transition:width .7s cubic-bezier(.3,.8,.3,1);
+    background:linear-gradient(90deg,#8f470e,#e08a35 70%,#f2b36b);
+  }
+  .eval-ends{display:flex;justify-content:space-between;font-size:.76rem;color:var(--ink-soft);margin-top:5px}
+
+  .diff-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .diff-btn{
+    border:1px solid var(--line);background:var(--panel-2);color:var(--ink-soft);
+    border-radius:12px;padding:9px 2px 7px;font-weight:600;font-size:.92rem;min-height:52px;
+    display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.3;
+  }
+  .diff-btn small{font-size:.68rem;font-weight:400;opacity:.8}
+  .diff-btn[aria-pressed="true"]{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+  .diff-btn.nightmare[aria-pressed="true"]{background:var(--danger);border-color:var(--danger);color:#fff5ef}
+  .diff-note{font-size:.82rem;color:var(--ink-soft);line-height:1.7;margin:9px 0 0}
+
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .ctl{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    border:1px solid var(--line);background:var(--panel-2);color:var(--ink);
+    border-radius:12px;padding:11px 8px;font-weight:600;font-size:.95rem;min-height:48px;
+  }
+  .ctl svg{width:18px;height:18px;flex:0 0 auto}
+  .ctl.primary{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+  .ctl:disabled{opacity:.4;cursor:not-allowed}
+  .ctl.confirm{background:var(--danger);color:#fff5ef;border-color:var(--danger)}
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .stat{background:var(--panel-2);border:1px solid var(--line);border-radius:13px;padding:10px 6px;text-align:center}
+  .stat b{display:block;font-size:1.18rem;font-variant-numeric:tabular-nums;line-height:1.3}
+  .stat span{font-size:.74rem;color:var(--ink-soft)}
+  .search-info{font-size:.82rem;color:var(--ink-soft);line-height:1.75;margin:10px 0 0}
+  .search-info b{color:var(--brass);font-variant-numeric:tabular-nums}
+
+  .log{
+    max-height:190px;overflow-y:auto;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:13px;padding:8px 12px;scrollbar-width:thin;
+  }
+  .log table{width:100%;border-collapse:collapse;font-size:.9rem}
+  .log td{padding:5px 6px;border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .log tr:last-child td{border-bottom:0}
+  .log td.n{color:var(--ink-soft);width:34px}
+  .log td.mv{direction:ltr;text-align:right;font-weight:600;letter-spacing:.02em}
+  .log .empty{color:var(--ink-soft);font-size:.88rem;text-align:center;padding:14px 4px;line-height:1.7}
+
+  /* ---------- info ---------- */
+  .info{margin-top:26px}
+  .info > h2{font-family:"Aref Ruqaa",serif;font-size:clamp(1.5rem,4vw,2rem);margin:0 0 4px}
+  .info > p{color:var(--ink-soft);margin:0 0 18px;line-height:1.8}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:14px}
+  .card2{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+  .card2 .ic{
+    width:40px;height:40px;border-radius:12px;display:grid;place-items:center;margin-bottom:10px;
+    background:color-mix(in srgb,var(--brass) 16%, transparent);color:var(--brass);
+  }
+  .card2 .ic svg{width:22px;height:22px}
+  .card2 h3{margin:0 0 8px;font-size:1.05rem}
+  .card2 p,.card2 li{color:var(--ink-soft);line-height:1.85;font-size:.92rem}
+  .card2 p{margin:0}
+  .card2 ul{margin:0;padding-inline-start:18px}
+  .card2 li{margin-bottom:5px}
+  .card2 li::marker{color:var(--brass)}
+  .card2 b{color:var(--ink)}
+  .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:14px}
+  .fact{
+    border-radius:18px;padding:18px;text-align:center;color:#f0e6cf;
+    background:linear-gradient(155deg,#24474b,#122a2d);
+    border:1px solid rgba(211,175,105,.4);
+  }
+  .fact b{font-family:"Aref Ruqaa",serif;display:block;font-size:1.7rem;color:#e8cd8d;line-height:1.4}
+  .fact span{font-size:.84rem;line-height:1.7;color:#cfe0da;display:block;margin-top:4px}
+
+  @media (max-width:520px){
+    .wrap{padding:16px 12px 44px}
+    .board-card{padding:11px}
+    .diff-grid{grid-template-columns:repeat(4,1fr)}
+    .diff-btn{font-size:.86rem}
+    .tray{max-width:40%}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .piece{transition:none}
+    .think-dots i,.sq.must::before{animation:none}
+    .eval-fill{transition:none}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <div class="top">
+    <div>
+      <h1>ديوان <span class="gold">الأبنوس</span></h1>
+      <p>ضامة على رقعة خشب مطعّمة بالنحاس: كهرمانك قصاد أبنوس الكمبيوتر. الأكل إجباري، والقفزات بتتسلسل، واللي يوصل لآخر الصف بيتتوّج ملك — والكمبيوتر هنا بيفكر لقدّام بجد، مش بيلعب عشوائي.</p>
+    </div>
+    <div class="session" aria-label="نتائج الجلسة">
+      <span class="chip">فوز<b id="sWin">0</b></span>
+      <span class="chip">خسارة<b id="sLose">0</b></span>
+      <span class="chip">تعادل<b id="sDraw">0</b></span>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- board -->
+    <section class="board-card">
+      <div class="status" id="statusBox">
+        <span class="turn-dot you" id="turnDot"></span>
+        <div>
+          <div class="status-text" id="statusText">دورك — اختار قطعة كهرمان</div>
+          <div class="status-sub" id="statusSub">القطع بتتحرك قطري لقدّام، والأكل إجباري لو متاح.</div>
+        </div>
+        <span class="think-dots" id="thinkDots"><i></i><i></i><i></i></span>
+      </div>
+
+      <div class="player-row">
+        <span class="avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="8" width="14" height="11" rx="2.5"/><path d="M12 8V4M8.5 4h7"/><circle cx="9.5" cy="13" r="1" fill="currentColor"/><circle cx="14.5" cy="13" r="1" fill="currentColor"/><path d="M9.5 16.5h5"/></svg>
+        </span>
+        <div class="who"><b>الكمبيوتر</b><span id="cpuDesc">الأبنوس · مستوى صعب</span></div>
+        <div class="tray" id="trayCpu" aria-label="القطع اللي أكلها الكمبيوتر"></div>
+      </div>
+
+      <div class="frame">
+        <span class="corner a"></span><span class="corner b"></span><span class="corner c"></span><span class="corner d"></span>
+        <div class="board" id="board" dir="ltr">
+          <div class="squares" id="squares"></div>
+          <div class="pieces" id="pieces"></div>
+          <div class="overlay" id="overlay" dir="rtl">
+            <div class="card">
+              <h2 id="ovTitle">خلصت</h2>
+              <p id="ovText"></p>
+              <button id="ovBtn" type="button">العب جولة كمان</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="player-row bottom">
+        <span class="avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4"/></svg>
+        </span>
+        <div class="who"><b>إنت</b><span>الكهرمان · إنت اللي بتبدأ</span></div>
+        <div class="tray" id="trayYou" aria-label="القطع اللي أكلتها"></div>
+      </div>
+    </section>
+
+    <!-- panel -->
+    <aside class="panel">
+      <section>
+        <div class="eval-head">
+          <h3 style="margin:0">ميزان الوضع</h3>
+          <span class="eval-label" id="evalLabel">متعادل تمامًا</span>
+        </div>
+        <div class="eval-bar"><div class="eval-fill" id="evalFill"></div></div>
+        <div class="eval-ends"><span>الكمبيوتر</span><span>إنت</span></div>
+      </section>
+
+      <section>
+        <h3>الصعوبة</h3>
+        <div class="diff-grid" id="diffGrid" role="group" aria-label="مستوى الصعوبة"></div>
+        <p class="diff-note" id="diffNote"></p>
+      </section>
+
+      <section>
+        <div class="controls">
+          <button class="ctl primary" id="btnNew" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <span id="btnNewTxt">لعبة جديدة</span>
+          </button>
+          <button class="ctl" id="btnUndo" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-3"/></svg>
+            تراجع
+          </button>
+          <button class="ctl" id="btnHint" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.7 1 1.4 1 2.5h6c0-1.1.2-1.8 1-2.5A6 6 0 0 0 12 3Z"/></svg>
+            تلميح
+          </button>
+          <button class="ctl" id="btnSound" type="button" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path id="soundWaves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.5 9.5 0 0 1 0 13"/></svg>
+            <span id="soundTxt">الصوت شغّال</span>
+          </button>
+        </div>
+      </section>
+
+      <section>
+        <h3>أرقام الجولة</h3>
+        <div class="stats">
+          <div class="stat"><b id="stMove">1</b><span>النقلة</span></div>
+          <div class="stat"><b id="stTime">0:00</b><span>الوقت</span></div>
+          <div class="stat"><b id="stCaps">0</b><span>أكلاتك</span></div>
+          <div class="stat"><b id="stKings">0</b><span>ملوكك</span></div>
+          <div class="stat"><b id="stPieces">12–12</b><span>قطع على الرقعة</span></div>
+          <div class="stat"><b id="stHints">0</b><span>تلميحات</span></div>
+        </div>
+        <p class="search-info" id="searchInfo">الكمبيوتر بيحسب بخوارزمية <b>Minimax</b> مع تقليم ألفا-بيتا. أول ما يلعب، هتشوف هنا هو فتّش في كام وضع قبل ما يقرر.</p>
+      </section>
+
+      <section>
+        <h3>سجل النقلات</h3>
+        <div class="log" id="log"><div class="empty">لسه مفيش نقلات.<br>الحروف a–h تحت الرقعة والأرقام على جنبها، و× معناها أكل.</div></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- info -->
+  <section class="info">
+    <h2>قبل ما تتحدّى الكابوس</h2>
+    <p>الضامة شكلها بسيط، بس الأكل الإجباري بيحوّلها للعبة فخاخ: ساعات أحسن نقلة إنك تضحّي بقطعة عشان تجبر خصمك ياكلها… وبعدين تاكل منه اتنين.</p>
+
+    <div class="cards">
+      <article class="card2">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg></span>
+        <h3>إزاي تلعب</h3>
+        <ul>
+          <li>دوس على قطعة كهرمان، والنقط اللي تظهر هي الأماكن القانونية.</li>
+          <li>القطع العادية بتتحرك <b>قطري لقدّام</b> خانة واحدة، على الخانات الغامقة بس.</li>
+          <li>الأكل بالقفز فوق قطعة الخصم لخانة فاضية وراها — والحلقة الحمرا معناها أكل.</li>
+          <li>تكسب لو أكلت كل قطع الكمبيوتر، أو حاصرته لحد ما يبقى معندوش أي نقلة.</li>
+        </ul>
+      </article>
+
+      <article class="card2">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7l7-4 7 4"/><path d="M3 13l2-6 2 6a3.5 3.5 0 0 1-4 0ZM17 13l2-6 2 6a3.5 3.5 0 0 1-4 0Z"/><path d="M8 21h8"/></svg></span>
+        <h3>قوانين لازم تعرفها</h3>
+        <ul>
+          <li><b>الأكل إجباري:</b> لو في قطعة تقدر تاكل، مفيش نقلات تانية مسموحة. القطع المُجبرة عليها دايرة نابضة.</li>
+          <li><b>القفزات بتتسلسل:</b> لو بعد الأكل لقيت أكل تاني بنفس القطعة، لازم تكمّل في نفس الدور.</li>
+          <li><b>التتويج:</b> القطعة اللي توصل آخر صف بتبقى ملك وبتتحرك وتاكل لقدّام وورا. لو اتتوّجت وانت بتاكل، دورك بيخلص على كده.</li>
+          <li><b>التعادل:</b> 40 نقلة كاملة من غير أكل ولا تتويج والجولة تخلص تعادل.</li>
+        </ul>
+      </article>
+
+      <article class="card2">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19 19 4M14 4h5v5"/><path d="M4 12v7h7"/></svg></span>
+        <h3>تكتيكات بتكسب</h3>
+        <ul>
+          <li><b>فخ التضحية:</b> قدّم قطعة للأكل الإجباري بحيث القفزة تحط خصمك قدام قفزة مزدوجة ليك. دي روح اللعبة كلها.</li>
+          <li><b>احمي صفك الأخير:</b> القطع اللي على صف التتويج بتاعك بتمنع ملوك الخصم — متحرّكهاش بدري.</li>
+          <li><b>الوسط قوة، والحافة أمان:</b> قطعة الحافة صعب تتاكل، بس قطعة الوسط بتهدّد في اتجاهين.</li>
+          <li><b>بدّل وانت كسبان:</b> لو معاك قطعة زيادة، كل تبديل بيقرّبك من نهاية سهلة.</li>
+        </ul>
+      </article>
+
+      <article class="card2">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span>
+        <h3>الكمبيوتر بيفكر إزاي؟</h3>
+        <p>بخوارزمية <b>Minimax</b>: بيجرّب كل نقلاته، وبعدها كل ردودك، وبعدها ردوده… لعمق معيّن، وبيقيّم كل وضع بالمادة والملوك والتقدّم والتمركز وحماية الصف الأخير. تقليم <b>ألفا-بيتا</b> بيخلّيه يرمي الفروع الخسرانة بدري فبيوصل أعمق في نفس الوقت. في «كابوس» العمق 9 نقلات لقدّام — الفخ اللي شايفه، هو شايف اللي بعده.</p>
+      </article>
+    </div>
+
+    <div class="facts">
+      <div class="fact"><b>5×10²⁰</b><span>وضع ممكن تقريبًا على رقعة الضامة — أكتر من حبات رمل شواطئ الأرض</span></div>
+      <div class="fact"><b>2007</b><span>السنة اللي مشروع Chinook الكندي «حلّ» فيها اللعبة بعد 18 سنة شغل</span></div>
+      <div class="fact"><b>تعادل</b><span>نتيجة اللعب المثالي من الطرفين — يعني الكابوس مش مستحيل، بس مش هيغلط الأول</span></div>
+      <div class="fact"><b>القرن 12</b><span>ظهرت اللعبة في فرنسا بدمج رقعة الشطرنج مع لعبة أقدم اسمها الكويرك</span></div>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+/* ================= ENGINE START (pure, testable) =================
+   Board: Array(64). 0 empty, +1 player man, +2 player king,
+   -1 cpu man, -2 cpu king. Player at bottom (rows 5-7), moves up.
+   Rules: forced capture, chained jumps, men forward only,
+   kinging ends the turn.                                        */
+function rc(r,c){return r*8+c}
+function rowOf(i){return (i/8)|0}
+function colOf(i){return i%8}
+function inB(r,c){return r>=0&&r<8&&c>=0&&c<8}
+function sideOf(p){return p>0?1:p<0?-1:0}
+var ALL_DIRS=[[-1,-1],[-1,1],[1,-1],[1,1]];
+function dirsFor(p){
+  if(Math.abs(p)===2) return ALL_DIRS;
+  return p>0?[[-1,-1],[-1,1]]:[[1,-1],[1,1]];
+}
+function startBoard(){
+  var b=new Array(64).fill(0);
+  for(var r=0;r<8;r++)for(var c=0;c<8;c++){
+    if((r+c)%2!==1) continue;
+    if(r<3) b[rc(r,c)]=-1;
+    if(r>4) b[rc(r,c)]=1;
+  }
+  return b;
+}
+function jumpsFrom(b,i){
+  var p=b[i]; if(!p) return [];
+  var r=rowOf(i),c=colOf(i),out=[],dirs=dirsFor(p);
+  for(var d=0;d<dirs.length;d++){
+    var mr=r+dirs[d][0], mc=c+dirs[d][1];
+    var tr=r+2*dirs[d][0], tc=c+2*dirs[d][1];
+    if(!inB(tr,tc)) continue;
+    var mid=b[rc(mr,mc)];
+    if(mid && sideOf(mid)!==sideOf(p) && b[rc(tr,tc)]===0)
+      out.push({from:i,to:rc(tr,tc),capture:rc(mr,mc)});
+  }
+  return out;
+}
+function stepsFrom(b,i){
+  var p=b[i]; if(!p) return [];
+  var r=rowOf(i),c=colOf(i),out=[],dirs=dirsFor(p);
+  for(var d=0;d<dirs.length;d++){
+    var tr=r+dirs[d][0], tc=c+dirs[d][1];
+    if(inB(tr,tc) && b[rc(tr,tc)]===0) out.push({from:i,to:rc(tr,tc),capture:null});
+  }
+  return out;
+}
+/* single-step legal moves (for the UI): captures only, if any exist */
+function legalSteps(b,side){
+  var caps=[],steps=[];
+  for(var i=0;i<64;i++){
+    if(sideOf(b[i])!==side) continue;
+    caps=caps.concat(jumpsFrom(b,i));
+    if(!caps.length) steps=steps.concat(stepsFrom(b,i));
+  }
+  return caps.length?caps:steps;
+}
+function applyStep(b,from,to,capture){
+  var nb=b.slice(), p=nb[from];
+  nb[from]=0;
+  if(capture!==null && capture!==undefined) nb[capture]=0;
+  var kinged=false;
+  if(p===1 && rowOf(to)===0){p=2;kinged=true}
+  if(p===-1 && rowOf(to)===7){p=-2;kinged=true}
+  nb[to]=p;
+  return {board:nb,kinged:kinged};
+}
+/* complete moves (full jump chains) for search */
+function completeMoves(b,side){
+  var moves=[],capPieces=[],i;
+  for(i=0;i<64;i++){
+    if(sideOf(b[i])!==side) continue;
+    if(jumpsFrom(b,i).length) capPieces.push(i);
+  }
+  if(!capPieces.length){
+    for(i=0;i<64;i++){
+      if(sideOf(b[i])!==side) continue;
+      var st=stepsFrom(b,i);
+      for(var s=0;s<st.length;s++)
+        moves.push({from:i,path:[st[s].to],captures:[]});
+    }
+    return moves;
+  }
+  function dfs(board,pos,from,path,caps){
+    var js=jumpsFrom(board,pos);
+    if(!js.length){
+      if(path.length) moves.push({from:from,path:path.slice(),captures:caps.slice()});
+      return;
+    }
+    for(var j=0;j<js.length;j++){
+      var res=applyStep(board,pos,js[j].to,js[j].capture);
+      path.push(js[j].to); caps.push(js[j].capture);
+      if(res.kinged) moves.push({from:from,path:path.slice(),captures:caps.slice()});
+      else dfs(res.board,js[j].to,from,path,caps);
+      path.pop(); caps.pop();
+    }
+  }
+  for(i=0;i<capPieces.length;i++) dfs(b,capPieces[i],capPieces[i],[],[]);
+  return moves;
+}
+function applyComplete(b,m){
+  var cur=b,pos=m.from,kinged=false;
+  for(var i=0;i<m.path.length;i++){
+    var res=applyStep(cur,pos,m.path[i],m.captures.length?m.captures[i]:null);
+    cur=res.board; kinged=kinged||res.kinged; pos=m.path[i];
+  }
+  return {board:cur,kinged:kinged};
+}
+/* evaluation from the player's (+1) perspective */
+function evaluate(b){
+  var score=0, men=[0,0,0], kings=[0,0,0];
+  for(var i=0;i<64;i++){
+    var p=b[i]; if(!p) continue;
+    var s=sideOf(p), r=rowOf(i), c=colOf(i);
+    var advance = s===1 ? 7-r : r;              /* 0 home .. 7 far */
+    var centerC = 3.5-Math.abs(c-3.5);          /* .5 edge .. 3.5 */
+    var v;
+    if(Math.abs(p)===2){
+      kings[s+1]++;
+      v=305 + centerC*5 + (3.5-Math.abs(r-3.5))*4;
+    }else{
+      men[s+1]++;
+      v=100 + advance*7 + centerC*3;
+      if(advance===0) v+=10;                    /* back-rank guard */
+      if(advance===6) v+=22;                    /* about to king   */
+      if(advance===5) v+=9;
+      if(c===0||c===7) v+=5;                    /* edge safety     */
+      /* defended by a friendly piece diagonally behind */
+      var br = s===1 ? r+1 : r-1;
+      if(inB(br,c-1) && sideOf(b[rc(br,c-1)])===s) v+=6;
+      if(inB(br,c+1) && sideOf(b[rc(br,c+1)])===s) v+=6;
+      /* a man with both forward squares plugged by friends is stuck */
+      var fr = s===1 ? r-1 : r+1, free=0;
+      if(inB(fr,c-1) && sideOf(b[rc(fr,c-1)])!==s) free++;
+      if(inB(fr,c+1) && sideOf(b[rc(fr,c+1)])!==s) free++;
+      if(!free) v-=12;
+    }
+    score += s*v;
+  }
+  /* trading down is good for whoever is ahead */
+  var diff=(men[2]+kings[2]*3)-(men[0]+kings[0]*3);
+  var total=men[0]+men[2]+kings[0]+kings[2];
+  score += diff*(24-total)*1.6;
+  return score;
+}
+var NODES=0, TT=new Map(), DEADLINE=0;
+function boardKey(b,side){
+  var s=side>0?"P":"C";
+  for(var i=0;i<64;i++) s+=String.fromCharCode(65+b[i]+2);
+  return s;
+}
+function orderMoves(b,moves){
+  return moves.sort(function(a,c){
+    return (c.captures.length*10+(rowOf(c.path[c.path.length-1])===0||rowOf(c.path[c.path.length-1])===7?3:0))
+         - (a.captures.length*10+(rowOf(a.path[a.path.length-1])===0||rowOf(a.path[a.path.length-1])===7?3:0));
+  });
+}
+function negamax(b,side,depth,alpha,beta,ply){
+  NODES++;
+  if(DEADLINE && (NODES&1023)===0 && Date.now()>DEADLINE) throw {timeout:true};
+  var alpha0=alpha, key=null;
+  if(depth>0){
+    key=boardKey(b,side);
+    var hit=TT.get(key);
+    if(hit && hit.depth>=depth){
+      if(hit.flag===0) return hit.value;
+      if(hit.flag===1 && hit.value>alpha) alpha=hit.value;
+      if(hit.flag===2 && hit.value<beta) beta=hit.value;
+      if(alpha>=beta) return hit.value;
+    }
+  }
+  var moves=completeMoves(b,side);
+  if(!moves.length) return -100000+ply*100;     /* no pieces or blocked */
+  if(depth===0){
+    /* quiescence: keep resolving forced captures so the horizon
+       never cuts a jump chain in half */
+    if(moves[0].captures.length && ply<24){
+      var best=-Infinity;
+      orderMoves(b,moves);
+      for(var q=0;q<moves.length;q++){
+        var qs=-negamax(applyComplete(b,moves[q]).board,-side,0,-beta,-alpha,ply+1);
+        if(qs>best)best=qs;
+        if(best>alpha)alpha=best;
+        if(alpha>=beta)break;
+      }
+      return best;
+    }
+    return side*evaluate(b);
+  }
+  orderMoves(b,moves);
+  var best2=-Infinity;
+  for(var i=0;i<moves.length;i++){
+    var sc=-negamax(applyComplete(b,moves[i]).board,-side,depth-1,-beta,-alpha,ply+1);
+    if(sc>best2)best2=sc;
+    if(best2>alpha)alpha=best2;
+    if(alpha>=beta)break;
+  }
+  if(key!==null && TT.size<400000)
+    TT.set(key,{depth:depth,value:best2,flag:best2<=alpha0?2:best2>=beta?1:0});
+  return best2;
+}
+/* noise>0 makes weaker levels human: they misjudge by up to ±noise */
+function bestMove(b,side,depth,noise){
+  var moves=completeMoves(b,side);
+  if(!moves.length) return null;
+  NODES=0; TT=new Map();
+  orderMoves(b,moves);
+  function searchAt(d){
+    var scored=[], alpha=-Infinity;
+    for(var i=0;i<moves.length;i++){
+      /* exact scores for the noisy levels, root pruning for the strong ones */
+      var sc = noise
+        ? -negamax(applyComplete(b,moves[i]).board,-side,d-1,-Infinity,Infinity,1)
+        : -negamax(applyComplete(b,moves[i]).board,-side,d-1,-Infinity,-alpha,1);
+      if(noise) sc += (Math.random()*2-1)*noise;
+      if(sc>alpha) alpha=sc;
+      scored.push({move:moves[i],score:sc});
+    }
+    scored.sort(function(a,c){return c.score-a.score});
+    return scored;
+  }
+  if(noise || depth<=4){
+    DEADLINE=0;
+    var s0=searchAt(depth);
+    return {move:s0[0].move,score:s0[0].score,nodes:NODES,options:s0.length,depth:depth};
+  }
+  /* iterative deepening under a time budget: a king-heavy endgame
+     branches far wider, and the page must never freeze waiting */
+  var best=null, reached=0;
+  DEADLINE=Date.now()+1700;
+  try{
+    for(var d=4;d<=depth;d++){
+      var s=searchAt(d);
+      best=s; reached=d;
+      moves=s.map(function(x){return x.move});   /* best first next round */
+      if(Math.abs(s[0].score)>90000) break;      /* forced result found  */
+    }
+  }catch(e){ if(!e || !e.timeout){ DEADLINE=0; throw e; } }
+  DEADLINE=0;
+  if(!best){ best=searchAt(3); reached=3; }
+  return {move:best[0].move,score:best[0].score,nodes:NODES,options:best.length,depth:reached};
+}
+function sqName(i){return "abcdefgh"[colOf(i)]+(8-rowOf(i))}
+function moveNotation(from,path,caps){
+  var sep=caps&&caps.length?"×":"–";
+  return sqName(from)+path.map(function(p){return sep+sqName(p)}).join("");
+}
+/* ================= ENGINE END ================= */
+
+/* ---------------- state ---------------- */
+var DIFFS={
+  easy:     {label:"سهل",   depth:2, noise:150, sub:"عمق 2", note:"بيبص نقلتين لقدّام وبيغلط في التقييم كتير. مناسب لو لسه بتتعلم الفخاخ."},
+  medium:   {label:"متوسط", depth:4, noise:38,  sub:"عمق 4", note:"أربع نقلات لقدّام مع غلطات صغيرة أحيانًا. هيعاقبك على الغلطة الواضحة، بس الفخ الحلو بيعدّي عليه."},
+  hard:     {label:"صعب",   depth:7, noise:0,   sub:"عمق 7", note:"سبع نقلات لقدّام من غير أي عشوائية، وبيكمّل حساب سلاسل الأكل لآخرها. كل تضحية لازم تكون محسوبة."},
+  nightmare:{label:"كابوس", depth:9, noise:0,   sub:"عمق 9", note:"تسع نقلات لقدّام وتقييم كامل للتمركز والصف الأخير ونهايات الملوك. اللعبة محلولة علميًا للتعادل — فمهمتك الأولى إنك ما تخسرش."}
+};
+var difficulty="hard";
+var pieces=[], turn=1, selected=null, chainPos=null, currentMove=null;
+var undoStack=[], logPlies=[], halfClock=0, hintsUsed=0, gameOver=false, busy=false;
+var lastSquares=[], hintSquares=[], session={w:0,l:0,d:0};
+var startTime=Date.now(), elapsedAtEnd=null, soundOn=true, confirmNew=false, confirmTimer=null;
+var pieceEls={};
+
+var $=function(id){return document.getElementById(id)};
+var squaresEl=$("squares"), piecesEl=$("pieces");
+var sqEls=[];
+
+function boardFromPieces(){
+  var b=new Array(64).fill(0);
+  pieces.forEach(function(p){ if(p.alive) b[rc(p.r,p.c)] = p.side*(p.king?2:1); });
+  return b;
+}
+function pieceAt(i){
+  return pieces.find(function(p){return p.alive && rc(p.r,p.c)===i})||null;
+}
+function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
+
+/* ---------------- sound ---------------- */
+var AC=null;
+function audio(){
+  if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(AC && AC.state==="suspended") AC.resume();
+  return AC;
+}
+function tone(freq,dur,type,vol,when,slideTo){
+  if(!soundOn) return;
+  var ac=audio(); if(!ac) return;
+  var t=ac.currentTime+(when||0);
+  var o=ac.createOscillator(), g=ac.createGain();
+  o.type=type||"sine"; o.frequency.setValueAtTime(freq,t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+  g.gain.setValueAtTime(vol||.18,t);
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g).connect(ac.destination);
+  o.start(t); o.stop(t+dur+.02);
+}
+var SFX={
+  select:function(){tone(520,.07,"sine",.07)},
+  move:function(){tone(180,.13,"sine",.3,0,95); tone(720,.05,"triangle",.06)},
+  capture:function(){tone(140,.2,"sine",.38,0,65); tone(420,.1,"triangle",.12,.02,210)},
+  king:function(){[523,659,784].forEach(function(f,i){tone(f,.35,"triangle",.14,i*.09)})},
+  denied:function(){tone(150,.12,"square",.05)},
+  win:function(){[392,523,659,784,1047].forEach(function(f,i){tone(f,.5,"triangle",.15,i*.12)})},
+  lose:function(){[392,330,262,196].forEach(function(f,i){tone(f,.55,"triangle",.13,i*.16)})}
+};
+
+/* ---------------- board DOM ---------------- */
+var CROWN='<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.5h18M4 17 2.8 7.5 8 11l4-6.5L16 11l5.2-3.5L20 17Z" fill="#e8cd8d" stroke="#8a6a24" stroke-width="1.1" stroke-linejoin="round"/><circle cx="12" cy="13.6" r="1.5" fill="#8a6a24"/></svg>';
+function buildSquares(){
+  for(var r=0;r<8;r++)for(var c=0;c<8;c++){
+    var i=rc(r,c), dark=(r+c)%2===1;
+    var btn=document.createElement("button");
+    btn.type="button";
+    btn.className="sq "+(dark?"dark":"light");
+    btn.dataset.i=i;
+    btn.setAttribute("aria-label","خانة "+sqName(i));
+    if(r===7) btn.innerHTML+='<span class="coord file">'+"abcdefgh"[c]+"</span>";
+    if(c===0) btn.innerHTML+='<span class="coord rank">'+(8-r)+"</span>";
+    btn.addEventListener("click",onSquare);
+    squaresEl.appendChild(btn);
+    sqEls[i]=btn;
+  }
+}
+function renderPieces(){
+  pieces.forEach(function(p){
+    var el=pieceEls[p.id];
+    if(!el){
+      el=document.createElement("div");
+      el.className="piece "+(p.side===1?"amber":"ebony");
+      el.innerHTML='<div class="disc">'+CROWN+"</div>";
+      el.style.zIndex=10+p.r;
+      piecesEl.appendChild(el);
+      pieceEls[p.id]=el;
+      el.style.transition="none";
+      el.style.transform="translate("+(p.c*100)+"%, "+(p.r*100)+"%)";
+      requestAnimationFrame(function(){requestAnimationFrame(function(){el.style.transition=""})});
+    }
+    el.style.transform="translate("+(p.c*100)+"%, "+(p.r*100)+"%)";
+    el.style.zIndex=p.alive?10+p.r:30;
+    el.classList.toggle("king",p.king);
+    el.classList.toggle("dead",!p.alive);
+    el.classList.toggle("sel",selected!==null && p.alive && rc(p.r,p.c)===selected);
+  });
+}
+function currentLegal(){
+  if(gameOver||turn!==1) return [];
+  var b=boardFromPieces();
+  if(chainPos!==null) return jumpsFrom(b,chainPos);
+  return legalSteps(b,1);
+}
+function renderHighlights(){
+  sqEls.forEach(function(el){
+    el.classList.remove("last","selected","hint-sq","must","playable");
+    var d=el.querySelector(".dot,.ring"); if(d) d.remove();
+  });
+  lastSquares.forEach(function(i){sqEls[i].classList.add("last")});
+  hintSquares.forEach(function(i){sqEls[i].classList.add("hint-sq")});
+  if(selected!==null){
+    sqEls[selected].classList.remove("last","hint-sq");
+    sqEls[selected].classList.add("selected");
+  }
+  if(turn===1 && !gameOver && !busy){
+    var legal=currentLegal();
+    var forced=legal.length && legal[0].capture!==null;
+    var froms={};
+    legal.forEach(function(m){froms[m.from]=true});
+    Object.keys(froms).forEach(function(f){
+      sqEls[f].classList.add("playable");
+      if(forced && +f!==selected) sqEls[f].classList.add("must");
+    });
+    if(selected!==null){
+      legal.filter(function(m){return m.from===selected}).forEach(function(m){
+        var mark=document.createElement("span");
+        mark.className=m.capture!==null?"ring":"dot";
+        sqEls[m.to].appendChild(mark);
+        sqEls[m.to].classList.add("playable");
+      });
+    }
+  }
+}
+
+/* ---------------- panel ---------------- */
+function setStatus(text,sub,opts){
+  opts=opts||{};
+  $("statusText").textContent=text;
+  $("statusSub").textContent=sub||"";
+  $("statusBox").classList.toggle("alert",!!opts.alert);
+  $("turnDot").className="turn-dot "+(opts.cpu?"cpu":"you");
+  $("thinkDots").classList.toggle("on",!!opts.thinking);
+}
+function renderPanel(){
+  var mine=pieces.filter(function(p){return p.alive&&p.side===1});
+  var theirs=pieces.filter(function(p){return p.alive&&p.side===-1});
+  var eatenByMe=pieces.filter(function(p){return !p.alive&&p.side===-1});
+  var eatenByCpu=pieces.filter(function(p){return !p.alive&&p.side===1});
+
+  function tray(el,list,cls,materialDiff){
+    el.innerHTML=list.slice().sort(function(a,b){return (b.king?1:0)-(a.king?1:0)})
+      .map(function(p){return '<span class="mini '+cls+(p.king?" king":"")+'"></span>'}).join("")
+      + (materialDiff>0?'<span class="diff">+'+materialDiff+"</span>":"");
+  }
+  function material(list){return list.reduce(function(s,p){return s+(p.king?3:1)},0)}
+  var md=material(mine)-material(theirs);
+  tray($("trayYou"),eatenByMe,"ebony",md);
+  tray($("trayCpu"),eatenByCpu,"amber",-md);
+
+  $("stMove").textContent=Math.floor(logPlies.length/2)+1;
+  $("stCaps").textContent=eatenByMe.length;
+  $("stKings").textContent=mine.filter(function(p){return p.king}).length;
+  $("stPieces").textContent=mine.length+"–"+theirs.length;
+  $("stHints").textContent=hintsUsed;
+  $("sWin").textContent=session.w; $("sLose").textContent=session.l; $("sDraw").textContent=session.d;
+
+  var ev=evaluate(boardFromPieces());
+  var pct=gameOver ? (lastResult===1?100:lastResult===-1?0:50)
+                   : Math.round(100/(1+Math.exp(-ev/260)));
+  $("evalFill").style.width=pct+"%";
+  $("evalLabel").textContent =
+    gameOver ? (lastResult===1?"حسمتها":lastResult===-1?"حسمها الكمبيوتر":"خلصت تعادل") :
+    Math.abs(ev)<35 ? "متعادل تمامًا" :
+    ev>0 ? (ev>320?"إنت متقدم جدًا":ev>130?"إنت متقدم":"أفضلية بسيطة ليك")
+         : (ev<-320?"الكمبيوتر متقدم جدًا":ev<-130?"الكمبيوتر متقدم":"أفضلية بسيطة للكمبيوتر");
+
+  $("btnUndo").disabled = busy || !undoStack.length;
+  $("btnHint").disabled = busy || gameOver || turn!==1;
+
+  var log=$("log");
+  if(!logPlies.length){
+    log.innerHTML='<div class="empty">لسه مفيش نقلات.<br>الحروف a–h تحت الرقعة والأرقام على جنبها، و× معناها أكل.</div>';
+  }else{
+    var rows="";
+    for(var i=0;i<logPlies.length;i+=2){
+      rows+="<tr><td class='n'>"+(i/2+1)+".</td><td class='mv'>"+logPlies[i]+"</td><td class='mv'>"+(logPlies[i+1]||"")+"</td></tr>";
+    }
+    log.innerHTML="<table>"+rows+"</table>";
+    log.scrollTop=log.scrollHeight;
+  }
+}
+var lastResult=0;
+function renderAll(){renderPieces();renderHighlights();renderPanel()}
+
+function tickClock(){
+  var ms=(elapsedAtEnd!==null?elapsedAtEnd:Date.now()-startTime);
+  var s=Math.floor(ms/1000);
+  $("stTime").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+}
+setInterval(tickClock,500);
+
+/* ---------------- game flow ---------------- */
+function newGame(){
+  pieces=[]; var id=0;
+  var b=startBoard();
+  for(var i=0;i<64;i++) if(b[i]) pieces.push({id:id++,side:b[i],king:false,r:rowOf(i),c:colOf(i),alive:true});
+  piecesEl.innerHTML=""; pieceEls={};
+  turn=1; selected=null; chainPos=null; currentMove=null;
+  undoStack=[]; logPlies=[]; halfClock=0; hintsUsed=0;
+  gameOver=false; busy=false; lastSquares=[]; hintSquares=[]; lastResult=0;
+  startTime=Date.now(); elapsedAtEnd=null;
+  $("overlay").classList.remove("on");
+  $("searchInfo").innerHTML='الكمبيوتر بيحسب بخوارزمية <b>Minimax</b> مع تقليم ألفا-بيتا. أول ما يلعب، هتشوف هنا هو فتّش في كام وضع قبل ما يقرر.';
+  setStatus("دورك — اختار قطعة كهرمان","القطع بتتحرك قطري لقدّام، والأكل إجباري لو متاح.");
+  tickClock();
+  renderAll();
+}
+function snapshot(){
+  return JSON.stringify({pieces:pieces,log:logPlies,clock:halfClock,hints:hintsUsed,last:lastSquares});
+}
+function restore(s){
+  var d=JSON.parse(s);
+  pieces=d.pieces; logPlies=d.log; halfClock=d.clock; hintsUsed=d.hints; lastSquares=d.last;
+}
+
+function applyStepToPieces(from,to,capture){
+  var p=pieceAt(from);
+  var kinged=false;
+  if(capture!==null && capture!==undefined){
+    var victim=pieceAt(capture);
+    if(victim) victim.alive=false;
+  }
+  p.r=rowOf(to); p.c=colOf(to);
+  if(!p.king && ((p.side===1&&p.r===0)||(p.side===-1&&p.r===7))){p.king=true;kinged=true}
+  return kinged;
+}
+
+function onSquare(e){
+  if(busy||gameOver||turn!==1) return;
+  audio();
+  var i=+e.currentTarget.dataset.i;
+  var legal=currentLegal();
+  var forced=legal.length && legal[0].capture!==null;
+
+  /* destination? */
+  if(selected!==null){
+    var mv=legal.find(function(m){return m.from===selected&&m.to===i});
+    if(mv){ playerStep(mv); return; }
+  }
+  /* select own movable piece */
+  if(legal.some(function(m){return m.from===i})){
+    if(selected===i && chainPos===null){ selected=null; }
+    else { selected=i; SFX.select(); }
+    renderAll();
+    return;
+  }
+  var p=pieceAt(i);
+  if(p && p.side===1){
+    SFX.denied();
+    if(chainPos!==null)
+      setStatus("لازم تكمّل بنفس القطعة!","سلسلة الأكل ما بتتقطعش — القطعة المحددة هي اللي تكمل.",{alert:true});
+    else if(forced)
+      setStatus("الأكل إجباري!","في قطعة تقدر تاكل، فمفيش نقلات تانية. بص على الدواير النابضة.",{alert:true});
+    else
+      setStatus("القطعة دي محاصرة","معندهاش أي خانة فاضية قدامها. جرّب قطعة تانية.",{alert:true});
+  }
+}
+
+function playerStep(mv){
+  if(chainPos===null){
+    undoStack.push(snapshot());
+    currentMove={from:mv.from,path:[],captures:[]};
+    hintSquares=[];
+  }
+  var kinged=applyStepToPieces(mv.from,mv.to,mv.capture);
+  currentMove.path.push(mv.to);
+  if(mv.capture!==null) currentMove.captures.push(mv.capture);
+  lastSquares=[currentMove.from,mv.to];
+  if(kinged) SFX.king(); else if(mv.capture!==null) SFX.capture(); else SFX.move();
+
+  /* chain continues? */
+  if(mv.capture!==null && !kinged){
+    var more=jumpsFrom(boardFromPieces(),mv.to);
+    if(more.length){
+      chainPos=mv.to; selected=mv.to;
+      setStatus("أكلت! ولسه في أكل كمان…",
+        currentMove.captures.length>=2 ? "سلسلة نار — كمّل بنفس القطعة، الحلقات الحمرا هي اختياراتك."
+                                       : "نفس القطعة لازم تكمّل القفز في نفس الدور.");
+      renderAll();
+      return;
+    }
+  }
+  finishPly(1,currentMove,kinged);
+  currentMove=null; chainPos=null; selected=null;
+  if(!gameOver) cpuTurn();
+}
+
+function finishPly(side,move,kinged){
+  logPlies.push(moveNotation(move.from,move.path,move.captures));
+  halfClock = (move.captures.length||kinged) ? 0 : halfClock+1;
+  turn=-side;
+  renderAll();
+  checkEnd(move);
+}
+
+function checkEnd(lastMove){
+  var b=boardFromPieces();
+  var moves=completeMoves(b,turn);
+  if(!moves.length){
+    var winner=-turn;
+    var loserPieces=pieces.filter(function(p){return p.alive&&p.side===turn}).length;
+    endGame(winner, loserPieces===0 ? "كل القطع اتاكلت" : "حصار كامل — مفيش ولا نقلة قانونية");
+    return true;
+  }
+  if(halfClock>=80){
+    endGame(0,"40 نقلة كاملة من غير أكل ولا تتويج");
+    return true;
+  }
+  return false;
+}
+function endGame(winner,reason){
+  gameOver=true; busy=false; lastResult=winner;
+  elapsedAtEnd=Date.now()-startTime;
+  if(winner===1) session.w++; else if(winner===-1) session.l++; else session.d++;
+  var mins=Math.floor(elapsedAtEnd/60000), secs=Math.floor(elapsedAtEnd%60000/1000);
+  var summary="في "+Math.ceil(logPlies.length/2)+" نقلة و"+mins+":"+String(secs).padStart(2,"0")+
+              "، على مستوى «"+DIFFS[difficulty].label+"»"+(hintsUsed?" وبـ"+hintsUsed+" تلميح":" ومن غير ولا تلميح")+".";
+  if(winner===1){
+    $("ovTitle").textContent="كسبت الديوان";
+    $("ovText").textContent=reason+". "+summary+(difficulty==="nightmare"?" وده على الكابوس — دي مش حاجة بسيطة.":"");
+    setStatus("كسبت!","الكمبيوتر معندوش رد.");
+    SFX.win();
+  }else if(winner===-1){
+    $("ovTitle").textContent="الأبنوس كسب";
+    $("ovText").textContent=reason+". "+summary+" راجع سجل النقلات وشوف الفخ بدأ منين.";
+    setStatus("خسرت الجولة","جرّب التلميح في النقلات الصعبة، أو نزّل المستوى درجة.",{cpu:true});
+    SFX.lose();
+  }else{
+    $("ovTitle").textContent="تعادل الشرف";
+    $("ovText").textContent=reason+". "+summary+" وافتكر: التعادل هو نتيجة اللعب المثالي أصلًا.";
+    setStatus("تعادل","محدش قدر يحسمها.");
+    SFX.king();
+  }
+  setTimeout(function(){$("overlay").classList.add("on")},650);
+  renderAll();
+}
+
+async function cpuTurn(){
+  busy=true;
+  var d=DIFFS[difficulty];
+  setStatus("الكمبيوتر بيفكر…","بيفتّش لعمق "+d.depth+" نقلات لقدّام.",{cpu:true,thinking:true});
+  renderAll();
+  await sleep(420);
+
+  var b=boardFromPieces();
+  var t0=performance.now();
+  var res=bestMove(b,-1,d.depth,d.noise);
+  var ms=Math.max(1,Math.round(performance.now()-t0));
+  if(!res){ busy=false; return; }
+  var m=res.move;
+
+  $("searchInfo").innerHTML="آخر نقلة للكمبيوتر: فتّش في <b>"+res.nodes.toLocaleString("en-US")+"</b> وضع "+
+    "بعمق <b>"+res.depth+"</b> في <b>"+ms+"</b> مللي ثانية، وقارن بين <b>"+res.options+"</b> نقلة قانونية"+
+    (d.noise?" — مع هامش غلط مقصود عشان المستوى يفضل عادل.":".");
+
+  var pos=m.from, kinged=false;
+  lastSquares=[m.from];
+  renderAll();
+  await sleep(180);
+  for(var i=0;i<m.path.length;i++){
+    var cap=m.captures.length?m.captures[i]:null;
+    kinged=applyStepToPieces(pos,m.path[i],cap)||kinged;
+    lastSquares=[m.from,m.path[i]];
+    pos=m.path[i];
+    if(kinged&&i===m.path.length-1) SFX.king();
+    else if(cap!==null) SFX.capture();
+    else SFX.move();
+    renderPieces(); renderHighlights();
+    await sleep(m.path.length>1?460:300);
+  }
+  busy=false;
+  finishPly(-1,m,kinged);
+  if(gameOver) return;
+
+  var legal=currentLegal();
+  var forced=legal.length && legal[0].capture!==null;
+  var chainMax=0;
+  if(forced){
+    chainMax=Math.max.apply(null,completeMoves(boardFromPieces(),1).map(function(x){return x.captures.length}));
+  }
+  if(m.captures.length>=2)
+    setStatus("أكل منك "+m.captures.length+" في قفزة واحدة!","شوف سجل النقلات — الفخ ده كان بيتحضّر من بدري.",{alert:true});
+  else if(kinged)
+    setStatus("الكمبيوتر اتتوّج ملك","الملك بيتحرك وبياكل في كل الاتجاهات. حاصره أو بدّله بسرعة.",{alert:true});
+  else if(forced)
+    setStatus(chainMax>=2?"دورك — وفي سلسلة أكل مستنياك":"دورك — والأكل إجباري",
+              chainMax>=2?"تقدر تاكل "+chainMax+" قطع في دور واحد لو اخترت الطريق الصح."
+                         :"القطع اللي عليها دايرة نابضة هي اللي لازم تاكل.");
+  else
+    setStatus("دورك","الكمبيوتر لعب "+moveNotation(m.from,m.path,m.captures)+".");
+  renderAll();
+}
+
+/* ---------------- controls ---------------- */
+function buildDiffs(){
+  var grid=$("diffGrid");
+  Object.keys(DIFFS).forEach(function(key){
+    var d=DIFFS[key];
+    var btn=document.createElement("button");
+    btn.type="button";
+    btn.className="diff-btn"+(key==="nightmare"?" nightmare":"");
+    btn.dataset.k=key;
+    btn.innerHTML=d.label+"<small>"+d.sub+"</small>";
+    btn.addEventListener("click",function(){
+      difficulty=key; audio(); SFX.select(); syncDiffs();
+      if(!gameOver && turn===1 && !busy)
+        setStatus("دورك — المستوى بقى «"+d.label+"»","هيتطبق من نقلة الكمبيوتر الجاية.");
+    });
+    grid.appendChild(btn);
+  });
+  syncDiffs();
+}
+function syncDiffs(){
+  document.querySelectorAll(".diff-btn").forEach(function(b){
+    b.setAttribute("aria-pressed", b.dataset.k===difficulty ? "true":"false");
+  });
+  $("diffNote").textContent=DIFFS[difficulty].note;
+  $("cpuDesc").textContent="الأبنوس · مستوى "+DIFFS[difficulty].label;
+}
+
+$("btnNew").addEventListener("click",function(){
+  audio();
+  if(!gameOver && logPlies.length>1 && !confirmNew){
+    confirmNew=true;
+    $("btnNew").classList.add("confirm");
+    $("btnNewTxt").textContent="متأكد؟ الجولة هتضيع";
+    confirmTimer=setTimeout(resetConfirm,3000);
+    return;
+  }
+  resetConfirm(); newGame(); SFX.move();
+});
+function resetConfirm(){
+  confirmNew=false; clearTimeout(confirmTimer);
+  $("btnNew").classList.remove("confirm");
+  $("btnNewTxt").textContent="لعبة جديدة";
+}
+$("ovBtn").addEventListener("click",function(){audio();resetConfirm();newGame()});
+
+$("btnUndo").addEventListener("click",function(){
+  if(busy||!undoStack.length) return;
+  audio();
+  restore(undoStack.pop());
+  turn=1; selected=null; chainPos=null; currentMove=null;
+  gameOver=false; lastResult=0; hintSquares=[]; elapsedAtEnd=null;
+  $("overlay").classList.remove("on");
+  setStatus("رجعنا نقلة لورا","دورك تاني — جرّب طريق مختلف المرة دي.");
+  SFX.move();
+  renderAll();
+});
+
+$("btnHint").addEventListener("click",function(){
+  if(busy||gameOver||turn!==1) return;
+  audio();
+  if(chainPos!==null){
+    setStatus("إنت في نص سلسلة أكل","القطعة المحددة لازم تكمّل — اختار الحلقة الحمرا اللي تفتح أكل أكتر.");
+    return;
+  }
+  busy=true;
+  setStatus("بنحسب لك أحسن نقلة…","بحث بعمق 7، زي مستوى صعب بالظبط.",{thinking:true});
+  renderAll();
+  setTimeout(function(){
+    var b=boardFromPieces();
+    var res=bestMove(b,1,7,0);
+    busy=false;
+    if(!res){renderAll();return}
+    hintsUsed++;
+    var m=res.move;
+    hintSquares=[m.from].concat(m.path);
+    selected=m.from;
+    var why = m.captures.length>=2 ? "سلسلة بتاكل "+m.captures.length+" قطع في دور واحد."
+      : m.captures.length===1 ? "الأكل إجباري، ودي أأمن قفزة فيهم على المدى البعيد."
+      : (rowOf(m.path[m.path.length-1])===0 ? "بتتوّجك ملك — وده بيقلب موازين النهاية."
+      : "مش أوضح نقلة، بس البحث شايف إنها أحسن وضع بعد 7 نقلات.");
+    setStatus("التلميح: "+moveNotation(m.from,m.path,m.captures),
+      why+" (اتفتّش "+res.nodes.toLocaleString("en-US")+" وضع عشانها)");
+    SFX.king();
+    renderAll();
+  },40);
+});
+
+$("btnSound").addEventListener("click",function(){
+  soundOn=!soundOn;
+  this.setAttribute("aria-pressed",soundOn?"true":"false");
+  $("soundTxt").textContent=soundOn?"الصوت شغّال":"الصوت مقفول";
+  $("soundWaves").style.opacity=soundOn?"1":".25";
+  if(soundOn){audio();SFX.select()}
+});
+
+buildSquares();
+buildDiffs();
+newGame();
+</script>
+</body>
+</html>

@@ -1,0 +1,922 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Reversi — مجلس المدّ والجزر</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2rem}
+  body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+</style>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#dfe8e6; --bg2:#cddcd9; --panel:#f2f6f4; --panel2:#e6eeeb;
+  --ink:#122b2c; --muted:#54706e; --line:#b7cbc6;
+  --teal:#0d5c55; --teal2:#0a4a45; --brass:#a87b2a; --brass2:#c99b45;
+  --danger:#b3402e; --good:#17705a;
+  --board:#0e5f56; --cell:#127065; --cell2:#0f655b; --grid:#083f3a;
+  --shadow:0 18px 40px rgba(8,45,43,.22);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#08161a; --bg2:#0b1e22; --panel:#10262b; --panel2:#0c1e23;
+    --ink:#e6f0ec; --muted:#93aca6; --line:#214047;
+    --teal:#2b9c8c; --teal2:#1c7a6e; --brass:#d2a24e; --brass2:#e8c276;
+    --danger:#e07a63; --good:#4cc3a2;
+    --board:#0a4a43; --cell:#0e5c52; --cell2:#0b5148; --grid:#052e2a;
+    --shadow:0 20px 46px rgba(0,0,0,.5);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; color:var(--ink);
+  font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;
+  background:
+    radial-gradient(900px 420px at 85% -80px, color-mix(in srgb,var(--teal) 16%,transparent), transparent 65%),
+    repeating-radial-gradient(circle at 8% 12%, transparent 0 46px, color-mix(in srgb,var(--teal) 7%,transparent) 46px 47px, transparent 47px 92px),
+    linear-gradient(180deg,var(--bg),var(--bg2));
+  min-height:100vh;
+}
+h1,h2,h3,.kufi{font-family:"Reem Kufi","IBM Plex Sans Arabic",sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:18px 16px 44px}
+
+/* ---------- scoreboard ---------- */
+.score{
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;
+  background:var(--panel);border:1px solid var(--line);border-radius:18px;
+  padding:12px 16px;box-shadow:var(--shadow);
+}
+.side{display:flex;align-items:center;gap:12px;min-width:0}
+.side.end{flex-direction:row-reverse;text-align:left}
+.side .who{font-size:.82rem;color:var(--muted);font-weight:600;white-space:nowrap}
+.side .num{font-size:2rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.side .tag{font-size:.72rem;color:var(--brass);font-weight:700;min-height:1em}
+.token{width:40px;height:40px;border-radius:50%;flex:0 0 auto;position:relative;transition:box-shadow .25s}
+.token.black{background:radial-gradient(circle at 32% 28%,#4b5563,#171c22 55%,#05080b);box-shadow:inset 0 0 0 2px rgba(255,255,255,.08),0 4px 8px rgba(0,0,0,.35)}
+.token.white{background:radial-gradient(circle at 32% 28%,#ffffff,#e8e2d2 58%,#b9ad8f);box-shadow:inset 0 0 0 2px rgba(120,95,40,.18),0 4px 8px rgba(0,0,0,.25)}
+.token::after{content:"";position:absolute;inset:22%;border-radius:50%;border:1.5px solid rgba(201,155,69,.55)}
+.side.turn .token{box-shadow:0 0 0 3px var(--brass2),0 4px 10px rgba(0,0,0,.3)}
+.mid{text-align:center;min-width:104px}
+.mid .turn-label{font-family:"Reem Kufi",sans-serif;font-weight:700;font-size:1.02rem;line-height:1.25}
+.mid .sub{font-size:.74rem;color:var(--muted)}
+.thinking{display:inline-flex;gap:4px;vertical-align:middle;margin-inline-start:5px}
+.thinking i{width:5px;height:5px;border-radius:50%;background:var(--brass);animation:bob .9s infinite}
+.thinking i:nth-child(2){animation-delay:.15s}.thinking i:nth-child(3){animation-delay:.3s}
+@keyframes bob{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-4px);opacity:1}}
+
+.territory{margin:10px 2px 0}
+.territory .bar{display:flex;height:14px;border-radius:99px;overflow:hidden;border:1px solid var(--line);background:var(--panel2)}
+.territory .b{background:linear-gradient(180deg,#39424e,#0b0f14);transition:width .55s cubic-bezier(.2,.8,.2,1)}
+.territory .w{background:linear-gradient(180deg,#fffdf4,#cfc29c);transition:width .55s cubic-bezier(.2,.8,.2,1)}
+.territory .cap{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+
+/* ---------- layout ---------- */
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;margin-top:18px;align-items:start}
+.board-col{min-width:0}
+.status{
+  min-height:44px;display:flex;align-items:center;gap:10px;
+  font-weight:600;font-size:.98rem;padding:6px 4px 10px;
+}
+.status .dot{width:9px;height:9px;border-radius:50%;background:var(--brass);flex:0 0 auto}
+.status.warn{color:var(--danger)} .status.warn .dot{background:var(--danger)}
+.status.good{color:var(--good)} .status.good .dot{background:var(--good)}
+
+/* ---------- board ---------- */
+.frame{
+  position:relative;border-radius:22px;padding:clamp(10px,2.4vw,20px);
+  background:
+    linear-gradient(145deg,#5d4220,#3a2a14 40%,#543d1c 70%,#2e2110);
+  box-shadow:var(--shadow),inset 0 1px 0 rgba(232,194,118,.5),inset 0 0 0 1px rgba(0,0,0,.45);
+}
+.frame::before{content:"";position:absolute;inset:5px;border:1px solid rgba(232,194,118,.45);border-radius:18px;pointer-events:none}
+.coords-top,.board-row{direction:ltr}
+.coords-top{display:grid;grid-template-columns:20px repeat(8,1fr);color:#e8c276;font-size:.7rem;font-weight:700;text-align:center;padding-bottom:5px;letter-spacing:.08em}
+.board-row{display:grid;grid-template-columns:20px 1fr}
+.coords-side{display:grid;grid-template-rows:repeat(8,1fr);color:#e8c276;font-size:.7rem;font-weight:700;place-items:center}
+.board{
+  display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);gap:2px;direction:ltr;
+  background:var(--grid);border:2px solid var(--grid);border-radius:10px;overflow:hidden;
+  aspect-ratio:1;touch-action:manipulation;
+}
+.cell{
+  position:relative;border:0;padding:0;margin:0;cursor:default;min-height:0;
+  background:radial-gradient(circle at 50% 38%,var(--cell),var(--cell2) 78%);
+  display:grid;place-items:center;font-family:inherit;
+}
+.cell:disabled{opacity:1;color:inherit;-webkit-text-fill-color:currentColor}
+.cell.alt{background:radial-gradient(circle at 50% 38%,var(--cell2),color-mix(in srgb,var(--cell2) 82%,#000) 80%)}
+.cell::before{content:"";position:absolute;inset:0;opacity:.16;
+  background:repeating-linear-gradient(45deg,transparent 0 5px,rgba(255,255,255,.14) 5px 6px)}
+.cell.legal{cursor:pointer}
+.cell.legal:hover,.cell.legal:focus-visible{outline:none;box-shadow:inset 0 0 0 3px rgba(232,194,118,.9);z-index:2}
+.cell.last{box-shadow:inset 0 0 0 3px rgba(232,194,118,.85)}
+.cell.corner-flash{animation:cflash 1s ease}
+@keyframes cflash{0%{box-shadow:inset 0 0 0 5px #ffd97a}100%{box-shadow:inset 0 0 0 3px rgba(232,194,118,.85)}}
+.hint-dot{
+  width:46%;height:46%;border-radius:50%;display:grid;place-items:center;position:relative;z-index:1;
+  border:2px dashed rgba(255,240,200,.85);color:#fff3d0;font-weight:700;
+  font-size:clamp(.72rem,2.4vw,1rem);font-variant-numeric:tabular-nums;
+  background:rgba(4,35,32,.28);transition:transform .15s,background .15s;
+}
+.cell.legal:hover .hint-dot{transform:scale(1.14);background:rgba(201,155,69,.4)}
+.cell.suggested .hint-dot{border-style:solid;border-color:#ffd97a;background:rgba(201,155,69,.55);animation:pulse .8s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.22)}}
+.ghost{position:absolute;width:82%;height:82%;border-radius:50%;opacity:0;pointer-events:none;transition:opacity .15s}
+.cell.legal:hover .ghost{opacity:.38}
+.ghost.black{background:radial-gradient(circle at 32% 28%,#4b5563,#0a0e13 65%)}
+.ghost.white{background:radial-gradient(circle at 32% 28%,#fff,#cabd9c 70%)}
+.disc{width:84%;height:84%;border-radius:50%;position:relative;z-index:1;transform-style:preserve-3d}
+.disc.black{background:radial-gradient(circle at 32% 26%,#55606e,#1a2029 52%,#04070a 88%);box-shadow:0 5px 8px rgba(0,0,0,.45),inset 0 -3px 6px rgba(0,0,0,.7),inset 0 2px 3px rgba(255,255,255,.22)}
+.disc.white{background:radial-gradient(circle at 32% 26%,#ffffff,#efe8d6 55%,#b3a37e 92%);box-shadow:0 5px 8px rgba(0,0,0,.38),inset 0 -3px 6px rgba(120,95,40,.35),inset 0 2px 3px rgba(255,255,255,.9)}
+.disc::after{content:"";position:absolute;inset:19%;border-radius:50%;border:1.5px solid rgba(201,155,69,.6)}
+.disc::before{content:"";position:absolute;inset:38%;border-radius:50%;
+  background:radial-gradient(circle,rgba(201,155,69,.85),rgba(201,155,69,0) 70%)}
+.disc.placed{animation:drop .34s cubic-bezier(.2,1.4,.4,1)}
+@keyframes drop{0%{transform:scale(1.55) translateY(-14%);opacity:0}60%{opacity:1}100%{transform:scale(1)}}
+.disc.flipping{animation:flipdisc .5s cubic-bezier(.3,.7,.3,1) both}
+@keyframes flipdisc{0%{transform:rotateY(0) scale(1)}45%{transform:rotateY(88deg) scale(1.12)}100%{transform:rotateY(0) scale(1)}}
+
+/* endgame overlay */
+.overlay{
+  position:absolute;inset:0;z-index:5;display:none;place-items:center;padding:18px;
+  background:rgba(4,20,20,.68);backdrop-filter:blur(3px);border-radius:22px;
+}
+.overlay.show{display:grid}
+.verdict{
+  background:var(--panel);color:var(--ink);border:1px solid var(--brass);border-radius:18px;
+  padding:22px 24px;text-align:center;max-width:380px;width:100%;box-shadow:var(--shadow);
+  animation:drop .4s cubic-bezier(.2,1.3,.4,1);
+}
+.verdict h2{margin:0 0 4px;font-size:1.7rem}
+.verdict .final{font-size:2.6rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.verdict p{margin:6px 0 0;color:var(--muted);font-size:.9rem;line-height:1.7}
+.verdict .breakdown{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.verdict .breakdown div{background:var(--panel2);border-radius:12px;padding:9px 4px}
+.verdict .breakdown b{display:block;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.verdict .breakdown span{font-size:.7rem;color:var(--muted);font-weight:600}
+
+/* ---------- buttons ---------- */
+.controls{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+.btn{
+  appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+  border-radius:13px;padding:10px 16px;font:inherit;font-weight:700;font-size:.92rem;cursor:pointer;
+  display:inline-flex;align-items:center;gap:8px;min-height:46px;transition:transform .12s,border-color .12s,background .12s;
+}
+.btn:hover{border-color:var(--brass)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.primary{background:linear-gradient(180deg,var(--teal),var(--teal2));color:#eafff8;border-color:transparent}
+.btn[aria-pressed="true"]{background:color-mix(in srgb,var(--brass) 18%,var(--panel));border-color:var(--brass)}
+.btn svg{width:18px;height:18px;flex:0 0 auto}
+.btn .cnt{background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:0 8px;font-size:.78rem;font-variant-numeric:tabular-nums}
+
+/* ---------- sidebar ---------- */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+.panel + .panel{margin-top:14px}
+.panel h2{margin:0 0 10px;font-size:1.05rem}
+.panel h3{margin:16px 0 8px;font-size:.95rem}
+.panel h3:first-child{margin-top:0}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.seg.two{grid-template-columns:1fr 1fr}
+.seg button{
+  appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--muted);
+  border-radius:12px;padding:8px 2px;font:inherit;font-weight:700;font-size:.88rem;cursor:pointer;min-height:48px;line-height:1.25;
+}
+.seg button small{display:block;font-size:.64rem;font-weight:600;opacity:.8}
+.seg button[aria-pressed="true"]{background:linear-gradient(180deg,var(--teal),var(--teal2));color:#eafff8;border-color:transparent}
+.seg button.nightmare[aria-pressed="true"]{background:linear-gradient(180deg,#8c2f1e,#5e1c10)}
+.note{font-size:.8rem;color:var(--muted);line-height:1.75;margin:9px 0 0}
+.meter{margin-top:4px}
+.meter .track{position:relative;height:12px;border-radius:99px;direction:ltr;
+  background:linear-gradient(90deg,#8c2f1e,#c9a04a 50%,#17705a);border:1px solid var(--line)}
+.meter .needle{position:absolute;top:-4px;width:6px;height:18px;border-radius:4px;background:var(--ink);
+  box-shadow:0 0 0 2px var(--panel);transform:translateX(-50%);transition:left .6s cubic-bezier(.2,.8,.2,1)}
+.meter .cap{direction:ltr;display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted);margin-top:5px;font-weight:600}
+.kv{display:grid;grid-template-columns:1fr auto;gap:5px 12px;font-size:.87rem}
+.kv dt{color:var(--muted);margin:0}
+.kv dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;text-align:left}
+dl.kv{margin:0}
+.session{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;text-align:center}
+.session div{background:var(--panel2);border-radius:12px;padding:8px 2px}
+.session b{display:block;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.session span{font-size:.68rem;color:var(--muted);font-weight:700}
+
+/* ---------- below: log + guide ---------- */
+.below{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;margin-top:20px;align-items:start}
+.log{display:flex;flex-wrap:wrap;gap:6px;max-height:190px;overflow:auto;padding:2px}
+.log .mv{
+  display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);
+  border-radius:99px;padding:4px 11px 4px 8px;font-size:.8rem;font-weight:600;font-variant-numeric:tabular-nums;
+}
+.log .mv i{width:13px;height:13px;border-radius:50%;flex:0 0 auto}
+.log .mv i.b{background:radial-gradient(circle at 35% 30%,#4b5563,#070a0e)}
+.log .mv i.w{background:radial-gradient(circle at 35% 30%,#fff,#bfb18c);border:1px solid var(--line)}
+.log .mv.pass{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,var(--line))}
+.log .empty{color:var(--muted);font-size:.88rem}
+.guide p{font-size:.92rem;line-height:1.9;margin:0 0 10px}
+.guide ul{margin:0;padding:0;list-style:none}
+.guide li{font-size:.92rem;line-height:1.85;padding:9px 0;border-top:1px dashed var(--line);display:flex;gap:11px}
+.guide li:first-child{border-top:0}
+.guide .n{
+  flex:0 0 auto;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;
+  border:1.5px solid var(--brass);color:var(--brass);font-weight:700;font-size:.82rem;margin-top:3px;
+}
+.guide b{color:var(--teal)}
+@media (prefers-color-scheme:dark){.guide b{color:var(--brass2)}}
+.heat{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;direction:ltr;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.heat div{aspect-ratio:1;display:grid;place-items:center;font-size:.62rem;font-weight:700;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.92)}
+.legend{display:grid;gap:6px;margin-top:12px;font-size:.8rem;color:var(--muted);line-height:1.6}
+.legend span{display:flex;gap:8px;align-items:flex-start}
+.legend i{width:14px;height:14px;border-radius:4px;flex:0 0 auto;margin-top:3px}
+.ai-table{width:100%;border-collapse:collapse;font-size:.85rem}
+.ai-table th,.ai-table td{padding:8px 6px;text-align:right;border-top:1px solid var(--line);line-height:1.6;vertical-align:top}
+.ai-table th{color:var(--muted);font-size:.74rem;border-top:0}
+.ai-table td:first-child{font-weight:700;white-space:nowrap}
+details.panel summary{cursor:pointer;font-family:"Reem Kufi",sans-serif;font-weight:700;font-size:1.02rem;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:40px}
+details.panel summary::-webkit-details-marker{display:none}
+details.panel summary::after{content:"+";color:var(--brass);font-size:1.3rem}
+details.panel[open] summary::after{content:"−"}
+
+@media (max-width:900px){
+  .layout,.below{grid-template-columns:minmax(0,1fr)}
+  .wrap{padding:12px 10px 36px}
+  .side .num{font-size:1.6rem}
+  .token{width:34px;height:34px}
+  .mid{min-width:86px}
+  .mid .turn-label{font-size:.92rem}
+  .controls .btn{flex:1 1 auto;justify-content:center;padding:10px 10px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <!-- scoreboard -->
+  <section class="score" aria-label="النتيجة">
+    <div class="side" id="sideYou">
+      <div class="token black" id="tokYou"></div>
+      <div>
+        <div class="who">إنت</div>
+        <div class="num" id="numYou">2</div>
+        <div class="tag" id="tagYou"></div>
+      </div>
+    </div>
+    <div class="mid">
+      <div class="turn-label" id="turnLabel">دورك</div>
+      <div class="sub" id="turnSub">حركة 1 · 60 خانة فاضية</div>
+    </div>
+    <div class="side end" id="sideCpu">
+      <div class="token white" id="tokCpu"></div>
+      <div>
+        <div class="who">حارس المدّ</div>
+        <div class="num" id="numCpu">2</div>
+        <div class="tag" id="tagCpu"></div>
+      </div>
+    </div>
+  </section>
+  <div class="territory" aria-hidden="true">
+    <div class="bar"><div class="b" id="barBlack" style="width:50%"></div><div class="w" id="barWhite" style="width:50%"></div></div>
+    <div class="cap"><span id="capBlack">الأسود 50%</span><span>السيطرة على اللوحة</span><span id="capWhite">الأبيض 50%</span></div>
+  </div>
+
+  <div class="layout">
+    <!-- board -->
+    <section class="board-col">
+      <div class="status" id="status" role="status" aria-live="polite"><span class="dot"></span><span id="statusText"></span></div>
+      <div class="frame">
+        <div class="coords-top" id="coordsTop"><span></span></div>
+        <div class="board-row">
+          <div class="coords-side" id="coordsSide"></div>
+          <div class="board" id="board" role="grid" aria-label="لوحة ريفيرسي 8 في 8"></div>
+        </div>
+        <div class="overlay" id="overlay">
+          <div class="verdict">
+            <h2 id="vTitle"></h2>
+            <div class="final" id="vFinal"></div>
+            <p id="vText"></p>
+            <div class="breakdown" id="vBreak"></div>
+            <button class="btn primary" id="againBtn" type="button">جولة جديدة</button>
+          </div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn primary" id="newBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/></svg>
+          لعبة جديدة</button>
+        <button class="btn" id="undoBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-3"/></svg>
+          تراجع</button>
+        <button class="btn" id="hintBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.7 1 1.4 1 2.5h6c0-1.1.2-1.8 1-2.5A6 6 0 0 0 12 3Z"/></svg>
+          اقترح حركة <span class="cnt" id="hintCnt">3</span></button>
+        <button class="btn" id="hintsToggle" type="button" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7S2.5 12 2.5 12Z"/></svg>
+          الحركات</button>
+        <button class="btn" id="soundBtn" type="button" aria-pressed="true" aria-label="الصوت">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path id="soundWaves" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+          صوت</button>
+      </div>
+    </section>
+
+    <!-- sidebar -->
+    <aside>
+      <div class="panel">
+        <h3>الصعوبة</h3>
+        <div class="seg" id="diffSeg" role="group" aria-label="الصعوبة">
+          <button type="button" data-diff="easy" aria-pressed="false">سهل<small>بيغلط</small></button>
+          <button type="button" data-diff="medium" aria-pressed="false">متوسط<small>3 خطوات</small></button>
+          <button type="button" data-diff="hard" aria-pressed="true">صعب<small>5 خطوات</small></button>
+          <button type="button" data-diff="nightmare" class="nightmare" aria-pressed="false">كابوس<small>7 + حل كامل</small></button>
+        </div>
+        <p class="note" id="diffNote"></p>
+        <h3>تلعب بمين؟</h3>
+        <div class="seg two" id="colorSeg" role="group" aria-label="لونك">
+          <button type="button" data-color="1" aria-pressed="true">الأسود<small>إنت تبدأ</small></button>
+          <button type="button" data-color="2" aria-pressed="false">الأبيض<small>هو يبدأ</small></button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>ميزان الموقف</h2>
+        <div class="meter">
+          <div class="track"><div class="needle" id="needle" style="left:50%"></div></div>
+          <div class="cap"><span>في صالحه</span><span id="evalWord">متعادل</span><span>في صالحك</span></div>
+        </div>
+        <p class="note">الميزان مش بيعدّ الأقراص بس — بيوزن الأركان، وعدد الحركات المتاحة، والأقراص المكشوفة. ممكن تكون كسبان في العدد وخسران في الموقف.</p>
+        <h3>الجولة دي</h3>
+        <dl class="kv">
+          <dt>حركاتك المتاحة</dt><dd id="stMob">—</dd>
+          <dt>حركاته المتاحة</dt><dd id="stMobCpu">—</dd>
+          <dt>الأركان (إنت / هو)</dt><dd id="stCorners">0 / 0</dd>
+          <dt>أكبر قلبة ليك</dt><dd id="stBig">—</dd>
+          <dt>مرات التخطي</dt><dd id="stPass">0</dd>
+          <dt>آخر تفكير له</dt><dd id="stNodes">—</dd>
+        </dl>
+      </div>
+
+      <div class="panel">
+        <h2>سجل الجلسة</h2>
+        <div class="session">
+          <div><b id="sesGames">0</b><span>جولة</span></div>
+          <div><b id="sesWins">0</b><span>فوز</span></div>
+          <div><b id="sesDraws">0</b><span>تعادل</span></div>
+          <div><b id="sesLosses">0</b><span>خسارة</span></div>
+        </div>
+        <p class="note" id="sesNote">أول جولة لسه ما خلصتش. الأرقام دي بتتصفّر لما تقفل الصفحة.</p>
+      </div>
+    </aside>
+  </div>
+
+  <div class="below">
+    <div>
+      <div class="panel">
+        <h2>سجل الحركات</h2>
+        <div class="log" id="log"><span class="empty">لسه مفيش حركات — الأسود بيبدأ دايمًا.</span></div>
+      </div>
+
+      <details class="panel guide" open>
+        <summary>إزاي بتتلعب؟</summary>
+        <p style="margin-top:12px">ريفيرسي (أو أوثيلو) لعبة دقيقة بساطتها خادعة: القواعد بتتشرح في دقيقة، وإتقانها بياخد سنين. اللوحة 8×8، وفي النص أربع أقراص متقاطعة، والأسود بيبدأ.</p>
+        <ul>
+          <li><span class="n">1</span><span><b>حاصِر عشان تقلب.</b> حط قرص بحيث يحبس صف من أقراص خصمك بين قرصك الجديد وقرص تاني ليك — أفقي أو رأسي أو قطري — وكل المحبوسين بيتقلبوا لونك. الرقم اللي جوه الدايرة المنقطة بيقولك هتقلب كام قرص.</span></li>
+          <li><span class="n">2</span><span><b>لازم تقلب.</b> مفيش حركة من غير قلب. لو معندكش أي حركة قانونية، دورك بيعدّي غصب عنك وخصمك بيلعب تاني — ودي غالبًا بداية النهاية.</span></li>
+          <li><span class="n">3</span><span><b>العدد في الآخر بس.</b> اللعبة بتخلص لما اللوحة تتملى أو الاتنين يعجزوا عن اللعب. اللي أقراصه أكتر يكسب — بس اللي بيجري ورا العدد من بدري بيخسر عادةً.</span></li>
+        </ul>
+      </details>
+
+      <details class="panel guide">
+        <summary>استراتيجية الأركان — اللي بيفرّق المحترف</summary>
+        <ul style="margin-top:8px">
+          <li><span class="n">١</span><span><b>الركن ملك.</b> القرص اللي في الركن مستحيل يتقلب أبدًا، ومنه بتتبني أقراص ثابتة على طول الحافة. أربع أركان يعني فوز شبه مضمون.</span></li>
+          <li><span class="n">٢</span><span><b>احذر خانات الـX.</b> الخانة القطرية اللي جنب الركن (B2 وG2 وB7 وG7) فخ: لو لعبتها والركن فاضي، إنت عمليًا بتهدي الركن لخصمك. الكمبيوتر في الصعب والكابوس بيصطاد الغلطة دي فورًا.</span></li>
+          <li><span class="n">٣</span><span><b>الحركة أهم من العدد.</b> «الموبيليتي» — عدد حركاتك المتاحة — هي عملة اللعبة الحقيقية. قلّل خيارات خصمك لحد ما يضطر يلعب في خانة وحشة، حتى لو ده معناه إن أقراصك أقل دلوقتي.</span></li>
+          <li><span class="n">٤</span><span><b>الأقراص المكشوفة عبء.</b> كل قرص ليك ملامس لخانة فاضية بيدي خصمك حركة محتملة. العب «هادي» في النص وخلّي خصمك هو اللي يتوسع الأول.</span></li>
+          <li><span class="n">٥</span><span><b>الباريتي في الآخر.</b> لما تفضل خانات قليلة، اللي بيلعب آخر حركة في منطقة مقفولة بياخدها كلها. في الكابوس، الكمبيوتر بيحل آخر 13 خانة حل كامل بالحساب الدقيق — من غير تخمين.</span></li>
+        </ul>
+      </details>
+
+      <details class="panel">
+        <summary>عقل حارس المدّ — إزاي بيفكر؟</summary>
+        <p class="note" style="margin:10px 0 12px;font-size:.88rem">الذكاء هنا خوارزمية <b>Minimax</b> مع تقليم Alpha-Beta: بيجرّب حركاته، وردودك عليها، وردوده على ردودك، وبيوزن كل موقف بمعادلة فيها قيمة كل خانة + الأركان + الموبيليتي + الأقراص المكشوفة + فرق العدد في المراحل الأخيرة. التقليم بيخلّيه يرمي الفروع الخسرانة بدري فيفكر أعمق في نفس الوقت.</p>
+        <table class="ai-table">
+          <tr><th>المستوى</th><th>العمق</th><th>شخصيته</th></tr>
+          <tr><td>سهل</td><td>خطوة</td><td>طمّاع: بيجري ورا أكبر قلبة وبيغلط كتير، وبيقع في فخاخ الأركان.</td></tr>
+          <tr><td>متوسط</td><td>3 خطوات</td><td>بيشوف ردك المباشر وبيحترم الأركان، بس الفخاخ الطويلة بتعدّي عليه.</td></tr>
+          <tr><td>صعب</td><td>5 خطوات</td><td>بيعاقب خانات الـX وبيخنق حركاتك. غلطة واحدة بتكلّفك الجولة.</td></tr>
+          <tr><td>كابوس</td><td>7 خطوات</td><td>بحث أعمق، ولما تفضل 13 خانة أو أقل بيحل اللعبة للنهاية حل رياضي كامل.</td></tr>
+        </table>
+      </details>
+    </div>
+
+    <aside>
+      <div class="panel">
+        <h2>خريطة قيمة الخانات</h2>
+        <div class="heat" id="heat" aria-label="قيمة كل خانة في تقييم الكمبيوتر"></div>
+        <div class="legend">
+          <span><i style="background:#c99b45"></i>الأركان (+120): ثابتة للأبد، وهدف اللعبة الحقيقي.</span>
+          <span><i style="background:#17705a"></i>خانات قوية: الحواف الآمنة وقلب اللوحة المستقر.</span>
+          <span><i style="background:#7d8b87"></i>خانات عادية: قيمتها على حسب الموقف.</span>
+          <span><i style="background:#a63a26"></i>منطقة الخطر: الـX (−45) وجيران الركن (−25) طول ما الركن فاضي.</span>
+        </div>
+        <p class="note">دي نفس الأوزان اللي الكمبيوتر بيقيّم بيها، بس خد بالك: القيمة بتتغير — خانة الـX بتبقى آمنة تمامًا بعد ما الركن يتاخد، وهو عارف كده.</p>
+      </div>
+      <div class="panel guide">
+        <h2>من تاريخ اللعبة</h2>
+        <p>ظهرت ريفيرسي في إنجلترا سنة 1883، وبعد قرن تقريبًا أعاد الياباني جورو هاسيغاوا تقديمها باسم «أوثيلو» سنة 1971 ببداية ثابتة في النص. ورغم إن عدد مواقفها بالمليارات، قواعدها من أبسط ما يكون — وده سرّها: <b>دقيقة تتعلّمها، وعمر تتقنها</b>.</p>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script>
+"use strict";
+/* ================= engine ================= */
+var EMPTY=0, BLACK=1, WHITE=2;
+var DIRS=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+var WEIGHTS=[
+ 120,-25, 20,  5,  5, 20,-25,120,
+ -25,-45, -5, -5, -5, -5,-45,-25,
+  20, -5, 15,  3,  3, 15, -5, 20,
+   5, -5,  3,  3,  3,  3, -5,  5,
+   5, -5,  3,  3,  3,  3, -5,  5,
+  20, -5, 15,  3,  3, 15, -5, 20,
+ -25,-45, -5, -5, -5, -5,-45,-25,
+ 120,-25, 20,  5,  5, 20,-25,120
+];
+var CORNERS=[0,7,56,63];
+/* corner -> its 3 neighbours; once the corner is taken they stop being poison */
+var CORNER_ADJ={0:[1,8,9],7:[6,14,15],56:[48,49,57],63:[54,55,62]};
+function opp(p){return p===BLACK?WHITE:BLACK}
+/* precomputed rays + neighbours: the search touches these millions of times */
+var RAYS=[],NEIGHBORS=[],ADJ_CORNER={};
+(function(){
+  for(var i=0;i<64;i++){
+    var r=(i/8)|0,c=i%8,rays=[],nb=[];
+    for(var d=0;d<8;d++){
+      var ray=[],rr=r+DIRS[d][0],cc=c+DIRS[d][1];
+      if(rr>=0&&rr<8&&cc>=0&&cc<8)nb.push(rr*8+cc);
+      while(rr>=0&&rr<8&&cc>=0&&cc<8){ray.push(rr*8+cc);rr+=DIRS[d][0];cc+=DIRS[d][1]}
+      rays.push(ray);
+    }
+    RAYS.push(rays);NEIGHBORS.push(nb);
+  }
+  CORNERS.forEach(function(cn){CORNER_ADJ[cn].forEach(function(a){ADJ_CORNER[a]=cn})});
+})();
+function flipsFor(b,idx,p){
+  if(b[idx]!==EMPTY) return null;
+  var o=opp(p),all=null,rays=RAYS[idx];
+  for(var d=0;d<8;d++){
+    var ray=rays[d],n=0;
+    while(n<ray.length&&b[ray[n]]===o)n++;
+    if(n&&n<ray.length&&b[ray[n]]===p){
+      all=all||[];
+      for(var j=0;j<n;j++)all.push(ray[j]);
+    }
+  }
+  return all;
+}
+function hasMoveAt(b,idx,p){
+  if(b[idx]!==EMPTY)return false;
+  var o=opp(p),rays=RAYS[idx];
+  for(var d=0;d<8;d++){
+    var ray=rays[d],n=0;
+    while(n<ray.length&&b[ray[n]]===o)n++;
+    if(n&&n<ray.length&&b[ray[n]]===p)return true;
+  }
+  return false;
+}
+function countMoves(b,p){
+  var n=0;
+  for(var i=0;i<64;i++)if(b[i]===EMPTY&&hasMoveAt(b,i,p))n++;
+  return n;
+}
+function legalMoves(b,p){
+  var out=[];
+  for(var i=0;i<64;i++){if(b[i]!==EMPTY)continue;var f=flipsFor(b,i,p);if(f)out.push({idx:i,flips:f})}
+  return out;
+}
+function applyMove(b,m,p){
+  var nb=b.slice();nb[m.idx]=p;
+  for(var i=0;i<m.flips.length;i++)nb[m.flips[i]]=p;
+  return nb;
+}
+function counts(b){
+  var bl=0,wh=0;
+  for(var i=0;i<64;i++){if(b[i]===BLACK)bl++;else if(b[i]===WHITE)wh++}
+  return {black:bl,white:wh,empty:64-bl-wh};
+}
+function evaluate(b,p){
+  var o=opp(p),score=0,i,mine=0,theirs=0,frontierMine=0,frontierOpp=0;
+  for(i=0;i<64;i++){
+    var v=b[i]; if(v===EMPTY)continue;
+    var w=WEIGHTS[i];
+    if(w<0&&ADJ_CORNER[i]!==undefined&&b[ADJ_CORNER[i]]!==EMPTY)w=-w*0.6;
+    if(v===p){score+=w;mine++}else{score-=w;theirs++}
+    var nb=NEIGHBORS[i];
+    for(var j=0;j<nb.length;j++){
+      if(b[nb[j]]===EMPTY){ if(v===p)frontierMine++; else frontierOpp++; break; }
+    }
+  }
+  var empties=64-mine-theirs;
+  var myMob=countMoves(b,p), opMob=countMoves(b,o);
+  score += (empties>14?13:6)*(myMob-opMob);
+  if(opMob===0&&myMob>0)score+=90;          /* forcing a pass is gold */
+  if(myMob===0&&opMob>0)score-=90;
+  score += (empties>14?3:1)*(frontierOpp-frontierMine);
+  score += (empties>24?0.5 : empties>12?3 : 12)*(mine-theirs);
+  return score;
+}
+var nodes=0;
+function search(b,turn,depth,alpha,beta,ai){
+  nodes++;
+  var moves=legalMoves(b,turn);
+  if(!moves.length){
+    var other=legalMoves(b,opp(turn));
+    if(!other.length){
+      var c=counts(b),mine=ai===BLACK?c.black:c.white,theirs=ai===BLACK?c.white:c.black;
+      var diff=mine-theirs;
+      return diff>0? 100000+diff*100 : diff<0? -100000+diff*100 : 0;
+    }
+    if(depth<=0)return evaluate(b,ai);
+    return search(b,opp(turn),depth-1,alpha,beta,ai);
+  }
+  if(depth<=0)return evaluate(b,ai);
+  moves.sort(function(a,x){return (WEIGHTS[x.idx]+x.flips.length*2)-(WEIGHTS[a.idx]+a.flips.length*2)});
+  var i,val;
+  if(turn===ai){
+    val=-Infinity;
+    for(i=0;i<moves.length;i++){
+      val=Math.max(val,search(applyMove(b,moves[i],turn),opp(turn),depth-1,alpha,beta,ai));
+      alpha=Math.max(alpha,val); if(alpha>=beta)break;
+    }
+  }else{
+    val=Infinity;
+    for(i=0;i<moves.length;i++){
+      val=Math.min(val,search(applyMove(b,moves[i],turn),opp(turn),depth-1,alpha,beta,ai));
+      beta=Math.min(beta,val); if(alpha>=beta)break;
+    }
+  }
+  return val;
+}
+function bestMove(b,p,depth){
+  var moves=legalMoves(b,p); if(!moves.length)return null;
+  moves.sort(function(a,x){return (WEIGHTS[x.idx]+x.flips.length*2)-(WEIGHTS[a.idx]+a.flips.length*2)});
+  var best=moves[0],bestVal=-Infinity,alpha=-Infinity;
+  for(var i=0;i<moves.length;i++){
+    var v=search(applyMove(b,moves[i],p),opp(p),depth-1,alpha,Infinity,p);
+    if(v>bestVal){bestVal=v;best=moves[i]}
+    alpha=Math.max(alpha,bestVal);
+  }
+  best.value=bestVal;
+  return best;
+}
+
+/* ================= state ================= */
+var DIFFS={
+  easy:{label:"سهل",note:"حارس المدّ لسه بيتعلّم: بيجري ورا أكبر قلبة وبيغلط في حوالي تلت حركاته. فرصة حلوة تتعلّم فخاخ الأركان على حسابه."},
+  medium:{label:"متوسط",note:"بيفكر 3 خطوات لقدّام وبيحترم الأركان. هتكسبه لو خططت لفخ أطول من نظره."},
+  hard:{label:"صعب",note:"5 خطوات بحث مع تقييم كامل للموقف. بيعاقب خانات الـX وبيخنق حركاتك بهدوء."},
+  nightmare:{label:"كابوس",note:"7 خطوات، وآخر 13 خانة بيحلّهم حل رياضي كامل للنهاية. ده مش خصم، ده امتحان."}
+};
+var board,turn,human=BLACK,diff="hard",over=false,busy=false;
+var lastMove=-1,lastFlips=[],suggested=-1,showHints=true,soundOn=true;
+var undoStack=[],moveLog=[],hintsLeft=3,biggestFlip=0,passCount=0,moveNo=0,lastThink=null;
+var session={games:0,wins:0,draws:0,losses:0,bestMargin:null};
+var $=function(id){return document.getElementById(id)};
+function coord(i){return "ABCDEFGH"[i%8]+(((i/8)|0)+1)}
+function fmt(n){return n.toLocaleString("en-US")}
+
+/* ================= sound ================= */
+var AC=null;
+function tone(f,t,dur,type,g){
+  if(!soundOn)return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==="suspended")AC.resume();
+    var o=AC.createOscillator(),gn=AC.createGain(),s=AC.currentTime+t;
+    o.type=type||"sine";o.frequency.value=f;
+    gn.gain.setValueAtTime(0,s);
+    gn.gain.linearRampToValueAtTime(g||.14,s+.012);
+    gn.gain.exponentialRampToValueAtTime(.0001,s+dur);
+    o.connect(gn);gn.connect(AC.destination);o.start(s);o.stop(s+dur+.05);
+  }catch(e){}
+}
+function sndPlace(n){tone(150,0,.16,"triangle",.22);tone(90,0,.2,"sine",.18);
+  for(var i=0;i<Math.min(n,8);i++)tone(520+i*70,.07+i*.055,.12,"sine",.07)}
+function sndCorner(){[523,659,784].forEach(function(f,i){tone(f,i*.09,.35,"triangle",.12)})}
+function sndPass(){tone(220,0,.25,"sine",.12);tone(174,.14,.35,"sine",.12)}
+function sndEnd(win){(win?[392,523,659,784]:[392,330,262,196]).forEach(function(f,i){tone(f,i*.16,.5,"triangle",.13)})}
+
+/* ================= rendering ================= */
+var boardEl=$("board"),cells=[];
+(function buildBoard(){
+  var top=$("coordsTop"),side=$("coordsSide");
+  "ABCDEFGH".split("").forEach(function(ch){var s=document.createElement("span");s.textContent=ch;top.appendChild(s)});
+  for(var r=1;r<=8;r++){var s2=document.createElement("span");s2.textContent=r;side.appendChild(s2)}
+  for(var i=0;i<64;i++){
+    var b=document.createElement("button");
+    b.type="button";b.className="cell"+((((i/8)|0)+i%8)%2?" alt":"");
+    b.dataset.idx=i;b.setAttribute("role","gridcell");
+    b.addEventListener("click",onCell);
+    boardEl.appendChild(b);cells.push(b);
+  }
+  var heat=$("heat");
+  WEIGHTS.forEach(function(w){
+    var d=document.createElement("div");
+    d.textContent=(w>0?"+":"")+w;
+    d.style.background = w>=100?"#c99b45" : w>=15?"#17705a" : w>0?"#3d7a6c" : w>=-5?"#7d8b87" : w>=-25?"#c05a3d" : "#a63a26";
+    if(w>=100)d.style.color="#2e2110";
+    heat.appendChild(d);
+  });
+})();
+function setStatus(msg,kind){
+  $("statusText").textContent=msg;
+  $("status").className="status"+(kind?" "+kind:"");
+}
+function render(animate){
+  var c=counts(board);
+  var myMoves=(!over&&turn===human&&!busy)?legalMoves(board,human):[];
+  var legalMap={}; myMoves.forEach(function(m){legalMap[m.idx]=m});
+  for(var i=0;i<64;i++){
+    var cell=cells[i];
+    cell.classList.toggle("legal",!!legalMap[i]);
+    cell.classList.toggle("last",i===lastMove);
+    cell.classList.toggle("suggested",i===suggested);
+    cell.innerHTML="";
+    if(board[i]!==EMPTY){
+      var d=document.createElement("div");
+      d.className="disc "+(board[i]===BLACK?"black":"white");
+      if(animate&&i===lastMove)d.classList.add("placed");
+      if(animate&&lastFlips.indexOf(i)>-1){
+        d.classList.add("flipping");
+        var dist=Math.max(Math.abs(((i/8)|0)-((lastMove/8)|0)),Math.abs(i%8-lastMove%8));
+        d.style.animationDelay=(0.06+dist*0.07)+"s";
+      }
+      cell.appendChild(d);
+      cell.setAttribute("aria-label",coord(i)+" "+(board[i]===BLACK?"أسود":"أبيض"));
+    }else if(legalMap[i]){
+      if(showHints){
+        var g=document.createElement("div");g.className="ghost "+(human===BLACK?"black":"white");cell.appendChild(g);
+        var h=document.createElement("div");h.className="hint-dot";h.textContent=legalMap[i].flips.length;cell.appendChild(h);
+      }
+      cell.setAttribute("aria-label",coord(i)+" حركة قانونية، تقلب "+legalMap[i].flips.length);
+    }else{
+      cell.setAttribute("aria-label",coord(i)+" فاضية");
+    }
+    cell.disabled=!legalMap[i];
+  }
+  /* score */
+  var mine=human===BLACK?c.black:c.white, theirs=human===BLACK?c.white:c.black;
+  $("numYou").textContent=mine; $("numCpu").textContent=theirs;
+  $("tokYou").className="token "+(human===BLACK?"black":"white");
+  $("tokCpu").className="token "+(human===BLACK?"white":"black");
+  $("tagYou").textContent = mine>theirs? "متقدّم بـ"+(mine-theirs) : "";
+  $("tagCpu").textContent = theirs>mine? "متقدّم بـ"+(theirs-mine) : "";
+  $("sideYou").classList.toggle("turn",!over&&turn===human);
+  $("sideCpu").classList.toggle("turn",!over&&turn!==human);
+  var total=Math.max(1,c.black+c.white);
+  $("barBlack").style.width=(c.black/total*100)+"%";
+  $("barWhite").style.width=(c.white/total*100)+"%";
+  $("capBlack").textContent="الأسود "+Math.round(c.black/total*100)+"%";
+  $("capWhite").textContent="الأبيض "+Math.round(c.white/total*100)+"%";
+  $("turnSub").textContent="حركة "+(moveNo+1)+" · "+c.empty+" خانة فاضية · "+DIFFS[diff].label;
+  /* stats */
+  var mobMe=over?0:legalMoves(board,human).length, mobCpu=over?0:legalMoves(board,opp(human)).length;
+  $("stMob").textContent=over?"—":mobMe;
+  $("stMobCpu").textContent=over?"—":mobCpu;
+  var cnMe=0,cnCpu=0;
+  CORNERS.forEach(function(i){if(board[i]===human)cnMe++;else if(board[i]!==EMPTY)cnCpu++});
+  $("stCorners").textContent=cnMe+" / "+cnCpu;
+  $("stBig").textContent=biggestFlip?biggestFlip+" أقراص":"—";
+  $("stPass").textContent=passCount;
+  $("stNodes").textContent=lastThink?fmt(lastThink.nodes)+" موقف · "+lastThink.ms+"ms":"—";
+  /* evaluation meter */
+  var ev=over?(mine-theirs)*30:evaluate(board,human);
+  var pct=50+50*Math.tanh(ev/420);
+  $("needle").style.left=Math.max(2,Math.min(98,pct))+"%";
+  $("evalWord").textContent =
+    Math.abs(ev)<35?"متعادل" : ev>0?(ev>260?"إنت مسيطر":"أفضلية ليك") : (ev<-260?"هو مسيطر":"أفضلية له");
+  $("undoBtn").disabled=!undoStack.length||busy||over;
+  $("hintBtn").disabled=over||busy||turn!==human||hintsLeft<=0;
+  $("hintCnt").textContent=hintsLeft;
+  renderLog();
+}
+function renderLog(){
+  var el=$("log");
+  if(!moveLog.length){el.innerHTML='<span class="empty">لسه مفيش حركات — الأسود بيبدأ دايمًا.</span>';return}
+  el.innerHTML="";
+  moveLog.forEach(function(m,i){
+    var s=document.createElement("span");
+    s.className="mv"+(m.pass?" pass":"");
+    s.innerHTML='<i class="'+(m.p===BLACK?"b":"w")+'"></i>'+(i+1)+". "+
+      (m.pass?"تخطي":coord(m.idx)+" +"+m.n);
+    el.appendChild(s);
+  });
+  el.scrollTop=el.scrollHeight;
+}
+function renderSession(){
+  $("sesGames").textContent=session.games;$("sesWins").textContent=session.wins;
+  $("sesDraws").textContent=session.draws;$("sesLosses").textContent=session.losses;
+  if(session.games){
+    var rate=Math.round(session.wins/session.games*100);
+    $("sesNote").textContent="نسبة فوزك "+rate+"%"+
+      (session.bestMargin!==null&&session.bestMargin>0?" · أكبر فوز بفارق "+session.bestMargin+" قرص":"")+
+      ". الأرقام بتتصفّر لما تقفل الصفحة.";
+  }
+}
+
+/* ================= flow ================= */
+function newGame(){
+  board=new Array(64).fill(EMPTY);
+  board[27]=WHITE;board[28]=BLACK;board[35]=BLACK;board[36]=WHITE;
+  turn=BLACK;over=false;busy=false;lastMove=-1;lastFlips=[];suggested=-1;
+  undoStack=[];moveLog=[];hintsLeft=3;biggestFlip=0;passCount=0;moveNo=0;lastThink=null;
+  $("overlay").classList.remove("show");
+  $("diffNote").textContent=DIFFS[diff].note;
+  if(turn===human){
+    $("turnLabel").textContent="دورك";
+    setStatus("المدّ بيبدأ من عندك. الرقم في الدايرة هو عدد الأقراص اللي هتتقلب — بس افتكر: الأكتر مش دايمًا الأحسن.");
+    render(false);
+  }else{
+    render(false);
+    setStatus("إنت الأبيض، فحارس المدّ بيفتح اللعب.");
+    scheduleAI();
+  }
+}
+function snapshot(){
+  return {board:board.slice(),turn:turn,log:moveLog.slice(),lastMove:lastMove,
+    biggestFlip:biggestFlip,passCount:passCount,moveNo:moveNo,hintsLeft:hintsLeft,lastThink:lastThink};
+}
+function doMove(m,p){
+  board=applyMove(board,m,p);
+  lastMove=m.idx;lastFlips=m.flips.slice();suggested=-1;moveNo++;
+  moveLog.push({p:p,idx:m.idx,n:m.flips.length});
+  if(p===human)biggestFlip=Math.max(biggestFlip,m.flips.length);
+  sndPlace(m.flips.length);
+  if(CORNERS.indexOf(m.idx)>-1){sndCorner();cells[m.idx].classList.add("corner-flash")}
+  turn=opp(p);
+}
+function onCell(e){
+  if(over||busy||turn!==human)return;
+  var idx=+e.currentTarget.dataset.idx;
+  var f=flipsFor(board,idx,human);
+  if(!f)return;
+  undoStack.push(snapshot());
+  var corner=CORNERS.indexOf(idx)>-1;
+  var xSquare=[9,14,49,54].indexOf(idx)>-1;
+  doMove({idx:idx,flips:f},human);
+  render(true);
+  if(corner)setStatus("ركن! القرص ده ثابت للأبد، ومنه هتبني حافة كاملة.","good");
+  else if(xSquare)setStatus("دي خانة X جنب الركن… لو الركن فاضي، غالبًا إنت لسه ماهديه له.","warn");
+  else if(f.length>=6)setStatus("قلبة كبيرة: "+f.length+" أقراص في حركة واحدة في "+coord(idx)+".","good");
+  else setStatus("لعبت "+coord(idx)+" وقلبت "+f.length+(f.length===1?" قرص.":" أقراص."));
+  setTimeout(advance,420);
+}
+function advance(){
+  if(over)return;
+  var mine=legalMoves(board,turn);
+  if(!mine.length){
+    if(!legalMoves(board,opp(turn)).length){finish();return}
+    passCount++;sndPass();
+    moveLog.push({p:turn,pass:true});
+    var who=turn===human;
+    setStatus(who?"معندكش أي حركة قانونية — دورك بيعدّي، وهو بيلعب تاني.":"حاصرته! معندوش حركة قانونية، فدورك تاني.",who?"warn":"good");
+    turn=opp(turn);
+    render(false);
+    setTimeout(advance,950);
+    return;
+  }
+  if(turn===human){
+    $("turnLabel").textContent="دورك";
+    busy=false;render(false);
+  }else scheduleAI();
+}
+function scheduleAI(){
+  busy=true;
+  $("turnLabel").innerHTML='بيفكّر<span class="thinking"><i></i><i></i><i></i></span>';
+  render(false);
+  setTimeout(aiTurn,380);
+}
+function aiTurn(){
+  var ai=opp(human),c=counts(board),moves=legalMoves(board,ai);
+  if(!moves.length){busy=false;advance();return}
+  nodes=0;var t0=performance.now(),m;
+  if(diff==="easy"){
+    if(Math.random()<0.34){m=moves[(Math.random()*moves.length)|0]}
+    else{
+      moves.sort(function(a,x){return x.flips.length-a.flips.length});
+      m=moves[0];
+    }
+    nodes=moves.length;
+  }else{
+    var depth = diff==="medium"?3 : diff==="hard"?(c.empty<=11?13:5) : (c.empty<=13?16 : 7);
+    m=bestMove(board,ai,depth);
+  }
+  lastThink={nodes:nodes,ms:Math.max(1,Math.round(performance.now()-t0))};
+  var corner=CORNERS.indexOf(m.idx)>-1;
+  doMove(m,ai);
+  busy=false;
+  render(true);
+  if(corner)setStatus("أخد ركن "+coord(m.idx)+". من هنا الجولة بقت صعبة — ركّز على الأركان اللي فاضلة.","warn");
+  else if(m.flips.length>=7)setStatus("قلب "+m.flips.length+" أقراص دفعة واحدة في "+coord(m.idx)+".","warn");
+  else setStatus("حارس المدّ لعب "+coord(m.idx)+" بعد ما فكّر في "+fmt(lastThink.nodes)+" موقف.");
+  setTimeout(advance,460);
+}
+function finish(){
+  over=true;busy=false;
+  var c=counts(board);
+  var mine=human===BLACK?c.black:c.white, theirs=human===BLACK?c.white:c.black;
+  var win=mine>theirs, draw=mine===theirs;
+  session.games++;
+  if(win)session.wins++;else if(draw)session.draws++;else session.losses++;
+  if(session.bestMargin===null||mine-theirs>session.bestMargin)session.bestMargin=mine-theirs;
+  $("turnLabel").textContent="خلصت";
+  var cnMe=0,cnCpu=0;
+  CORNERS.forEach(function(i){if(board[i]===human)cnMe++;else if(board[i]!==EMPTY)cnCpu++});
+  $("vTitle").textContent= draw?"المدّ والجزر اتعادلوا" : win?(diff==="nightmare"?"هزمت الكابوس!":"المدّ كان في صالحك") : "الجزر كسب الجولة دي";
+  $("vFinal").textContent=mine+" — "+theirs;
+  $("vText").textContent=
+    draw?"32 قصاد 32 نادرة فعلًا. لعبت جولة متوازنة لآخر قرص.":
+    win?"كسبت بفارق "+(mine-theirs)+" قرص على مستوى "+DIFFS[diff].label+". "+
+        (cnMe>=3?"والسر واضح: "+cnMe+" أركان من أربعة.":diff==="nightmare"?"ده إنجاز حقيقي، آخر 13 خانة كانوا محلولين رياضيًا.":"جرّب المستوى اللي بعده؟"):
+    "خسرت بفارق "+(theirs-mine)+" قرص. "+
+        (cnCpu>=3?"هو أخد "+cnCpu+" أركان — راجع خريطة الخانات وشوف خانات الـX.":"قلّل حركاته بدري وما تجريش ورا العدد.");
+  $("vBreak").innerHTML=
+    "<div><b>"+cnMe+" / "+cnCpu+"</b><span>الأركان</span></div>"+
+    "<div><b>"+(biggestFlip||"—")+"</b><span>أكبر قلبة ليك</span></div>"+
+    "<div><b>"+Math.round(mine/Math.max(1,mine+theirs)*100)+"%</b><span>من اللوحة ليك</span></div>";
+  setStatus(draw?"تعادل "+mine+"–"+theirs+".":win?"فوز "+mine+"–"+theirs+".":"خسارة "+mine+"–"+theirs+".",win?"good":draw?"":"warn");
+  render(false);renderSession();
+  sndEnd(win);
+  setTimeout(function(){$("overlay").classList.add("show")},650);
+}
+
+/* ================= controls ================= */
+$("newBtn").addEventListener("click",newGame);
+$("againBtn").addEventListener("click",newGame);
+$("undoBtn").addEventListener("click",function(){
+  if(!undoStack.length||busy)return;
+  var s=undoStack.pop();
+  board=s.board;turn=s.turn;moveLog=s.log;lastMove=s.lastMove;lastFlips=[];
+  biggestFlip=s.biggestFlip;passCount=s.passCount;moveNo=s.moveNo;
+  hintsLeft=s.hintsLeft;lastThink=s.lastThink;suggested=-1;over=false;
+  $("overlay").classList.remove("show");
+  $("turnLabel").textContent="دورك";
+  setStatus("رجعنا قبل حركتك الأخيرة. جرّب طريق تاني.");
+  render(false);
+});
+$("hintBtn").addEventListener("click",function(){
+  if(over||busy||turn!==human||hintsLeft<=0)return;
+  hintsLeft--;
+  var c=counts(board);
+  var m=bestMove(board,human,c.empty<=12?14:5);
+  if(!m)return;
+  suggested=m.idx;
+  var why = CORNERS.indexOf(m.idx)>-1 ? "ركن ثابت للأبد" :
+    [9,14,49,54].indexOf(m.idx)>-1 ? "الـX آمنة هنا لأن ركنها اتحسم" :
+    m.flips.length<=2 ? "قلبة صغيرة قصدًا — بتخنق حركاته" : "بتوازن بين القلب والموقف";
+  setStatus("الاقتراح: "+coord(m.idx)+" (تقلب "+m.flips.length+") — "+why+".","good");
+  tone(880,0,.2,"sine",.1);tone(1174,.09,.25,"sine",.08);
+  render(false);
+});
+$("hintsToggle").addEventListener("click",function(){
+  showHints=!showHints;
+  this.setAttribute("aria-pressed",showHints);
+  setStatus(showHints?"الحركات القانونية ظاهرة بعدد القلبات.":"إخفاء الحركات — العب بذاكرتك زي المحترفين.");
+  render(false);
+});
+$("soundBtn").addEventListener("click",function(){
+  soundOn=!soundOn;
+  this.setAttribute("aria-pressed",soundOn);
+  $("soundWaves").style.opacity=soundOn?1:.2;
+  if(soundOn)tone(660,0,.15,"sine",.1);
+});
+$("diffSeg").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b||busy)return;
+  diff=b.dataset.diff;
+  Array.prototype.forEach.call(this.children,function(x){x.setAttribute("aria-pressed",x===b)});
+  $("diffNote").textContent=DIFFS[diff].note;
+  setStatus("الصعوبة بقت "+DIFFS[diff].label+" من حركته الجاية.");
+  render(false);
+});
+$("colorSeg").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b||busy)return;
+  var col=+b.dataset.color;
+  Array.prototype.forEach.call(this.children,function(x){x.setAttribute("aria-pressed",x===b)});
+  if(col!==human){human=col;newGame()}
+});
+
+newGame();renderSession();
+</script>
+</body>
+</html>

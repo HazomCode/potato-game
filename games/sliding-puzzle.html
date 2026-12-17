@@ -1,0 +1,1014 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Sliding Puzzle — مدينة السحاب</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2rem}
+  body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+</style>
+<style>
+  :root{
+    color-scheme:light dark;
+    --bg:#e9e4f2; --bg2:#d9d2ec; --surface:#f6f3fb; --surface2:#ece6f7;
+    --ink:#241d3d; --muted:#655d80; --line:#c9bfe0;
+    --accent:#6d3fd4; --accent-ink:#ffffff; --accent-soft:#e2d5fb;
+    --gold:#b97a08; --gold-soft:#f7e5bb; --good:#12805c; --good-soft:#cdeedd;
+    --danger:#c2413a; --board:#2a2150; --board-line:#453873; --shadow:0 18px 44px rgba(42,27,92,.20);
+    --chip:#ffffff;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#100d20; --bg2:#171231; --surface:#1b1633; --surface2:#231c42;
+      --ink:#f0ebff; --muted:#b0a6d2; --line:#382d63;
+      --accent:#9a72ff; --accent-ink:#160f2e; --accent-soft:#31235e;
+      --gold:#f2c14e; --gold-soft:#3d2f10; --good:#4ade9e; --good-soft:#123527;
+      --danger:#ff8a80; --board:#0b0820; --board-line:#3a2d6e; --shadow:0 18px 48px rgba(0,0,0,.5);
+      --chip:#241c45;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; color:var(--ink);
+    font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;
+    background:
+      radial-gradient(700px 380px at 85% -60px, var(--accent-soft), transparent 65%),
+      radial-gradient(560px 320px at 5% 30%, var(--gold-soft), transparent 60%),
+      linear-gradient(180deg,var(--bg),var(--bg2));
+    min-height:100vh;
+  }
+  h1,h2,h3,.num-font{font-family:"Cairo","IBM Plex Sans Arabic",sans-serif}
+  .wrap{max-width:1140px;margin:0 auto;padding:22px 18px 46px}
+
+  .intro{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 22px;margin-bottom:18px}
+  .intro h1{margin:0;font-size:clamp(1.7rem,4.5vw,2.5rem);font-weight:900;line-height:1.15}
+  .intro h1 .hl{color:var(--accent)}
+  .intro p{margin:0;color:var(--muted);max-width:520px;line-height:1.7;font-size:.98rem}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:22px;align-items:start}
+  @media (max-width:880px){.layout{grid-template-columns:1fr}}
+
+  /* difficulty */
+  .diffs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+  @media (max-width:560px){.diffs{grid-template-columns:repeat(2,1fr)}}
+  .diff{
+    appearance:none;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);
+    border-radius:14px;padding:10px 8px 8px;cursor:pointer;text-align:center;
+    font-family:inherit;transition:border-color .15s,background .15s,transform .1s;min-height:64px;
+  }
+  .diff:hover{border-color:var(--accent)}
+  .diff:active{transform:scale(.98)}
+  .diff .size{display:block;font-family:"Cairo",sans-serif;font-weight:800;font-size:1.12rem;line-height:1.2;direction:ltr}
+  .diff .label{display:block;font-size:.85rem;font-weight:600;color:var(--muted)}
+  .diff .tiles{display:block;font-size:.72rem;color:var(--muted)}
+  .diff[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .diff[aria-pressed="true"] .label,.diff[aria-pressed="true"] .tiles{color:var(--accent-ink);opacity:.85}
+  .diff.nightmare .label{color:var(--danger)}
+  .diff.nightmare[aria-pressed="true"] .label{color:var(--accent-ink)}
+
+  /* HUD */
+  .hud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 6px;text-align:center}
+  .stat .v{font-family:"Cairo",sans-serif;font-weight:800;font-size:1.25rem;line-height:1.25;font-variant-numeric:tabular-nums}
+  .stat .k{font-size:.74rem;color:var(--muted);font-weight:600}
+  .stat .v.gold{color:var(--gold)}
+  @media (max-width:420px){.stat .v{font-size:1.05rem}}
+
+  .progress-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;font-size:.85rem;color:var(--muted);font-weight:600}
+  .bar{flex:1;height:10px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);overflow:hidden}
+  .bar i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--good),#2fbf8f);transition:width .35s ease}
+  .progress-row .pct{font-family:"Cairo",sans-serif;font-weight:800;color:var(--ink);min-width:44px;text-align:left;font-variant-numeric:tabular-nums}
+
+  /* board */
+  .board-shell{
+    position:relative;background:var(--board);border:1px solid var(--board-line);
+    border-radius:22px;padding:12px;box-shadow:var(--shadow);
+  }
+  .board{position:relative;width:100%;aspect-ratio:1/1;direction:ltr;touch-action:none;border-radius:12px;
+    background:
+      radial-gradient(circle at 50% 50%, rgba(255,255,255,.06), transparent 70%),
+      repeating-conic-gradient(rgba(255,255,255,.035) 0% 25%, transparent 0% 50%) 0 0/28px 28px;
+  }
+  .tile{
+    position:absolute;left:0;top:0;padding:2.5px;margin:0;border:0;background:none;cursor:pointer;
+    transition:transform .22s cubic-bezier(.3,.9,.3,1.05);-webkit-tap-highlight-color:transparent;
+    font-family:inherit;
+  }
+  .tile:focus-visible{outline:3px solid var(--gold);outline-offset:-1px;border-radius:12px;z-index:5}
+  .tile-inner{
+    position:relative;display:block;width:100%;height:100%;overflow:hidden;border-radius:10px;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.22), 0 3px 8px rgba(0,0,0,.35);
+    transition:box-shadow .2s;
+  }
+  .tile .art{position:absolute;display:block;pointer-events:none}
+  .tile .art svg{display:block;width:100%;height:100%}
+  .tile .badge{
+    position:absolute;top:5px;left:5px;min-width:24px;height:24px;padding:0 6px;
+    display:flex;align-items:center;justify-content:center;border-radius:8px;
+    background:rgba(10,6,30,.72);color:#fff;font-family:"Cairo",sans-serif;font-weight:800;
+    font-size:.82rem;line-height:1;backdrop-filter:blur(2px);pointer-events:none;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);
+  }
+  .board.hide-nums .badge{display:none}
+  .board.mark .tile.correct .tile-inner{box-shadow:inset 0 0 0 3px #34d399, 0 3px 8px rgba(0,0,0,.35)}
+  .board.mark .tile.correct .badge{background:rgba(6,80,55,.88)}
+  .tile.movable:hover .tile-inner{box-shadow:inset 0 0 0 2px rgba(242,193,78,.9),0 5px 12px rgba(0,0,0,.4)}
+  .tile.hinted{z-index:6}
+  .tile.hinted .tile-inner{animation:hintPulse .55s ease-in-out 4}
+  @keyframes hintPulse{
+    0%,100%{box-shadow:inset 0 0 0 2px rgba(242,193,78,.4),0 3px 8px rgba(0,0,0,.35)}
+    50%{box-shadow:inset 0 0 0 5px #f2c14e,0 0 22px rgba(242,193,78,.85)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .tile{transition:none}
+    .tile.hinted .tile-inner{animation:none;box-shadow:inset 0 0 0 5px #f2c14e}
+  }
+
+  .overlay{
+    position:absolute;inset:12px;border-radius:12px;overflow:hidden;z-index:10;
+    display:none;direction:ltr;
+  }
+  .overlay.show{display:block}
+  .overlay .full-art{position:absolute;inset:0}
+  .overlay .full-art svg{width:100%;height:100%;display:block}
+  .overlay .tag{
+    position:absolute;top:12px;right:12px;direction:rtl;background:rgba(10,6,30,.8);color:#fff;
+    padding:6px 14px;border-radius:99px;font-size:.85rem;font-weight:700;
+  }
+  .overlay.dim{background:rgba(9,5,28,.82);backdrop-filter:blur(5px)}
+  .overlay-card{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:8px;text-align:center;padding:20px;direction:rtl;color:#f4efff;
+  }
+  .overlay-card h2{margin:0;font-size:clamp(1.5rem,5vw,2.1rem);font-weight:900}
+  .overlay-card p{margin:0;color:#c9bdf0;line-height:1.7;max-width:380px}
+  .stars{display:flex;gap:6px;margin:4px 0 2px}
+  .stars svg{width:38px;height:38px}
+  .win-stats{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0 6px}
+  .win-stats span{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:99px;padding:5px 14px;font-size:.88rem;font-weight:600}
+  .win-stats b{font-family:"Cairo",sans-serif}
+  .overlay .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+
+  .message{min-height:30px;margin:12px 2px 0;font-weight:600;color:var(--muted);line-height:1.6;font-size:.95rem}
+  .message b{color:var(--gold)}
+
+  /* controls */
+  .controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .btn{
+    appearance:none;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);
+    border-radius:12px;padding:9px 16px;min-height:44px;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.94rem;display:inline-flex;align-items:center;gap:7px;
+    transition:border-color .15s,background .15s,transform .1s;
+  }
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn:hover:not(:disabled){border-color:var(--accent)}
+  .btn:active:not(:disabled){transform:scale(.97)}
+  .btn:disabled{opacity:.42;cursor:not-allowed}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.on{background:var(--accent-soft);border-color:var(--accent)}
+  .btn.light{background:#f4efff;color:#241457;border-color:#f4efff}
+  .btn.ghost-dark{background:transparent;color:#f4efff;border-color:rgba(255,255,255,.45)}
+
+  /* side panels */
+  .side{display:flex;flex-direction:column;gap:16px}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px}
+  .panel h2{margin:0 0 12px;font-size:1.12rem;font-weight:800;display:flex;align-items:center;gap:8px}
+  .panel h2 svg{width:20px;height:20px;color:var(--accent)}
+  .kv{display:grid;grid-template-columns:1fr auto;gap:7px 14px;font-size:.93rem}
+  .kv dt{color:var(--muted);font-weight:500}
+  .kv dd{margin:0;font-weight:700;font-family:"Cairo",sans-serif;font-variant-numeric:tabular-nums;text-align:left}
+  .kv dd small{font-family:"IBM Plex Sans Arabic",sans-serif;color:var(--muted);font-weight:500}
+  .thumb{border-radius:14px;overflow:hidden;border:1px solid var(--line);direction:ltr;line-height:0}
+  .thumb svg{width:100%;height:auto;display:block}
+  .thumb-cap{font-size:.82rem;color:var(--muted);margin:8px 2px 0;line-height:1.6}
+  .switches{display:flex;flex-direction:column;gap:4px}
+  .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;cursor:pointer;min-height:44px}
+  .switch + .switch{border-top:1px solid var(--line)}
+  .switch .t{font-weight:600;font-size:.95rem}
+  .switch .d{display:block;font-size:.79rem;color:var(--muted);font-weight:400}
+  .switch input{position:absolute;opacity:0;width:0;height:0}
+  .track{flex:none;width:50px;height:29px;border-radius:99px;background:var(--surface2);border:1.5px solid var(--line);position:relative;transition:background .18s,border-color .18s}
+  .track::after{content:"";position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:var(--muted);transition:transform .18s,background .18s}
+  .switch input:checked + .track{background:var(--accent);border-color:var(--accent)}
+  .switch input:checked + .track::after{transform:translateX(-21px);background:#fff}
+  .switch input:focus-visible + .track{outline:3px solid var(--gold);outline-offset:2px}
+
+  /* info */
+  .info{margin-top:26px}
+  .info > h2{font-size:1.35rem;font-weight:900;margin:0 0 14px}
+  .info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media (max-width:880px){.info-grid{grid-template-columns:1fr}}
+  .info .panel p{margin:0 0 10px;line-height:1.85;font-size:.94rem;color:var(--ink)}
+  .info .panel p:last-child{margin-bottom:0}
+  .info ul{margin:0;padding-inline-start:20px;line-height:1.9;font-size:.94rem}
+  .info li{margin-bottom:6px}
+  .info li:last-child{margin-bottom:0}
+  .info b{color:var(--accent)}
+  .keys{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  kbd{
+    font-family:"Cairo",sans-serif;font-weight:700;font-size:.8rem;background:var(--surface2);
+    border:1px solid var(--line);border-bottom-width:3px;border-radius:8px;padding:3px 10px;
+  }
+  .fact-num{font-family:"Cairo",sans-serif;font-weight:900;font-size:1.5rem;color:var(--gold);line-height:1.3}
+</style>
+</head>
+<body>
+
+<!-- ====== The painting: مدينة السحاب (drawn once, sliced into tiles) ====== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#131038"/><stop offset=".38" stop-color="#33215e"/>
+      <stop offset=".68" stop-color="#7c3f74"/><stop offset=".88" stop-color="#d96f5e"/>
+      <stop offset="1" stop-color="#f2a65e"/>
+    </linearGradient>
+    <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5c4a7d"/><stop offset="1" stop-color="#2b2050"/>
+    </linearGradient>
+    <linearGradient id="rock2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6e5a8f"/><stop offset="1" stop-color="#372a63"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0" stop-color="#ffe9a3" stop-opacity=".85"/><stop offset="1" stop-color="#ffe9a3" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="beamR" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffe9a3" stop-opacity=".7"/><stop offset="1" stop-color="#ffe9a3" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="moonG" cx=".4" cy=".38" r=".85">
+      <stop offset="0" stop-color="#fff6d8"/><stop offset="1" stop-color="#e8cf92"/>
+    </radialGradient>
+    <radialGradient id="planetG" cx=".38" cy=".35" r=".9">
+      <stop offset="0" stop-color="#7fe0d4"/><stop offset=".6" stop-color="#2b9db0"/><stop offset="1" stop-color="#17617e"/>
+    </radialGradient>
+    <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3fae7c"/><stop offset="1" stop-color="#1f7a58"/>
+    </linearGradient>
+
+    <g id="cityScene">
+      <rect width="600" height="600" fill="url(#sky)"/>
+      <!-- stars -->
+      <g fill="#ffffff">
+        <circle cx="34" cy="42" r="2.2"/><circle cx="150" cy="30" r="1.7"/><circle cx="205" cy="64" r="2.4"/>
+        <circle cx="262" cy="34" r="1.6"/><circle cx="330" cy="52" r="2.2"/><circle cx="392" cy="28" r="1.7"/>
+        <circle cx="438" cy="70" r="2.3"/><circle cx="570" cy="36" r="2"/><circle cx="52" cy="150" r="1.8"/>
+        <circle cx="178" cy="118" r="1.5"/><circle cx="240" cy="140" r="2"/><circle cx="368" cy="112" r="1.6"/>
+        <circle cx="420" cy="150" r="2.1"/><circle cx="575" cy="170" r="1.7"/><circle cx="24" cy="228" r="1.6"/>
+        <circle cx="140" cy="200" r="1.4"/><circle cx="470" cy="205" r="1.5"/><circle cx="300" cy="86" r="1.5"/>
+        <circle cx="96" cy="24" r="1.4"/><circle cx="520" cy="140" r="1.4"/><circle cx="210" cy="180" r="1.3"/>
+        <circle cx="395" cy="185" r="1.4"/><circle cx="60" cy="90" r="1.3"/><circle cx="345" cy="150" r="1.3"/>
+      </g>
+      <g fill="#ffe9a3">
+        <path d="M262 74 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z"/>
+        <path d="M452 108 l2.4 6.4 6.4 2.4 -6.4 2.4 -2.4 6.4 -2.4 -6.4 -6.4 -2.4 6.4 -2.4z"/>
+        <path d="M128 162 l2.4 6.4 6.4 2.4 -6.4 2.4 -2.4 6.4 -2.4 -6.4 -6.4 -2.4 6.4 -2.4z"/>
+      </g>
+      <!-- shooting star -->
+      <path d="M368 44 L318 78" stroke="#cfe9ff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+      <circle cx="368" cy="44" r="3.4" fill="#eaf7ff"/>
+
+      <!-- moon -->
+      <circle cx="92" cy="92" r="52" fill="#ffe9a3" opacity=".16"/>
+      <circle cx="92" cy="92" r="40" fill="url(#moonG)"/>
+      <g fill="#dcc07e" opacity=".75">
+        <circle cx="78" cy="80" r="7"/><circle cx="104" cy="104" r="9"/><circle cx="110" cy="74" r="4.5"/>
+        <circle cx="82" cy="112" r="4"/><circle cx="96" cy="90" r="3"/>
+      </g>
+      <!-- ringed planet -->
+      <g>
+        <ellipse cx="512" cy="88" rx="62" ry="13" fill="none" stroke="#f2c14e" stroke-width="5" opacity=".85" transform="rotate(-14 512 88)"/>
+        <circle cx="512" cy="88" r="30" fill="url(#planetG)"/>
+        <path d="M486 76 q26 10 52 0" stroke="#bff3e8" stroke-width="4" fill="none" opacity=".7"/>
+        <path d="M484 96 q28 12 56 0" stroke="#14607c" stroke-width="5" fill="none" opacity=".55"/>
+        <path d="M455 102 a62 13 0 0 0 114 -28" fill="none" stroke="#ffd98a" stroke-width="5" transform="rotate(-14 512 88)"/>
+        <circle cx="566" cy="52" r="5" fill="#c9bdf0"/>
+      </g>
+
+      <!-- far clouds -->
+      <g fill="#4a2f73" opacity=".8">
+        <ellipse cx="180" cy="238" rx="74" ry="15"/><ellipse cx="430" cy="222" rx="86" ry="16"/>
+        <ellipse cx="60" cy="282" rx="60" ry="13"/><ellipse cx="556" cy="272" rx="66" ry="14"/>
+      </g>
+      <g fill="#a0527e" opacity=".65">
+        <ellipse cx="196" cy="252" rx="58" ry="11"/><ellipse cx="414" cy="238" rx="64" ry="11"/>
+      </g>
+
+      <!-- lighthouse beams -->
+      <polygon points="300,158 96,108 108,196" fill="url(#beam)"/>
+      <polygon points="300,158 492,128 486,206" fill="url(#beamR)"/>
+
+      <!-- bridges -->
+      <g stroke="#2a1c4e" stroke-width="4" fill="none">
+        <path d="M158 344 Q196 376 232 360"/><path d="M368 356 Q414 380 452 330"/>
+      </g>
+      <g stroke="#f2c14e" stroke-width="2" fill="none" opacity=".9">
+        <path d="M158 330 Q196 360 232 346"/><path d="M368 342 Q414 364 452 316"/>
+      </g>
+      <g fill="#ffe9a3">
+        <circle cx="178" cy="343" r="3"/><circle cx="198" cy="348" r="3"/><circle cx="216" cy="348" r="3"/>
+        <circle cx="392" cy="352" r="3"/><circle cx="414" cy="350" r="3"/><circle cx="434" cy="338" r="3"/>
+      </g>
+
+      <!-- left island: observatory dome + tree -->
+      <g>
+        <polygon points="18,352 172,352 138,404 104,472 92,486 76,430 44,402" fill="url(#rock2)"/>
+        <polygon points="92,360 138,404 104,472 92,486" fill="#241a49" opacity=".55"/>
+        <ellipse cx="95" cy="350" rx="79" ry="17" fill="url(#grass)"/>
+        <rect x="52" y="300" width="58" height="46" rx="4" fill="#e8ddf2"/>
+        <path d="M48 302 a33 33 0 0 1 66 0z" fill="#2b9db0"/>
+        <rect x="76" y="262" width="9" height="26" rx="4" fill="#f2c14e" transform="rotate(32 80 280)"/>
+        <circle cx="96" cy="262" r="6" fill="#ffe9a3"/>
+        <rect x="72" y="318" width="18" height="28" rx="8" fill="#3a2a63"/>
+        <circle cx="60" cy="312" r="4.5" fill="#ffd98a"/><circle cx="102" cy="312" r="4.5" fill="#ffd98a"/>
+        <rect x="132" y="310" width="7" height="36" fill="#5a3a2e"/>
+        <circle cx="135" cy="292" r="24" fill="#1f7a58"/><circle cx="118" cy="304" r="16" fill="#2b9168"/>
+        <circle cx="152" cy="304" r="15" fill="#176b4c"/>
+        <g fill="#ff8a80"><circle cx="126" cy="286" r="3.4"/><circle cx="146" cy="298" r="3.4"/><circle cx="134" cy="308" r="3.4"/></g>
+        <polygon points="84,452 96,478 76,478" fill="#7fe0d4"/><polygon points="112,424 122,446 104,446" fill="#9a72ff"/>
+      </g>
+
+      <!-- right island: windmill -->
+      <g>
+        <polygon points="438,322 586,322 552,378 520,448 508,462 490,402 462,376" fill="url(#rock2)"/>
+        <polygon points="512,330 552,378 520,448 508,462" fill="#241a49" opacity=".55"/>
+        <ellipse cx="512" cy="320" rx="76" ry="16" fill="url(#grass)"/>
+        <polygon points="492,320 500,238 528,238 536,320" fill="#f0e3d2"/>
+        <polygon points="496,242 514,214 532,242" fill="#c2413a"/>
+        <g stroke="#e8ddf2" stroke-width="7" stroke-linecap="round">
+          <path d="M514 232 L472 196"/><path d="M514 232 L556 196"/>
+          <path d="M514 232 L476 272"/><path d="M514 232 L552 272"/>
+        </g>
+        <g fill="#f2c14e">
+          <polygon points="472,196 488,192 484,210"/><polygon points="556,196 560,212 544,210"/>
+          <polygon points="476,272 462,262 478,256"/><polygon points="552,272 544,256 560,260"/>
+        </g>
+        <circle cx="514" cy="232" r="8" fill="#3a2a63"/>
+        <rect x="505" y="292" width="18" height="28" rx="8" fill="#3a2a63"/>
+        <circle cx="514" cy="272" r="5" fill="#ffd98a"/>
+        <rect x="456" y="292" width="30" height="26" rx="3" fill="#d9c8ef"/>
+        <polygon points="452,294 471,276 490,294" fill="#7c3f74"/>
+        <circle cx="471" cy="304" r="4.5" fill="#ffd98a"/>
+        <polygon points="498,428 510,454 488,454" fill="#ff8a80"/><polygon points="532,398 542,420 524,420" fill="#7fe0d4"/>
+      </g>
+
+      <!-- central island + city -->
+      <g>
+        <polygon points="158,378 442,378 396,438 336,520 302,548 268,470 206,440" fill="url(#rock)"/>
+        <polygon points="302,386 396,438 336,520 302,548" fill="#1d1440" opacity=".6"/>
+        <g stroke="#241a49" stroke-width="3" opacity=".6" fill="none">
+          <path d="M220 400 l26 30 -14 22"/><path d="M380 402 l-22 34 16 18"/><path d="M298 452 l10 40"/>
+        </g>
+        <polygon points="252,470 268,508 240,508" fill="#9a72ff"/>
+        <polygon points="340,452 354,484 330,484" fill="#7fe0d4"/>
+        <polygon points="292,516 304,546 282,546" fill="#f2c14e"/>
+        <ellipse cx="300" cy="376" rx="146" ry="22" fill="url(#grass)"/>
+
+        <!-- back towers -->
+        <rect x="206" y="262" width="34" height="106" rx="4" fill="#8f7cc0"/>
+        <polygon points="202,266 223,226 244,266" fill="#2b9db0"/>
+        <circle cx="223" cy="222" r="5" fill="#f2c14e"/>
+        <rect x="362" y="252" width="36" height="116" rx="4" fill="#7d68b4"/>
+        <path d="M358 256 a22 22 0 0 1 44 0z" fill="#c2413a"/>
+        <rect x="378" y="216" width="4" height="20" fill="#f2c14e"/>
+        <polygon points="382,216 404,222 382,229" fill="#ff8a80"/>
+        <!-- side houses -->
+        <rect x="176" y="322" width="46" height="48" rx="4" fill="#f0e3d2"/>
+        <polygon points="170,326 199,296 228,326" fill="#c2413a"/>
+        <rect x="382" y="318" width="48" height="52" rx="4" fill="#e8ddf2"/>
+        <polygon points="376,322 406,290 436,322" fill="#17617e"/>
+        <rect x="240" y="300" width="38" height="70" rx="4" fill="#d9c8ef"/>
+        <path d="M236 304 a23 23 0 0 1 46 0z" fill="#f2a65e"/>
+        <rect x="326" y="306" width="36" height="64" rx="4" fill="#cdbce8"/>
+        <polygon points="322,310 344,278 366,310" fill="#1f7a58"/>
+        <!-- lighthouse -->
+        <polygon points="282,372 288,196 312,196 318,372" fill="#f6efe2"/>
+        <g fill="#c2413a">
+          <polygon points="286.6,238 313.4,238 314.6,272 285.4,272"/>
+          <polygon points="284.4,306 315.6,306 316.8,340 283.2,340"/>
+        </g>
+        <rect x="280" y="182" width="40" height="10" rx="3" fill="#3a2a63"/>
+        <rect x="287" y="148" width="26" height="36" rx="4" fill="#ffe9a3"/>
+        <circle cx="300" cy="166" r="10" fill="#fff3c4"/>
+        <polygon points="282,150 300,120 318,150" fill="#3a2a63"/>
+        <circle cx="300" cy="114" r="6" fill="#f2c14e"/>
+        <rect x="292" y="338" width="16" height="34" rx="8" fill="#3a2a63"/>
+        <!-- windows -->
+        <g fill="#ffd98a">
+          <circle cx="223" cy="290" r="4.5"/><circle cx="223" cy="318" r="4.5"/><circle cx="223" cy="346" r="4.5"/>
+          <circle cx="380" cy="282" r="4.5"/><circle cx="380" cy="310" r="4.5"/>
+          <rect x="188" y="334" width="9" height="12" rx="4"/><rect x="204" y="334" width="9" height="12" rx="4"/>
+          <rect x="394" y="332" width="9" height="12" rx="4"/><rect x="410" y="332" width="9" height="12" rx="4"/>
+          <circle cx="259" cy="326" r="4.5"/><circle cx="259" cy="350" r="4.5"/>
+          <circle cx="344" cy="332" r="4.5"/><circle cx="344" cy="354" r="4.5"/>
+          <circle cx="300" cy="288" r="4.5"/>
+        </g>
+        <g fill="#3a2a63">
+          <rect x="192" y="350" width="15" height="20" rx="7"/><rect x="399" y="350" width="15" height="20" rx="7"/>
+        </g>
+        <!-- trees + lamps -->
+        <circle cx="168" cy="352" r="14" fill="#176b4c"/><rect x="165" y="360" width="5" height="14" fill="#5a3a2e"/>
+        <circle cx="436" cy="350" r="15" fill="#1f7a58"/><rect x="433" y="358" width="5" height="15" fill="#5a3a2e"/>
+        <g stroke="#241a49" stroke-width="3"><path d="M232 376 v-22"/><path d="M370 376 v-22"/></g>
+        <circle cx="232" cy="350" r="6" fill="#ffe9a3"/><circle cx="370" cy="350" r="6" fill="#ffe9a3"/>
+      </g>
+
+      <!-- balloons -->
+      <g>
+        <ellipse cx="64" cy="440" rx="30" ry="36" fill="#c2413a"/>
+        <path d="M50 410 q-8 30 0 62 M78 410 q8 30 0 62" stroke="#f2a65e" stroke-width="7" fill="none"/>
+        <path d="M64 404 v72" stroke="#ffe9a3" stroke-width="7"/>
+        <path d="M48 472 l6 16 M80 472 l-6 16" stroke="#241a49" stroke-width="2.5"/>
+        <rect x="52" y="488" width="24" height="17" rx="3" fill="#8a5a34"/>
+      </g>
+      <g>
+        <ellipse cx="546" cy="486" rx="26" ry="31" fill="#2b9db0"/>
+        <path d="M546 455 v62" stroke="#7fe0d4" stroke-width="7"/>
+        <path d="M534 460 q-6 26 0 52 M558 460 q6 26 0 52" stroke="#17617e" stroke-width="6" fill="none"/>
+        <path d="M532 514 l5 14 M560 514 l-5 14" stroke="#241a49" stroke-width="2.5"/>
+        <rect x="536" y="528" width="21" height="15" rx="3" fill="#8a5a34"/>
+      </g>
+
+      <!-- birds -->
+      <g stroke="#241a49" stroke-width="3" fill="none" stroke-linecap="round">
+        <path d="M176 470 q9 -9 18 0 q9 -9 18 0"/>
+        <path d="M408 492 q8 -8 16 0 q8 -8 16 0"/>
+        <path d="M452 452 q7 -7 14 0 q7 -7 14 0"/>
+        <path d="M128 512 q7 -7 14 0 q7 -7 14 0"/>
+      </g>
+
+      <!-- cloud sea -->
+      <g fill="#e88a7a" opacity=".85">
+        <ellipse cx="70" cy="572" rx="110" ry="34"/><ellipse cx="300" cy="586" rx="140" ry="36"/>
+        <ellipse cx="530" cy="570" rx="116" ry="34"/>
+      </g>
+      <g fill="#f6c3a5">
+        <ellipse cx="30" cy="596" rx="120" ry="34"/><ellipse cx="190" cy="584" rx="110" ry="32"/>
+        <ellipse cx="380" cy="598" rx="130" ry="34"/><ellipse cx="560" cy="592" rx="110" ry="32"/>
+      </g>
+      <g fill="#fde3cf">
+        <ellipse cx="120" cy="606" rx="120" ry="30"/><ellipse cx="330" cy="612" rx="140" ry="30"/>
+        <ellipse cx="520" cy="608" rx="120" ry="28"/>
+      </g>
+    </g>
+  </defs>
+</svg>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>رتّب <span class="hl">مدينة السحاب</span></h1>
+    <p>اللوحة اتبعترت لبلاطات، وفي مكان فاضي واحد بس تحرّك بيه. زقّ البلاطات لحد ما المدينة العايمة ترجع زي ما كانت — وكل ما تكبّر اللوحة، الفوضى بتكبر معاها بجد.</p>
+  </div>
+
+  <div class="layout">
+    <section aria-label="لوحة اللعب">
+      <div class="diffs" id="diffs" role="group" aria-label="مستوى الصعوبة"></div>
+
+      <div class="hud">
+        <div class="stat"><div class="v" id="hudMoves">0</div><div class="k">حركة</div></div>
+        <div class="stat"><div class="v" id="hudTime">00:00</div><div class="k">الوقت</div></div>
+        <div class="stat"><div class="v" id="hudCorrect">0</div><div class="k">في مكانها</div></div>
+        <div class="stat"><div class="v gold" id="hudChaos">0</div><div class="k">درجة الفوضى</div></div>
+      </div>
+
+      <div class="progress-row">
+        <span>اكتمال اللوحة</span>
+        <div class="bar" role="progressbar" id="progressBar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="نسبة اكتمال اللوحة"><i id="progressFill"></i></div>
+        <span class="pct" id="progressPct">0%</span>
+      </div>
+
+      <div class="board-shell">
+        <div class="board mark" id="board" aria-label="بلاطات اللغز"></div>
+
+        <div class="overlay" id="peekOverlay">
+          <div class="full-art"><svg viewBox="0 0 600 600" role="img" aria-label="اللوحة كاملة: مدينة عايمة فوق السحاب وقت الغروب"><use href="#cityScene"/></svg></div>
+          <span class="tag">دي اللوحة الأصلية — احفظها في دماغك</span>
+        </div>
+
+        <div class="overlay dim" id="pauseOverlay">
+          <div class="overlay-card">
+            <h2>استراحة</h2>
+            <p>الوقت واقف واللوحة مستخبية، عشان ما تحلّش في دماغك وانت «مريّح».</p>
+            <div class="row"><button class="btn light" id="resumeBtn" type="button">كمّل لعب</button></div>
+          </div>
+        </div>
+
+        <div class="overlay" id="winOverlay">
+          <div class="full-art"><svg viewBox="0 0 600 600" aria-hidden="true"><use href="#cityScene"/></svg></div>
+          <div class="overlay-card" style="background:linear-gradient(180deg,rgba(9,5,28,.25),rgba(9,5,28,.88) 62%);justify-content:flex-end;padding-bottom:26px">
+            <div class="stars" id="winStars" aria-label=""></div>
+            <h2 id="winTitle">المدينة رجعت!</h2>
+            <p id="winText"></p>
+            <div class="win-stats" id="winStats"></div>
+            <div class="row">
+              <button class="btn light" id="againBtn" type="button">العَب تاني</button>
+              <button class="btn ghost-dark" id="harderBtn" type="button">المستوى الأصعب</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="message" id="message" aria-live="polite"></p>
+
+      <div class="controls">
+        <button class="btn primary" id="newBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 3v6h-6"/></svg>
+          لعبة جديدة
+        </button>
+        <button class="btn" id="undoBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+          تراجع
+        </button>
+        <button class="btn" id="hintBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.7 1 1.5 1 2.5h6c0-1 .2-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>
+          تلميح
+        </button>
+        <button class="btn" id="peekBtn" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          بص على اللوحة
+        </button>
+        <button class="btn" id="pauseBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>
+          إيقاف
+        </button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="panel" aria-label="الهدف">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>
+          تحدي المستوى ده
+        </h2>
+        <dl class="kv" id="challengeKv"></dl>
+      </section>
+
+      <section class="panel" aria-label="اللوحة الأصلية">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="m21 15-5-5L5 21"/></svg>
+          الشكل النهائي
+        </h2>
+        <div class="thumb"><svg viewBox="0 0 600 600" role="img" aria-label="معاينة صغيرة للوحة مدينة السحاب كاملة"><use href="#cityScene"/></svg></div>
+        <p class="thumb-cap">المنارة في النص، المرصد على الشمال، والطاحونة على اليمين. المكان الفاضي في النهاية بيبقى تحت على اليمين.</p>
+      </section>
+
+      <section class="panel" aria-label="الإعدادات">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.4"/><circle cx="9" cy="17" r="2.4"/></svg>
+          ظبّطها على مزاجك
+        </h2>
+        <div class="switches">
+          <label class="switch">
+            <span class="t">أرقام البلاطات<span class="d">اطفيها لو عايز تعتمد على الرسمة بس — أصعب بكتير</span></span>
+            <input type="checkbox" id="optNumbers" checked><span class="track"></span>
+          </label>
+          <label class="switch">
+            <span class="t">تمييز اللي في مكانها<span class="d">إطار أخضر حوالين كل بلاطة وصلت بيتها</span></span>
+            <input type="checkbox" id="optMark" checked><span class="track"></span>
+          </label>
+          <label class="switch">
+            <span class="t">الصوت<span class="d">طقطقة خفيفة مع كل زقّة</span></span>
+            <input type="checkbox" id="optSound" checked><span class="track"></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="إحصائيات الجلسة">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
+          أرقامك في الجلسة دي
+        </h2>
+        <dl class="kv" id="sessionKv"></dl>
+      </section>
+    </aside>
+  </div>
+
+  <section class="info" aria-label="معلومات عن اللعبة">
+    <h2>قبل ما تتوه في السحاب</h2>
+    <div class="info-grid">
+      <article class="panel">
+        <h2>إزاي تلعب؟</h2>
+        <ul>
+          <li>دوس على أي بلاطة جنب المكان الفاضي فتتزق فيه. ولو دوست على بلاطة في <b>نفس الصف أو العمود</b>، الصف كله بيتزق مرة واحدة.</li>
+          <li>على الموبايل اسحب بإصبعك على اللوحة، وعلى الكمبيوتر الأسهم بتزق البلاطة في اتجاه السهم.</li>
+          <li>الهدف إن الرسمة تكتمل والأرقام تبقى بالترتيب، والمكان الفاضي يرجع تحت على اليمين.</li>
+          <li><b>درجة الفوضى</b> هي مجموع بُعد كل بلاطة عن بيتها — كل ما تقرّب من صفر، انت بتقرّب من الحل.</li>
+        </ul>
+        <div class="keys">
+          <kbd>↑ ↓ ← →</kbd><kbd>U تراجع</kbd><kbd>H تلميح</kbd><kbd>P إيقاف</kbd>
+        </div>
+      </article>
+
+      <article class="panel">
+        <h2>استراتيجية اللي بيكسبوا</h2>
+        <ul>
+          <li>حلّ <b>صف صف من فوق</b>، وسيب آخر صفّين للآخر خالص — دول أصعب حتة في اللعبة كلها.</li>
+          <li>آخر بلاطتين في أي صف ما بيتحطوش واحدة واحدة؛ قرّبهم من بعض ودخّلهم <b>كثنائي</b> مرة واحدة.</li>
+          <li>في آخر صفّين اشتغل <b>عمود عمود من الشمال</b> بدل الصفوف.</li>
+          <li>ما تخافش تبوّظ حتة ظبطتها مؤقتًا؛ أوقات التراجع خطوتين هو الطريق الوحيد لقدّام.</li>
+          <li>التلميح بيحسب الحركة اللي بتقلل الفوضى أكتر حاجة — مفيد، بس مش دايمًا حركة بطل العالم.</li>
+        </ul>
+      </article>
+
+      <article class="panel">
+        <h2>حكاية اللغز ده</h2>
+        <p>اللغز الأصلي اسمه «لغز الـ15»، اخترعه نويس بالمر تشابمان حوالين 1874، وانتشر زي الوباء سنة 1880 لدرجة إن ناس كانت بتلعبه في الشغل والمواصلات.</p>
+        <p>المفاجأة الرياضية: <b>نُص الترتيبات الممكنة مستحيل حلّها أصلًا</b>، مهما زقّيت. عشان كده اللعبة دي بتخلط بحركات قانونية من اللوحة السليمة، فالحل موجود دايمًا — الذنب ذنبك انت بس.</p>
+        <p><span class="fact-num">80 حركة</span><br>ده أطول حل مثالي ممكن في لوحة 4×4، رغم إن حالاتها القابلة للحل أكتر من 10 تريليون حالة. أما 3×3 فأصعب حالة فيها بتتحل في 31 حركة.</p>
+      </article>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  var LEVELS = {
+    3:{label:"سهل",   scramble:70,  minChaos:10, targetMoves:50,  targetTime:90,
+       states:"181,440", note:"تسخين. أصعب حالة هنا بتتحل في 31 حركة بس."},
+    4:{label:"متوسط", scramble:140, minChaos:26, targetMoves:140, targetTime:360,
+       states:"10.46 تريليون", note:"ده لغز الـ15 الأصلي اللي جنّن العالم سنة 1880."},
+    5:{label:"صعب",   scramble:240, minChaos:55, targetMoves:280, targetTime:720,
+       states:"7.8×10²⁴", note:"24 بلاطة. من هنا الاستراتيجية أهم من الحظ بكتير."},
+    6:{label:"كابوس", scramble:380, minChaos:90, targetMoves:480, targetTime:1200,
+       states:"1.9×10⁴¹", note:"35 بلاطة وعدد حالات أكبر من نجوم الكون المرصود. بالتوفيق."}
+  };
+
+  var N = 4, board = [], tiles = {};
+  var moves = 0, seconds = 0, timerId = null, started = false;
+  var paused = false, won = false, peeking = false;
+  var history = [], hintsUsed = 0, undosUsed = 0, peeksUsed = 0;
+  var gamesPlayed = 0, gamesWon = 0, best = {}, startChaos = 0;
+  var soundOn = true, audioCtx = null, hintTimer = null;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var boardEl = $("board"), messageEl = $("message");
+
+  /* ---------- sound ---------- */
+  function tone(freq, dur, type, gain, when){
+    if(!soundOn) return;
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if(audioCtx.state === "suspended") audioCtx.resume();
+      var t = audioCtx.currentTime + (when || 0);
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || "triangle"; o.frequency.value = freq;
+      g.gain.setValueAtTime(gain || .12, t);
+      g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + dur + .02);
+    }catch(e){}
+  }
+  function slideSound(count){ tone(300 + Math.random()*60, .09, "triangle", .10); if(count > 1) tone(420, .1, "triangle", .08, .05); }
+  function winSound(){ [523,659,784,1047].forEach(function(f,i){ tone(f,.32,"sine",.14,i*.11); }); }
+
+  /* ---------- helpers ---------- */
+  function fmtTime(s){
+    var m = Math.floor(s/60), r = s % 60;
+    return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
+  }
+  function blankIndex(b){ return b.indexOf(0); }
+  function neighbors(i, n){
+    var r = Math.floor(i/n), c = i % n, out = [];
+    if(r > 0) out.push(i - n);
+    if(r < n-1) out.push(i + n);
+    if(c > 0) out.push(i - 1);
+    if(c < n-1) out.push(i + 1);
+    return out;
+  }
+  function chaosOf(b, n){
+    var sum = 0;
+    for(var i = 0; i < b.length; i++){
+      var v = b[i]; if(!v) continue;
+      var home = v - 1;
+      sum += Math.abs(Math.floor(i/n) - Math.floor(home/n)) + Math.abs((i%n) - (home%n));
+    }
+    return sum;
+  }
+  function correctOf(b){
+    var c = 0;
+    for(var i = 0; i < b.length; i++) if(b[i] === i + 1) c++;
+    return c;
+  }
+  function isSolved(b){ return correctOf(b) === b.length - 1; }
+  function say(html){ messageEl.innerHTML = html; }
+
+  /* ---------- difficulty buttons ---------- */
+  var diffsEl = $("diffs");
+  [3,4,5,6].forEach(function(n){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "diff" + (n === 6 ? " nightmare" : "");
+    b.dataset.n = n;
+    b.setAttribute("aria-pressed", n === N ? "true" : "false");
+    b.innerHTML = '<span class="size">' + n + "×" + n + '</span>' +
+                  '<span class="label">' + LEVELS[n].label + '</span>' +
+                  '<span class="tiles">' + (n*n - 1) + ' بلاطة</span>';
+    b.addEventListener("click", function(){
+      if(n === N && started && !won){ say("انت أصلًا في المستوى ده. دوس <b>لعبة جديدة</b> لو عايز خلطة تانية."); return; }
+      N = n; newGame();
+    });
+    diffsEl.appendChild(b);
+  });
+  function syncDiffs(){
+    Array.prototype.forEach.call(diffsEl.children, function(b){
+      b.setAttribute("aria-pressed", Number(b.dataset.n) === N ? "true" : "false");
+    });
+  }
+
+  /* ---------- board building ---------- */
+  function buildTiles(){
+    boardEl.innerHTML = ""; tiles = {};
+    var pct = 100 / N;
+    for(var v = 1; v < N*N; v++){
+      var home = v - 1, hr = Math.floor(home/N), hc = home % N;
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "tile"; btn.dataset.v = v;
+      btn.style.width = pct + "%"; btn.style.height = pct + "%";
+      btn.setAttribute("aria-label", "بلاطة رقم " + v);
+      btn.innerHTML =
+        '<span class="tile-inner">' +
+          '<span class="art" style="width:' + (N*100) + '%;height:' + (N*100) + '%;left:' + (-hc*100) + '%;top:' + (-hr*100) + '%">' +
+            '<svg viewBox="0 0 600 600" aria-hidden="true" preserveAspectRatio="none"><use href="#cityScene"/></svg>' +
+          '</span>' +
+          '<span class="badge">' + v + '</span>' +
+        '</span>';
+      (function(value){
+        btn.addEventListener("click", function(){ tryMove(board.indexOf(value)); });
+      })(v);
+      boardEl.appendChild(btn);
+      tiles[v] = btn;
+    }
+  }
+
+  function placeTiles(){
+    var blank = blankIndex(board);
+    var br = Math.floor(blank/N), bc = blank % N;
+    for(var i = 0; i < board.length; i++){
+      var v = board[i]; if(!v) continue;
+      var r = Math.floor(i/N), c = i % N;
+      var el = tiles[v];
+      el.style.transform = "translate(" + (c*100) + "%," + (r*100) + "%)";
+      el.classList.toggle("correct", v === i + 1);
+      el.classList.toggle("movable", r === br || c === bc);
+    }
+  }
+
+  /* ---------- game flow ---------- */
+  function scramble(){
+    var n = N, cfg = LEVELS[n], bestBoard = null, bestChaos = -1;
+    for(var attempt = 0; attempt < 60; attempt++){
+      var b = [];
+      for(var i = 1; i < n*n; i++) b.push(i);
+      b.push(0);
+      var blank = n*n - 1, prev = -1;
+      for(var s = 0; s < cfg.scramble; s++){
+        var opts = neighbors(blank, n).filter(function(x){ return x !== prev; });
+        var pick = opts[Math.floor(Math.random()*opts.length)];
+        b[blank] = b[pick]; b[pick] = 0;
+        prev = blank; blank = pick;
+      }
+      var ch = chaosOf(b, n);
+      if(ch > bestChaos){ bestChaos = ch; bestBoard = b; }
+      if(ch >= cfg.minChaos && !isSolved(b)) return b;
+    }
+    return bestBoard;
+  }
+
+  function newGame(){
+    stopTimer();
+    moves = 0; seconds = 0; started = false; paused = false; won = false; peeking = false;
+    history = []; hintsUsed = 0; undosUsed = 0; peeksUsed = 0;
+    board = scramble();
+    startChaos = chaosOf(board, N);
+    gamesPlayed++;
+    syncDiffs(); buildTiles(); placeTiles(); syncOverlays(); updateUI();
+    say(LEVELS[N].note + " الفوضى بادئة عند <b>" + startChaos + "</b> — نزّلها لصفر.");
+  }
+
+  function syncOverlays(){
+    $("peekOverlay").classList.toggle("show", peeking && !won);
+    $("pauseOverlay").classList.toggle("show", paused && !won);
+    $("winOverlay").classList.toggle("show", won);
+    $("peekBtn").setAttribute("aria-pressed", peeking ? "true" : "false");
+    $("peekBtn").classList.toggle("on", peeking);
+  }
+
+  function startTimer(){
+    if(timerId) return;
+    timerId = setInterval(function(){
+      if(!paused && !won){ seconds++; $("hudTime").textContent = fmtTime(seconds); }
+    }, 1000);
+  }
+  function stopTimer(){ if(timerId){ clearInterval(timerId); timerId = null; } }
+
+  function tryMove(index){
+    if(won || paused || peeking || index < 0) return;
+    var blank = blankIndex(board);
+    if(index === blank) return;
+    var r = Math.floor(index/N), c = index % N;
+    var br = Math.floor(blank/N), bc = blank % N;
+    if(r !== br && c !== bc){
+      tone(140, .08, "sine", .06);
+      say("البلاطة دي مش في صف ولا عمود المكان الفاضي. قرّب الفراغ منها الأول.");
+      return;
+    }
+    var step = (r === br) ? (index > blank ? 1 : -1) : (index > blank ? N : -N);
+    var dist = Math.abs(r - br) + Math.abs(c - bc);
+    history.push({board: board.slice(), moves: moves});
+    if(history.length > 400) history.shift();
+    var b = blank;
+    while(b !== index){ board[b] = board[b + step]; b += step; }
+    board[b] = 0;
+    moves += dist;
+    if(!started){ started = true; startTimer(); }
+    clearHint();
+    slideSound(dist);
+    placeTiles(); updateUI();
+    if(isSolved(board)) onWin();
+    else if(dist > 1) say("زقّة صف كامل، " + dist + " حركات مرة واحدة. شغل نضيف.");
+  }
+
+  function undo(){
+    if(!history.length || paused || peeking) return;
+    if(won){ won = false; gamesWon = Math.max(0, gamesWon - 1); syncOverlays(); startTimer(); }
+    var prev = history.pop();
+    board = prev.board; moves = prev.moves; undosUsed++;
+    clearHint(); tone(240, .09, "triangle", .09);
+    placeTiles(); updateUI();
+    say("رجعنا خطوة. أوقات أحسن حركة هي إنك تلغي اللي فاتت.");
+  }
+
+  function clearHint(){
+    if(hintTimer){ clearTimeout(hintTimer); hintTimer = null; }
+    Object.keys(tiles).forEach(function(v){ tiles[v].classList.remove("hinted"); });
+  }
+
+  function hint(){
+    if(won || paused || peeking) return;
+    var blank = blankIndex(board);
+    var lastBoard = history.length ? history[history.length-1].board.join(",") : null;
+    var bestPick = null, bestScore = Infinity, bestChaos = 0;
+    neighbors(blank, N).forEach(function(i){
+      var b = board.slice();
+      b[blank] = b[i]; b[i] = 0;
+      var score = chaosOf(b, N) - correctOf(b) * 1.5;
+      if(lastBoard && b.join(",") === lastBoard) score += 6; /* don't just undo yourself */
+      if(score < bestScore){ bestScore = score; bestPick = i; bestChaos = chaosOf(b, N); }
+    });
+    if(bestPick === null) return;
+    hintsUsed++;
+    clearHint();
+    var v = board[bestPick];
+    tiles[v].classList.add("hinted");
+    hintTimer = setTimeout(clearHint, 2600);
+    tone(880, .14, "sine", .10); tone(1175, .16, "sine", .07, .08);
+    var now = chaosOf(board, N);
+    say(bestChaos < now
+      ? "جرّب تزق البلاطة <b>" + v + "</b> — الفوضى هتنزل من " + now + " لـ" + bestChaos + "."
+      : "مفيش حركة بتقلل الفوضى دلوقتي، وده طبيعي. البلاطة <b>" + v + "</b> هي أقل الضرر وبتفتح الطريق.");
+    updateUI();
+  }
+
+  function onWin(){
+    won = true; gamesWon++; stopTimer(); winSound();
+    var cfg = LEVELS[N];
+    var prevBest = best[N];
+    var isRecord = !prevBest || moves < prevBest.moves || (moves === prevBest.moves && seconds < prevBest.time);
+    if(isRecord) best[N] = {moves: moves, time: seconds};
+
+    var stars = 1 + (moves <= cfg.targetMoves ? 1 : 0) + (seconds <= cfg.targetTime ? 1 : 0);
+    var starSvg = function(on){
+      return '<svg viewBox="0 0 24 24" fill="' + (on ? "#f2c14e" : "rgba(255,255,255,.22)") + '" stroke="' + (on ? "#f2c14e" : "rgba(255,255,255,.4)") + '" stroke-width="1.4" stroke-linejoin="round"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9z"/></svg>';
+    };
+    $("winStars").innerHTML = starSvg(stars >= 1) + starSvg(stars >= 2) + starSvg(stars >= 3);
+    $("winStars").setAttribute("aria-label", stars + " من 3 نجوم");
+    $("winTitle").textContent = N === 6 ? "خلّصت الكابوس؟!" : (stars === 3 ? "حلّ من كتاب الأبطال" : "المدينة رجعت!");
+    $("winText").textContent =
+      (isRecord && prevBest ? "رقم قياسي جديد ليك في المستوى ده. " : "") +
+      (stars === 3 ? "تحت هدف الحركات والوقت مع بعض — ده مش حظ، دي مهارة."
+       : stars === 2 ? "قريب من الكمال. نجمة واحدة فاضلة بينك وبين المجد."
+       : "المنارة نوّرت والمدينة استقرت. جرّب تاني بحركات أقل.");
+    $("winStats").innerHTML =
+      "<span><b>" + moves + "</b> حركة</span>" +
+      "<span><b>" + fmtTime(seconds) + "</b> وقت</span>" +
+      "<span><b>" + hintsUsed + "</b> تلميح</span>" +
+      "<span>فوضى البداية <b>" + startChaos + "</b></span>";
+    $("harderBtn").style.display = N >= 6 ? "none" : "";
+    syncOverlays(); updateUI();
+    say("خلصت في <b>" + moves + "</b> حركة و<b>" + fmtTime(seconds) + "</b>. المدينة ممتنة.");
+  }
+
+  /* ---------- panels ---------- */
+  function updateUI(){
+    var cfg = LEVELS[N];
+    var correct = correctOf(board), total = N*N - 1;
+    var pct = Math.round(correct / total * 100);
+    $("hudMoves").textContent = moves;
+    $("hudTime").textContent = fmtTime(seconds);
+    $("hudCorrect").textContent = correct + "/" + total;
+    $("hudChaos").textContent = chaosOf(board, N);
+    $("progressFill").style.width = pct + "%";
+    $("progressPct").textContent = pct + "%";
+    $("progressBar").setAttribute("aria-valuenow", pct);
+    $("undoBtn").disabled = !history.length;
+    $("hintBtn").disabled = won;
+    $("pauseBtn").disabled = !started || won;
+
+    var b = best[N];
+    $("challengeKv").innerHTML =
+      "<dt>المستوى</dt><dd>" + cfg.label + " <small>" + N + "×" + N + "</small></dd>" +
+      "<dt>نجمة الحركات</dt><dd>≤ " + cfg.targetMoves + " <small>حركة</small></dd>" +
+      "<dt>نجمة الوقت</dt><dd>≤ " + fmtTime(cfg.targetTime) + "</dd>" +
+      "<dt>حالات قابلة للحل</dt><dd>" + cfg.states + "</dd>" +
+      "<dt>أحسن حل ليك هنا</dt><dd>" + (b ? b.moves + " <small>حركة · " + fmtTime(b.time) + "</small>" : "<small>لسه ما كسبتش</small>") + "</dd>";
+
+    $("sessionKv").innerHTML =
+      "<dt>ألعاب بدأتها</dt><dd>" + gamesPlayed + "</dd>" +
+      "<dt>لوحات كمّلتها</dt><dd>" + gamesWon + "</dd>" +
+      "<dt>تلميحات اللعبة دي</dt><dd>" + hintsUsed + "</dd>" +
+      "<dt>تراجعات</dt><dd>" + undosUsed + "</dd>" +
+      "<dt>بصّات على اللوحة</dt><dd>" + peeksUsed + "</dd>" +
+      "<dt>متوسط سرعة الزق</dt><dd>" + (seconds > 4 ? (moves / (seconds/60)).toFixed(1) + " <small>حركة/دقيقة</small>" : "<small>—</small>") + "</dd>";
+  }
+
+  /* ---------- controls ---------- */
+  $("newBtn").addEventListener("click", newGame);
+  $("undoBtn").addEventListener("click", undo);
+  $("hintBtn").addEventListener("click", hint);
+  $("againBtn").addEventListener("click", newGame);
+  $("harderBtn").addEventListener("click", function(){ if(N < 6){ N++; newGame(); } });
+  $("peekBtn").addEventListener("click", function(){
+    if(won || paused) return;
+    peeking = !peeking;
+    if(peeking){ peeksUsed++; say("بص براحتك، بس الوقت لسه بيعدّ. دوس تاني عشان ترجع تلعب."); }
+    else say("رجعنا للفوضى. كمّل.");
+    syncOverlays(); updateUI();
+  });
+  function setPaused(p){
+    if(!started || won) return;
+    paused = p; peeking = false; syncOverlays();
+    say(paused ? "واقفين. الوقت مش بيتحرك." : "كمّلنا. الفراغ مستنيك.");
+  }
+  $("pauseBtn").addEventListener("click", function(){ setPaused(!paused); });
+  $("resumeBtn").addEventListener("click", function(){ setPaused(false); });
+
+  $("optNumbers").addEventListener("change", function(e){
+    boardEl.classList.toggle("hide-nums", !e.target.checked);
+    if(!e.target.checked) say("من غير أرقام؟ احترام. الرسمة هي دليلك الوحيد دلوقتي.");
+  });
+  $("optMark").addEventListener("change", function(e){
+    boardEl.classList.toggle("mark", e.target.checked);
+  });
+  $("optSound").addEventListener("change", function(e){ soundOn = e.target.checked; });
+
+  /* keyboard: arrows slide a tile in the arrow's direction */
+  function slideDirection(dir){
+    var blank = blankIndex(board);
+    var r = Math.floor(blank/N), c = blank % N, src = -1;
+    if(dir === "up"    && r < N-1) src = blank + N;
+    if(dir === "down"  && r > 0)   src = blank - N;
+    if(dir === "left"  && c < N-1) src = blank + 1;
+    if(dir === "right" && c > 0)   src = blank - 1;
+    if(src >= 0) tryMove(src);
+  }
+  document.addEventListener("keydown", function(e){
+    if(e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+    var k = e.key;
+    if(k === "ArrowUp"){ e.preventDefault(); slideDirection("up"); }
+    else if(k === "ArrowDown"){ e.preventDefault(); slideDirection("down"); }
+    else if(k === "ArrowLeft"){ e.preventDefault(); slideDirection("left"); }
+    else if(k === "ArrowRight"){ e.preventDefault(); slideDirection("right"); }
+    else if(k === "u" || k === "U") undo();
+    else if(k === "h" || k === "H") hint();
+    else if(k === "p" || k === "P") setPaused(!paused);
+  });
+
+  /* swipe on the board */
+  var touchStart = null;
+  boardEl.addEventListener("touchstart", function(e){
+    var t = e.changedTouches[0];
+    touchStart = {x: t.clientX, y: t.clientY};
+  }, {passive: true});
+  boardEl.addEventListener("touchend", function(e){
+    if(!touchStart) return;
+    var t = e.changedTouches[0];
+    var dx = t.clientX - touchStart.x, dy = t.clientY - touchStart.y;
+    touchStart = null;
+    if(Math.max(Math.abs(dx), Math.abs(dy)) < 28) return; /* a tap: let the click handle it */
+    e.preventDefault();
+    if(Math.abs(dx) > Math.abs(dy)) slideDirection(dx > 0 ? "right" : "left");
+    else slideDirection(dy > 0 ? "down" : "up");
+  }, {passive: false});
+
+  newGame();
+})();
+</script>
+</body>
+</html>
