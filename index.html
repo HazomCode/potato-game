@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="color-scheme" content="dark">
+    <link rel="icon" href="data:,">
+    <title>Mini Games</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #0f1115;
+            --card: #171a21;
+            --card-hover: #1a1e27;
+            --border: #262b36;
+            --border-hover: #4b5563;
+            --text: #e6e8ec;
+            --muted: #9ca3af;
+            --white: #ffffff;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+            min-height: 100vh;
+            padding: 3rem 1.5rem;
+            padding-bottom: calc(3rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--white);
+        }
+
+        header p {
+            margin-top: 0.45rem;
+            font-size: 0.95rem;
+            color: var(--muted);
+        }
+
+        /* ---------- Search + filters ---------- */
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .search {
+            position: relative;
+            flex: 1 1 220px;
+            min-width: 0;
+        }
+
+        .search svg {
+            position: absolute;
+            left: 0.8rem;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 17px;
+            height: 17px;
+            color: var(--muted);
+            pointer-events: none;
+        }
+
+        .search input {
+            width: 100%;
+            min-height: 42px;
+            padding: 0.6rem 2.4rem 0.6rem 2.4rem;
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font: inherit;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.15s ease;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .search input::placeholder { color: #6b7280; }
+        .search input:focus { border-color: var(--border-hover); }
+        .search input::-webkit-search-cancel-button { display: none; }
+
+        .search .clear {
+            position: absolute;
+            right: 0.3rem;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 36px;
+            height: 36px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: none;
+            border: 0;
+            border-radius: 8px;
+            color: var(--muted);
+            cursor: pointer;
+        }
+
+        .search .clear:hover { color: var(--white); }
+        .search.has-text .clear { display: flex; }
+        .search .clear svg { position: static; transform: none; width: 15px; height: 15px; }
+
+        .filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+        }
+
+        .filter-btn {
+            min-height: 42px;
+            padding: 0.5rem 0.95rem;
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            color: var(--muted);
+            font: inherit;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .filter-btn:hover { color: var(--white); border-color: var(--border-hover); }
+
+        .filter-btn[aria-pressed="true"] {
+            background-color: var(--white);
+            border-color: var(--white);
+            color: #0f1115;
+        }
+
+        .filter-btn .count {
+            margin-left: 0.35rem;
+            font-size: 0.78rem;
+            opacity: 0.65;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .filter-btn:focus-visible,
+        .card:focus-visible,
+        .empty button:focus-visible {
+            outline: 2px solid #7dd3fc;
+            outline-offset: 2px;
+        }
+
+        /* ---------- Games grid ---------- */
+
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 1.25rem;
+        }
+
+        .card {
+            --accent: #9ca3af;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            padding: 1.25rem;
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            text-decoration: none;
+            color: inherit;
+            transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+            border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+            background-color: var(--card-hover);
+        }
+
+        .card-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 0.55rem;
+        }
+
+        .icon {
+            width: 46px;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 11px;
+            color: var(--accent);
+            background-color: color-mix(in srgb, var(--accent) 13%, transparent);
+        }
+
+        .icon svg { width: 26px; height: 26px; }
+
+        .tag {
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--muted);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 0.22rem 0.6rem;
+        }
+
+        .card h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--white);
+        }
+
+        .card p {
+            font-size: 0.875rem;
+            color: var(--muted);
+            line-height: 1.45;
+        }
+
+        .card .play {
+            margin-top: auto;
+            padding-top: 0.8rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .card .play svg {
+            width: 14px;
+            height: 14px;
+            transition: transform 0.18s ease;
+        }
+
+        .card:hover .play svg { transform: translateX(3px); }
+
+        /* ---------- Empty state ---------- */
+
+        .empty {
+            display: none;
+            text-align: center;
+            padding: 3.5rem 1rem;
+            border: 1px dashed var(--border);
+            border-radius: 12px;
+        }
+
+        .empty.show { display: block; }
+
+        .empty h2 {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--white);
+            margin-bottom: 0.4rem;
+        }
+
+        .empty p { font-size: 0.9rem; color: var(--muted); }
+
+        .empty button {
+            margin-top: 1.1rem;
+            min-height: 40px;
+            padding: 0.55rem 1.1rem;
+            background-color: var(--white);
+            border: 0;
+            border-radius: 999px;
+            color: #0f1115;
+            font: inherit;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+        }
+
+        @media (max-width: 560px) {
+            body { padding: 2rem 1rem; padding-bottom: calc(2rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+            header h1 { font-size: 1.7rem; }
+            .search { flex-basis: 100%; }
+            .games-grid { gap: 0.8rem; }
+            .card { padding: 1.05rem; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .card, .card .play svg, .filter-btn, .search input { transition: none; }
+            .card:hover { transform: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Mini Games</h1>
+            <p id="subtitle">Pick a game and play.</p>
+        </header>
+
+        <div class="controls">
+            <div class="search" id="searchBox">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <path d="m20 20-3.8-3.8"></path>
+                </svg>
+                <label class="sr-only" for="search">Search games</label>
+                <input type="search" id="search" placeholder="Search games…" autocomplete="off" spellcheck="false">
+                <button class="clear" id="clearSearch" type="button" aria-label="Clear search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                        <path d="M6 6l12 12M18 6L6 18"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="filters" id="filters" role="group" aria-label="Filter by category"></div>
+        </div>
+
+        <main class="games-grid" id="grid"></main>
+
+        <div class="empty" id="empty">
+            <h2>No games found</h2>
+            <p id="emptyText">Nothing matches that search.</p>
+            <button type="button" id="reset">Show all games</button>
+        </div>
+    </div>
+
+    <script>
+        /* ============================================================
+           THE GAMES LIST — this is the only part you need to edit.
+
+           To add a game: copy one line, change the details, done.
+           The card, the search and the filter counts update by
+           themselves.
+
+             title     name shown on the card
+             file      link to the game's HTML file
+             category  "Arcade", "Puzzle" or "Casual"
+                       (a new name here makes a new filter button)
+             color     accent color for the icon and the Play link
+             icon      one of the icon names in ICONS below
+             desc      one short line about the game
+           ============================================================ */
+        var GAMES = [
+            { title: "Potato Game",  file: "./games/potato-game.html", category: "Casual", color: "#e0a458", icon: "potato",  desc: "Claim stars and coins with the potato." },
+            { title: "Snake",        file: "./games/snake.html",       category: "Arcade", color: "#4ade80", icon: "snake",   desc: "Eat, grow, and don't bite yourself. Watch for the golden apple." },
+            { title: "Tetris",       file: "./games/tetris.html",      category: "Puzzle", color: "#38bdf8", icon: "tetris",  desc: "Stack the falling blocks, clear lines, and chase the T-Spin." },
+            { title: "2048",         file: "./games/2048.html",        category: "Puzzle", color: "#fbbf24", icon: "tiles",   desc: "Slide and merge matching tiles until you reach 2048." },
+            { title: "Breakout",     file: "./games/breakout.html",    category: "Arcade", color: "#fb7185", icon: "bricks",  desc: "Smash every brick with the ball — grab power-ups along the way." },
+            { title: "Flappy",       file: "./games/flappy.html",      category: "Arcade", color: "#2dd4bf", icon: "bird",    desc: "One tap to flap. Slip between the stone columns and don't crash." },
+            { title: "Memory",       file: "./games/memory.html",      category: "Casual", color: "#c084fc", icon: "cards",   desc: "Flip the cards and find every matching pair in the night market." },
+            { title: "Minesweeper",  file: "./games/minesweeper.html", category: "Puzzle", color: "#f87171", icon: "mine",    desc: "Read the numbers, flag the mines, and clear the whole board." },
+            { title: "XO",           file: "./games/xo.html",          category: "Casual", color: "#facc15", icon: "xo",      desc: "Tic-tac-toe against the computer, up to an impossible level." },
+            { title: "Pong",         file: "./games/pong.html",        category: "Arcade", color: "#e6e8ec", icon: "pong",    desc: "The classic duel — against the computer or a friend beside you." },
+            { title: "Simon",        file: "./games/simon.html",       category: "Casual", color: "#60a5fa", icon: "simon",   desc: "Watch the colors, hear the tones, repeat the sequence." }
+        ];
+
+        /* Icons: simple line drawings, 24×24. Add your own the same way. */
+        var ICONS = {
+            potato: '<path d="M7.5 3.6c4.4-.9 11 2.2 12.7 7 1.5 4.2-1.2 8.4-6.2 9.5-5.6 1.2-11.3-1.9-12.4-6.9C.5 8.4 3 4.6 7.5 3.6Z"/><circle cx="8" cy="9" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="13.5" r="1" fill="currentColor" stroke="none"/><circle cx="9.5" cy="16" r="1" fill="currentColor" stroke="none"/>',
+            snake:  '<path d="M3.5 19h11a3.2 3.2 0 0 0 0-6.4H7.2a3.2 3.2 0 0 1 0-6.4h8.3"/><path d="M15.5 3.4h3.4a1.8 1.8 0 0 1 0 3.6h-3.4Z"/><circle cx="17.6" cy="5.2" r="0.9" fill="currentColor" stroke="none"/>',
+            tetris: '<rect x="3" y="11" width="6" height="6" rx="1"/><rect x="9" y="11" width="6" height="6" rx="1"/><rect x="15" y="11" width="6" height="6" rx="1"/><rect x="9" y="5" width="6" height="6" rx="1"/>',
+            tiles:  '<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.6"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.6" fill="currentColor" stroke="none"/>',
+            bricks: '<rect x="3" y="3.5" width="5.4" height="3.4" rx="0.8"/><rect x="9.3" y="3.5" width="5.4" height="3.4" rx="0.8"/><rect x="15.6" y="3.5" width="5.4" height="3.4" rx="0.8"/><rect x="6.2" y="7.8" width="5.4" height="3.4" rx="0.8"/><rect x="12.5" y="7.8" width="5.4" height="3.4" rx="0.8"/><circle cx="12" cy="15.4" r="1.7" fill="currentColor" stroke="none"/><path d="M6.5 20.5h11"/>',
+            bird:   '<path d="M4 13.5c0-4.4 3.4-8 7.8-8 3 0 5.4 1.6 6.7 4l2.5-.6-1.4 2.6c.2.7.3 1.4.3 2 0 4.4-3.6 7.5-8.1 7.5-1.6 0-3-.4-4.2-1.1L3.5 21l1-3.4C4.2 16.4 4 15 4 13.5Z"/><path d="M7 14.5c1.8-2 4.6-2.6 7-1.4-1 2.4-3.4 3.9-6 3.9-.6 0-1.1-.1-1.6-.3Z"/><circle cx="15.6" cy="9.6" r="1" fill="currentColor" stroke="none"/>',
+            cards:  '<rect x="3.5" y="6.5" width="11" height="14.5" rx="2" transform="rotate(-8 9 13.75)"/><rect x="9.5" y="3" width="11" height="14.5" rx="2" fill="#171a21" transform="rotate(7 15 10.25)"/><path d="m15 6.6.9 1.9 2.1.3-1.5 1.5.35 2.1L15 11.4l-1.85 1 .35-2.1-1.5-1.5 2.1-.3Z"/>',
+            mine:   '<circle cx="12" cy="12" r="5.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/><circle cx="10.2" cy="10.2" r="1.1" fill="currentColor" stroke="none"/>',
+            xo:     '<path d="M3.5 7.5l7 9M10.5 7.5l-7 9"/><circle cx="17" cy="12" r="4.2"/>',
+            pong:   '<path d="M12 3.5v2.4M12 8.3v2.4M12 13.1v2.4M12 17.9v2.4" stroke-dasharray="0"/><rect x="3" y="6" width="2.4" height="7" rx="1.2" fill="currentColor" stroke="none"/><rect x="18.6" y="11" width="2.4" height="7" rx="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8" r="1.8" fill="currentColor" stroke="none"/>',
+            simon:  '<path d="M10.6 3.2A8.8 8.8 0 0 0 3.2 10.6h7.4Z"/><path d="M13.4 3.2a8.8 8.8 0 0 1 7.4 7.4h-7.4Z" fill="currentColor" stroke="none"/><path d="M3.2 13.4a8.8 8.8 0 0 0 7.4 7.4v-7.4Z"/><path d="M20.8 13.4a8.8 8.8 0 0 1-7.4 7.4v-7.4Z"/>'
+        };
+
+        var grid = document.getElementById("grid");
+        var empty = document.getElementById("empty");
+        var emptyText = document.getElementById("emptyText");
+        var searchInput = document.getElementById("search");
+        var searchBox = document.getElementById("searchBox");
+        var filtersBox = document.getElementById("filters");
+        var activeCategory = "All";
+
+        function iconSvg(name) {
+            return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" ' +
+                   'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                   (ICONS[name] || ICONS.tiles) + "</svg>";
+        }
+
+        /* Filter buttons come from the list itself: All + each category used. */
+        function categories() {
+            var seen = [];
+            GAMES.forEach(function (g) {
+                if (seen.indexOf(g.category) === -1) seen.push(g.category);
+            });
+            var order = ["Arcade", "Puzzle", "Casual"];
+            seen.sort(function (a, b) {
+                var ia = order.indexOf(a), ib = order.indexOf(b);
+                if (ia === -1) ia = order.length;
+                if (ib === -1) ib = order.length;
+                return ia - ib || a.localeCompare(b);
+            });
+            return ["All"].concat(seen);
+        }
+
+        function countFor(cat) {
+            if (cat === "All") return GAMES.length;
+            return GAMES.filter(function (g) { return g.category === cat; }).length;
+        }
+
+        function renderFilters() {
+            filtersBox.innerHTML = "";
+            categories().forEach(function (cat) {
+                var btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "filter-btn";
+                btn.setAttribute("aria-pressed", cat === activeCategory ? "true" : "false");
+                btn.appendChild(document.createTextNode(cat));
+                var n = document.createElement("span");
+                n.className = "count";
+                n.textContent = countFor(cat);
+                btn.appendChild(n);
+                btn.addEventListener("click", function () {
+                    activeCategory = cat;
+                    renderFilters();
+                    renderGames();
+                });
+                filtersBox.appendChild(btn);
+            });
+        }
+
+        function makeCard(game) {
+            var a = document.createElement("a");
+            a.className = "card";
+            a.href = game.file;
+            a.style.setProperty("--accent", game.color);
+
+            var top = document.createElement("div");
+            top.className = "card-top";
+            var icon = document.createElement("span");
+            icon.className = "icon";
+            icon.innerHTML = iconSvg(game.icon);
+            var tag = document.createElement("span");
+            tag.className = "tag";
+            tag.textContent = game.category;
+            top.appendChild(icon);
+            top.appendChild(tag);
+
+            var h2 = document.createElement("h2");
+            h2.textContent = game.title;
+
+            var p = document.createElement("p");
+            p.textContent = game.desc;
+
+            var play = document.createElement("span");
+            play.className = "play";
+            play.innerHTML = "Play " +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
+                'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                '<path d="M4 12h15M13 5.5 19.5 12 13 18.5"/></svg>';
+
+            a.appendChild(top);
+            a.appendChild(h2);
+            a.appendChild(p);
+            a.appendChild(play);
+            return a;
+        }
+
+        function renderGames() {
+            var q = searchInput.value.trim().toLowerCase();
+            var shown = GAMES.filter(function (g) {
+                if (activeCategory !== "All" && g.category !== activeCategory) return false;
+                if (!q) return true;
+                return (g.title + " " + g.desc + " " + g.category).toLowerCase().indexOf(q) !== -1;
+            });
+
+            grid.innerHTML = "";
+            shown.forEach(function (g) { grid.appendChild(makeCard(g)); });
+
+            empty.classList.toggle("show", shown.length === 0);
+            grid.style.display = shown.length === 0 ? "none" : "";
+            if (shown.length === 0) {
+                emptyText.textContent = q
+                    ? 'Nothing matches "' + searchInput.value.trim() + '"' +
+                      (activeCategory !== "All" ? " in " + activeCategory : "") + "."
+                    : "There are no games in this category yet.";
+            }
+        }
+
+        function reset() {
+            searchInput.value = "";
+            searchBox.classList.remove("has-text");
+            activeCategory = "All";
+            renderFilters();
+            renderGames();
+        }
+
+        searchInput.addEventListener("input", function () {
+            searchBox.classList.toggle("has-text", searchInput.value.length > 0);
+            renderGames();
+        });
+
+        document.getElementById("clearSearch").addEventListener("click", function () {
+            searchInput.value = "";
+            searchBox.classList.remove("has-text");
+            renderGames();
+            searchInput.focus();
+        });
+
+        document.getElementById("reset").addEventListener("click", reset);
+
+        /* Press / anywhere to jump into the search box, Esc to clear it. */
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "/" && document.activeElement !== searchInput) {
+                e.preventDefault();
+                searchInput.focus();
+            } else if (e.key === "Escape" && document.activeElement === searchInput) {
+                searchInput.value = "";
+                searchBox.classList.remove("has-text");
+                renderGames();
+                searchInput.blur();
+            }
+        });
+
+        document.getElementById("subtitle").textContent =
+            GAMES.length + " games, no downloads. Pick one and play.";
+
+        renderFilters();
+        renderGames();
+    </script>
+</body>
+</html>

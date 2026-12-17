@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Minesweeper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Changa:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+</style>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#dfe8e2; --bg2:#cddcd2;
+    --panel:#f4f7f2; --panel2:#e7eee6;
+    --ink:#16241d; --muted:#5b6d62;
+    --line:#b9c9bc;
+    --tile:#3f6b57; --tile-hi:#54856d; --tile-lo:#2c4f3f;
+    --open:#eef2e9; --open-line:#d3ddd0;
+    --accent:#d95d28; --accent-ink:#fff7f0;
+    --gold:#c98a12; --danger:#c62f22; --good:#1e7a4c;
+    --board:#243b30;
+    --shadow:0 18px 40px rgba(22,42,32,.16);
+    --n1:#1d63c9; --n2:#177a44; --n3:#d13a24; --n4:#5b2ea6;
+    --n5:#9a4a08; --n6:#067a7a; --n7:#222; --n8:#666;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1712; --bg2:#122019;
+      --panel:#17241c; --panel2:#1c2c22;
+      --ink:#e8f0e8; --muted:#9db3a4;
+      --line:#2c4134;
+      --tile:#2e5a45; --tile-hi:#3d7158; --tile-lo:#1f4231;
+      --open:#1a2920; --open-line:#26392c;
+      --accent:#e8703a; --accent-ink:#1c0f07;
+      --gold:#e2ab3a; --danger:#f0604c; --good:#4cc07f;
+      --board:#08110c;
+      --shadow:0 18px 40px rgba(0,0,0,.45);
+      --n1:#6aa9ff; --n2:#4cc07f; --n3:#ff7a63; --n4:#b794ff;
+      --n5:#f0a35e; --n6:#3fd0d0; --n7:#e8e8e8; --n8:#aaa;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; color:var(--ink);
+    font-family:"Rubik",system-ui,sans-serif;
+    background:
+      radial-gradient(700px 420px at 85% -60px, var(--bg2), transparent 70%),
+      repeating-linear-gradient(0deg, transparent 0 47px, color-mix(in srgb, var(--line) 34%, transparent) 47px 48px),
+      repeating-linear-gradient(90deg, transparent 0 47px, color-mix(in srgb, var(--line) 34%, transparent) 47px 48px),
+      var(--bg);
+    min-height:100dvh;
+  }
+  main{max-width:1020px;margin:0 auto;padding:22px 16px 40px}
+  .layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:22px;align-items:start}
+
+  /* ---- side panel ---- */
+  .panel{
+    background:var(--panel);border:1px solid var(--line);border-radius:20px;
+    padding:20px;box-shadow:var(--shadow);position:sticky;top:18px;
+  }
+  h1{font-family:"Changa",sans-serif;font-size:1.65rem;line-height:1.25;margin:0 0 6px;font-weight:700}
+  .lede{color:var(--muted);font-size:.92rem;line-height:1.7;margin:0 0 18px}
+  .label{font-size:.8rem;font-weight:700;color:var(--muted);margin:0 0 8px}
+
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:4px;margin-bottom:6px}
+  .seg button{
+    border:0;background:transparent;color:var(--muted);cursor:pointer;border-radius:9px;
+    padding:8px 2px;font:inherit;font-weight:700;font-size:.9rem;min-height:44px;line-height:1.2;
+  }
+  .seg button small{display:block;font-size:.68rem;font-weight:500;opacity:.8;direction:ltr}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+  .seg button:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 6px}
+  .mode{
+    display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;
+    border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);
+    border-radius:13px;padding:10px 6px;font:inherit;font-weight:700;font-size:.95rem;min-height:50px;
+  }
+  .mode svg{width:20px;height:20px;flex:none}
+  .mode[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .hint{font-size:.78rem;color:var(--muted);line-height:1.7;margin:6px 0 0}
+
+  .rowbtns{display:flex;gap:8px;margin-top:16px}
+  .restart{
+    flex:1;border:0;cursor:pointer;border-radius:13px;padding:12px;min-height:50px;
+    background:var(--ink);color:var(--panel);font:inherit;font-weight:700;font-size:1rem;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .restart:active{transform:translateY(1px)}
+  .restart svg{width:19px;height:19px}
+  .iconbtn{
+    width:50px;min-height:50px;flex:none;cursor:pointer;border-radius:13px;
+    border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);
+    display:grid;place-items:center;padding:0;
+  }
+  .iconbtn svg{width:21px;height:21px}
+  .iconbtn[aria-pressed="false"]{color:var(--muted)}
+  .iconbtn[aria-pressed="false"] .waves{display:none}
+  .iconbtn[aria-pressed="true"] .slash{display:none}
+
+  details{margin-top:18px;border-top:1px solid var(--line);padding-top:6px}
+  summary{cursor:pointer;font-weight:700;font-size:.92rem;padding:10px 0;min-height:40px}
+  details ul{margin:4px 0 6px;padding-inline-start:18px;color:var(--muted);font-size:.86rem;line-height:1.9}
+  details b{color:var(--ink)}
+
+  /* ---- board column ---- */
+  .stage{min-width:0}
+  .hud{
+    display:flex;align-items:stretch;gap:10px;margin:0 auto 12px;max-width:520px;
+  }
+  .stat{
+    flex:1;background:var(--board);border-radius:14px;padding:8px 12px 7px;
+    display:flex;flex-direction:column;align-items:center;gap:0;min-width:0;
+  }
+  .stat .v{
+    font-family:"Changa",sans-serif;font-weight:700;font-size:1.7rem;line-height:1.1;
+    color:#ffb27a;direction:ltr;font-variant-numeric:tabular-nums;letter-spacing:1px;
+  }
+  .stat .k{font-size:.7rem;color:#9db3a4;font-weight:700}
+  .face{
+    width:64px;flex:none;border:0;cursor:pointer;border-radius:14px;padding:0;
+    background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);
+    display:grid;place-items:center;font-size:1.9rem;line-height:1;min-height:58px;
+  }
+  .face:active{transform:scale(.96)}
+
+  .status{
+    max-width:520px;margin:0 auto 12px;text-align:center;min-height:1.6em;
+    font-weight:700;font-size:1rem;
+  }
+  .status.win{color:var(--good)}
+  .status.lose{color:var(--danger)}
+
+  .boardwrap{
+    max-width:520px;margin:0 auto;background:var(--board);border-radius:18px;
+    padding:10px;box-shadow:var(--shadow);position:relative;
+  }
+  .boardwrap::before,.boardwrap::after{
+    content:"";position:absolute;width:9px;height:9px;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%, #cfd8cf, #5d6d62);
+    top:5px;
+  }
+  .boardwrap::before{inset-inline-start:6px}
+  .boardwrap::after{inset-inline-end:6px}
+  #board{
+    direction:ltr;display:grid;gap:3px;
+    grid-template-columns:repeat(9,1fr);
+    touch-action:manipulation;-webkit-user-select:none;user-select:none;
+    -webkit-touch-callout:none;
+  }
+  .cell{
+    aspect-ratio:1;border:0;padding:0;cursor:pointer;border-radius:7px;min-height:0;
+    display:grid;place-items:center;position:relative;
+    font-family:"Changa",sans-serif;font-weight:700;
+    font-size:clamp(17px,5.2vw,24px);line-height:1;
+    background:linear-gradient(145deg,var(--tile-hi),var(--tile) 55%,var(--tile-lo));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.28), inset 0 -2px 0 rgba(0,0,0,.22);
+    color:var(--ink);transition:filter .08s;
+  }
+  @media (hover:hover){ .cell:not(.open):hover{filter:brightness(1.14)} }
+  .cell:active:not(.open){filter:brightness(.92)}
+  .cell.open{
+    background:var(--open);cursor:default;
+    box-shadow:inset 0 0 0 1px var(--open-line);
+    animation:pop .18s ease both;
+  }
+  .cell.open.num{cursor:pointer}
+  @keyframes pop{from{transform:scale(.82)}to{transform:scale(1)}}
+  .cell svg{width:68%;height:68%;pointer-events:none}
+  .cell .flagic{animation:plant .16s ease both}
+  @keyframes plant{from{transform:translateY(-5px) scale(.7)}to{transform:none}}
+  .cell.boom{background:var(--danger);box-shadow:none}
+  .cell.wrong::after{
+    content:"✕";position:absolute;inset:0;display:grid;place-items:center;
+    color:var(--danger);font-size:1.3em;font-family:"Rubik",sans-serif;font-weight:700;
+  }
+  .n1{color:var(--n1)} .n2{color:var(--n2)} .n3{color:var(--n3)} .n4{color:var(--n4)}
+  .n5{color:var(--n5)} .n6{color:var(--n6)} .n7{color:var(--n7)} .n8{color:var(--n8)}
+
+  .shake{animation:shake .45s ease}
+  @keyframes shake{
+    0%,100%{transform:none} 18%{transform:translate(-6px,2px)}
+    38%{transform:translate(6px,-2px)} 58%{transform:translate(-4px,-1px)}
+    78%{transform:translate(4px,1px)}
+  }
+  .best{text-align:center;color:var(--muted);font-size:.84rem;margin:14px auto 0;max-width:520px;min-height:1.3em}
+  .best b{color:var(--gold);direction:ltr;display:inline-block}
+
+  @media (max-width:780px){
+    main{padding:14px 6px 34px}
+    .layout{grid-template-columns:minmax(0,1fr);gap:14px}
+    .stage{order:-1}
+    .panel{position:static;padding:16px 14px;margin:0 4px}
+    h1{font-size:1.35rem}
+    .lede{margin-bottom:14px}
+    .boardwrap{padding:5px;border-radius:14px}
+    #board{gap:2px}
+    .cell{border-radius:6px}
+    .hud,.status{margin-inline:4px;max-width:none}
+    .boardwrap::before,.boardwrap::after{display:none}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .cell.open,.cell .flagic,.shake{animation:none}
+    *{transition:none !important}
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="layout">
+
+    <section class="panel" aria-label="إعدادات اللعبة">
+      <h1>طهّر الحقل… من غير ما تدوس على لغم</h1>
+      <p class="lede">كل رقم بيقولك كام لغم مستخبي حوالين الخانة دي. فكّر، علّم على المشبوه بعلم، واحفر في الأمان. أول ضغطة دايمًا آمنة.</p>
+
+      <p class="label" id="diffLabel">مستوى الصعوبة</p>
+      <div class="seg" role="group" aria-labelledby="diffLabel" id="diffs">
+        <button type="button" data-diff="easy" aria-pressed="true">سهل<small>9×9 · 10 💣</small></button>
+        <button type="button" data-diff="med" aria-pressed="false">متوسط<small>9×14 · 24 💣</small></button>
+        <button type="button" data-diff="hard" aria-pressed="false">صعب<small>9×18 · 40 💣</small></button>
+      </div>
+
+      <div class="modes" role="group" aria-label="أداة اللعب">
+        <button type="button" class="mode" id="modeDig" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 3.5l6 6"/><path d="M13 5l6 6-2.5 2.5-6-6z"/><path d="M10.5 8L4 14.5c-1.8 1.8-1.8 4.7 0 6.5 1.8 1.8 4.7 1.8 6.5 0L17 14.5"/></svg>
+          احفر
+        </button>
+        <button type="button" class="mode" id="modeFlag" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5" fill="currentColor" stroke="none"/></svg>
+          علم
+        </button>
+      </div>
+      <p class="hint">على الموبايل: ضغطة طويلة على أي خانة بتحط علم على طول، من غير ما تبدّل الأداة.</p>
+
+      <div class="rowbtns">
+        <button type="button" class="restart" id="restart">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v4h-4"/></svg>
+          لعبة جديدة
+        </button>
+        <button type="button" class="iconbtn" id="sound" aria-pressed="true" aria-label="الصوت">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/>
+            <g class="waves"><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></g>
+            <path class="slash" d="M16 9l6 6M22 9l-6 6"/>
+          </svg>
+        </button>
+      </div>
+
+      <details>
+        <summary>إزاي تلعب؟</summary>
+        <ul>
+          <li><b>احفر</b> في خانة عشان تكشفها. لو فاضية، المنطقة اللي حواليها بتتفتح لوحدها.</li>
+          <li><b>الرقم</b> = عدد الألغام في الـ8 خانات اللي حوالين الخانة دي.</li>
+          <li><b>العلم</b> بيتحط على الخانة اللي متأكد إن فيها لغم: ضغطة طويلة، أو كليك يمين، أو أداة العلم.</li>
+          <li><b>حركة المحترفين:</b> دوس على رقم مكشوف بعد ما علّمت على كل ألغامه، وباقي جيرانه هيتفتحوا مرة واحدة.</li>
+          <li>تكسب لما تكشف كل الخانات الآمنة. لغم واحد غلط… وخلاص.</li>
+        </ul>
+      </details>
+    </section>
+
+    <section class="stage" aria-label="حقل الألغام">
+      <div class="hud">
+        <div class="stat"><span class="v" id="mineCount">010</span><span class="k">ألغام باقية</span></div>
+        <button type="button" class="face" id="face" aria-label="ابدأ من جديد">🙂</button>
+        <div class="stat"><span class="v" id="timer">000</span><span class="k">الوقت</span></div>
+      </div>
+      <p class="status" id="status" role="status">دوس على أي خانة عشان تبدأ</p>
+      <div class="boardwrap" id="boardwrap">
+        <div id="board" role="grid" aria-label="شبكة حقل الألغام"></div>
+      </div>
+      <p class="best" id="best"></p>
+    </section>
+
+  </div>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var DIFFS = {
+    easy:{rows:9,  cols:9, mines:10, name:"السهل"},
+    med: {rows:14, cols:9, mines:24, name:"المتوسط"},
+    hard:{rows:18, cols:9, mines:40, name:"الصعب"}
+  };
+  var FLAG = '<svg class="flagic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22V3" stroke="#2b2b2b" stroke-width="2.4" stroke-linecap="round"/><path d="M6 3.5h12.5l-3 4.2 3 4.3H6z" fill="#e03a22"/><ellipse cx="6" cy="22" rx="4" ry="1.4" fill="rgba(0,0,0,.3)"/></svg>';
+  var MINE = '<svg viewBox="0 0 24 24" aria-hidden="true"><g stroke="#1c1c1c" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/></g><circle cx="12" cy="12" r="6.4" fill="#1c1c1c"/><circle cx="9.6" cy="9.6" r="1.9" fill="#e8e8e8"/></svg>';
+
+  var boardEl = document.getElementById("board");
+  var wrapEl  = document.getElementById("boardwrap");
+  var statusEl= document.getElementById("status");
+  var faceEl  = document.getElementById("face");
+  var mineEl  = document.getElementById("mineCount");
+  var timerEl = document.getElementById("timer");
+  var bestEl  = document.getElementById("best");
+
+  var diffKey = "easy", mode = "dig", soundOn = true;
+  var cells = [], cellEls = [], rows = 0, cols = 0, totalMines = 0;
+  var planted = false, over = false, revealedCount = 0, flagCount = 0;
+  var seconds = 0, tick = null, bests = {};
+
+  /* ---------- sound (tiny WebAudio blips) ---------- */
+  var actx = null;
+  function beep(freq, dur, type, gain, when){
+    if(!soundOn) return;
+    try{
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if(actx.state === "suspended") actx.resume();
+      var t = actx.currentTime + (when || 0);
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(gain || .06, t);
+      g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t); o.stop(t + dur + .02);
+    }catch(e){}
+  }
+  function sDig(){ beep(220 + Math.random()*60, .07, "triangle", .05); }
+  function sFlag(){ beep(660, .08, "sine", .06); beep(880, .09, "sine", .05, .05); }
+  function sBoom(){
+    if(!soundOn) return;
+    try{
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if(actx.state === "suspended") actx.resume();
+      var n = actx.sampleRate * .5, buf = actx.createBuffer(1, n, actx.sampleRate);
+      var d = buf.getChannelData(0);
+      for(var i=0;i<n;i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/n, 1.6);
+      var src = actx.createBufferSource(); src.buffer = buf;
+      var f = actx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 420;
+      var g = actx.createGain(); g.gain.value = .5;
+      src.connect(f); f.connect(g); g.connect(actx.destination); src.start();
+    }catch(e){}
+  }
+  function sWin(){ [523,659,784,1047].forEach(function(f,i){ beep(f,.22,"triangle",.07,i*.11); }); }
+  function buzz(ms){ if(navigator.vibrate) navigator.vibrate(ms); }
+
+  /* ---------- helpers ---------- */
+  function idx(r,c){ return r*cols + c; }
+  function neighbors(i){
+    var r = Math.floor(i/cols), c = i%cols, out = [];
+    for(var dr=-1;dr<=1;dr++) for(var dc=-1;dc<=1;dc++){
+      if(!dr && !dc) continue;
+      var nr=r+dr, nc=c+dc;
+      if(nr>=0 && nr<rows && nc>=0 && nc<cols) out.push(idx(nr,nc));
+    }
+    return out;
+  }
+  function pad(n){
+    if(n < 0) return "-" + String(Math.min(99,-n)).padStart(2,"0");
+    return String(Math.min(999,n)).padStart(3,"0");
+  }
+  function fmtTime(s){
+    var m = Math.floor(s/60), r = s%60;
+    return m ? m + ":" + String(r).padStart(2,"0") : r + " ثانية";
+  }
+  function setStatus(text, cls){
+    statusEl.textContent = text;
+    statusEl.className = "status" + (cls ? " " + cls : "");
+  }
+  function updateHud(){
+    mineEl.textContent = pad(totalMines - flagCount);
+    timerEl.textContent = pad(seconds);
+  }
+  function showBest(){
+    var b = bests[diffKey];
+    bestEl.innerHTML = b
+      ? "أحسن وقت ليك في المستوى " + DIFFS[diffKey].name + " الجلسة دي: <b>" + fmtTime(b) + "</b>"
+      : "";
+  }
+
+  /* ---------- game setup ---------- */
+  function newGame(){
+    var d = DIFFS[diffKey];
+    rows = d.rows; cols = d.cols; totalMines = d.mines;
+    planted = false; over = false; revealedCount = 0; flagCount = 0; seconds = 0;
+    clearInterval(tick); tick = null;
+    cells = []; cellEls = [];
+    boardEl.innerHTML = "";
+    boardEl.style.gridTemplateColumns = "repeat(" + cols + ",1fr)";
+    for(var i=0;i<rows*cols;i++){
+      cells.push({mine:false, open:false, flag:false, adj:0});
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "cell"; b.dataset.i = i;
+      b.setAttribute("role","gridcell");
+      b.setAttribute("aria-label","خانة مقفولة");
+      boardEl.appendChild(b);
+      cellEls.push(b);
+    }
+    faceEl.textContent = "🙂";
+    wrapEl.classList.remove("shake");
+    setStatus("دوس على أي خانة عشان تبدأ");
+    updateHud(); showBest();
+  }
+
+  function plantMines(safe){
+    var banned = {};
+    banned[safe] = true;
+    neighbors(safe).forEach(function(n){ banned[n] = true; });
+    var pool = [];
+    for(var i=0;i<cells.length;i++) if(!banned[i]) pool.push(i);
+    for(var k=pool.length-1;k>0;k--){
+      var j = Math.floor(Math.random()*(k+1)), t = pool[k];
+      pool[k] = pool[j]; pool[j] = t;
+    }
+    pool.slice(0,totalMines).forEach(function(i){ cells[i].mine = true; });
+    cells.forEach(function(cell,i){
+      cell.adj = neighbors(i).filter(function(n){ return cells[n].mine; }).length;
+    });
+    planted = true;
+  }
+
+  function startTimer(){
+    if(tick) return;
+    tick = setInterval(function(){ seconds++; timerEl.textContent = pad(seconds); }, 1000);
+  }
+
+  /* ---------- rendering one cell ---------- */
+  function paint(i){
+    var cell = cells[i], el = cellEls[i];
+    el.className = "cell";
+    el.innerHTML = "";
+    if(cell.open){
+      el.classList.add("open");
+      if(cell.mine){
+        el.innerHTML = MINE;
+        if(cell.boom) el.classList.add("boom");
+        el.setAttribute("aria-label","لغم");
+      } else if(cell.adj > 0){
+        el.classList.add("num","n"+cell.adj);
+        el.textContent = cell.adj;
+        el.setAttribute("aria-label","حواليها " + cell.adj + " لغم");
+      } else {
+        el.setAttribute("aria-label","خانة فاضية");
+      }
+    } else if(cell.flag){
+      el.innerHTML = FLAG;
+      if(cell.wrong) el.classList.add("wrong");
+      el.setAttribute("aria-label","عليها علم");
+    } else {
+      el.setAttribute("aria-label","خانة مقفولة");
+    }
+  }
+
+  /* ---------- moves ---------- */
+  function reveal(i){
+    var stack = [i], opened = 0;
+    while(stack.length){
+      var cur = stack.pop(), cell = cells[cur];
+      if(cell.open || cell.flag) continue;
+      cell.open = true; opened++;
+      if(!cell.mine){
+        revealedCount++;
+        if(cell.adj === 0) neighbors(cur).forEach(function(n){ if(!cells[n].open) stack.push(n); });
+      }
+      paint(cur);
+    }
+    return opened;
+  }
+
+  function dig(i){
+    if(over) return;
+    var cell = cells[i];
+    if(cell.flag) return;
+    if(cell.open){ chord(i); return; }
+    if(!planted){ plantMines(i); startTimer(); setStatus("الحقل جاهز… خلّي بالك من الأرقام"); }
+    if(cell.mine){ lose(i); return; }
+    reveal(i); sDig(); buzz(8);
+    checkWin();
+  }
+
+  function chord(i){
+    var cell = cells[i];
+    if(!cell.adj) return;
+    var ns = neighbors(i);
+    var flags = ns.filter(function(n){ return cells[n].flag; }).length;
+    if(flags !== cell.adj){ beep(160,.06,"square",.025); return; }
+    var targets = ns.filter(function(n){ return !cells[n].open && !cells[n].flag; });
+    if(!targets.length) return;
+    for(var k=0;k<targets.length;k++){
+      if(cells[targets[k]].mine){ lose(targets[k]); return; }
+      reveal(targets[k]);
+    }
+    sDig(); buzz(8);
+    checkWin();
+  }
+
+  function toggleFlag(i){
+    if(over) return;
+    var cell = cells[i];
+    if(cell.open) return;
+    cell.flag = !cell.flag;
+    flagCount += cell.flag ? 1 : -1;
+    paint(i); updateHud();
+    if(cell.flag){ sFlag(); buzz(14); } else { beep(330,.06,"sine",.04); }
+  }
+
+  function lose(boomIdx){
+    over = true; clearInterval(tick); tick = null;
+    cells[boomIdx].boom = true;
+    cells.forEach(function(cell,i){
+      if(cell.mine && !cell.flag) cell.open = true;
+      if(!cell.mine && cell.flag) cell.wrong = true;
+      paint(i);
+    });
+    faceEl.textContent = "😵";
+    wrapEl.classList.remove("shake"); void wrapEl.offsetWidth; wrapEl.classList.add("shake");
+    sBoom(); buzz([60,40,120]);
+    setStatus("بوووم! دوست على لغم بعد " + fmtTime(seconds) + " — جرّب تاني", "lose");
+  }
+
+  function checkWin(){
+    if(revealedCount !== rows*cols - totalMines) return;
+    over = true; clearInterval(tick); tick = null;
+    cells.forEach(function(cell,i){
+      if(cell.mine && !cell.flag){ cell.flag = true; flagCount++; paint(i); }
+    });
+    updateHud();
+    faceEl.textContent = "😎";
+    sWin(); buzz([30,40,30,40,80]);
+    var prev = bests[diffKey];
+    if(!prev || seconds < prev) bests[diffKey] = seconds;
+    setStatus("كسبت! طهّرت الحقل كله في " + fmtTime(seconds) + (prev && seconds < prev ? " — رقم قياسي جديد 🏆" : ""), "win");
+    showBest();
+  }
+
+  /* ---------- input: tap, long-press, right-click ---------- */
+  var pressTimer = null, longFired = false, pressIdx = null;
+
+  boardEl.addEventListener("pointerdown", function(e){
+    var el = e.target.closest(".cell"); if(!el) return;
+    pressIdx = +el.dataset.i; longFired = false;
+    if(!over && !cells[pressIdx].open) faceEl.textContent = "😮";
+    clearTimeout(pressTimer);
+    if(e.pointerType !== "mouse"){
+      pressTimer = setTimeout(function(){
+        longFired = true;
+        toggleFlag(pressIdx);
+        if(!over) faceEl.textContent = "🙂";
+      }, 420);
+    }
+  });
+  function endPress(){
+    clearTimeout(pressTimer);
+    if(!over) faceEl.textContent = "🙂";
+  }
+  boardEl.addEventListener("pointerup", endPress);
+  boardEl.addEventListener("pointercancel", endPress);
+  boardEl.addEventListener("pointerleave", endPress);
+
+  boardEl.addEventListener("click", function(e){
+    var el = e.target.closest(".cell"); if(!el) return;
+    if(longFired){ longFired = false; return; }
+    var i = +el.dataset.i;
+    if(mode === "flag" && !cells[i].open) toggleFlag(i);
+    else dig(i);
+  });
+  boardEl.addEventListener("contextmenu", function(e){
+    e.preventDefault();
+    var el = e.target.closest(".cell"); if(!el) return;
+    if(longFired) return;
+    if(e.pointerType && e.pointerType !== "mouse") return;
+    toggleFlag(+el.dataset.i);
+  });
+
+  /* keyboard: arrows move, F flags */
+  boardEl.addEventListener("keydown", function(e){
+    var el = e.target.closest(".cell"); if(!el) return;
+    var i = +el.dataset.i, r = Math.floor(i/cols), c = i%cols, t = null;
+    if(e.key === "ArrowRight") t = idx(r, Math.min(cols-1,c+1));
+    else if(e.key === "ArrowLeft") t = idx(r, Math.max(0,c-1));
+    else if(e.key === "ArrowDown") t = idx(Math.min(rows-1,r+1), c);
+    else if(e.key === "ArrowUp") t = idx(Math.max(0,r-1), c);
+    else if(e.key === "f" || e.key === "F"){ toggleFlag(i); e.preventDefault(); return; }
+    if(t !== null){ e.preventDefault(); cellEls[t].focus(); }
+  });
+
+  /* ---------- controls ---------- */
+  document.getElementById("diffs").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-diff]"); if(!b) return;
+    diffKey = b.dataset.diff;
+    this.querySelectorAll("button").forEach(function(x){
+      x.setAttribute("aria-pressed", x === b ? "true" : "false");
+    });
+    newGame();
+  });
+  var digBtn = document.getElementById("modeDig"), flagBtn = document.getElementById("modeFlag");
+  function setMode(m){
+    mode = m;
+    digBtn.setAttribute("aria-pressed", m === "dig" ? "true" : "false");
+    flagBtn.setAttribute("aria-pressed", m === "flag" ? "true" : "false");
+  }
+  digBtn.addEventListener("click", function(){ setMode("dig"); });
+  flagBtn.addEventListener("click", function(){ setMode("flag"); });
+  document.getElementById("restart").addEventListener("click", newGame);
+  faceEl.addEventListener("click", newGame);
+  var soundBtn = document.getElementById("sound");
+  soundBtn.addEventListener("click", function(){
+    soundOn = !soundOn;
+    soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+    if(soundOn) sFlag();
+  });
+
+  newGame();
+})();
+</script>
+</body>
+</html>

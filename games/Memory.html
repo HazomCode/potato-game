@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Memory</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Changa:wght@500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #e6efec;
+        --dot: rgba(13, 59, 62, 0.10);
+        --ink: #12323b;
+        --muted: #55707a;
+        --panel: #0d3b3e;
+        --panel-2: #0a2f33;
+        --panel-ink: #fdf3dd;
+        --panel-muted: #a8c8c2;
+        --tile: rgba(253, 243, 221, 0.08);
+        --tile-line: rgba(253, 243, 221, 0.14);
+        --card-face: #fffdf6;
+        --card-back: #173a5e;
+        --card-back-2: #102a47;
+        --gold: #e0a51f;
+        --coral: #e4572e;
+        --coral-dark: #c7431f;
+        --teal: #0e7c7b;
+        --shadow: 0 18px 40px rgba(10, 42, 51, 0.16);
+        --card-shadow: 0 6px 14px rgba(10, 42, 51, 0.18);
+        --overlay: rgba(7, 24, 33, 0.62);
+        --sheet: #fffdf6;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0a141f;
+          --dot: rgba(224, 165, 31, 0.13);
+          --ink: #eaf4f2;
+          --muted: #93aeba;
+          --panel: #10333d;
+          --panel-2: #0c2831;
+          --card-face: #f6eeda;
+          --card-back: #1b4066;
+          --card-back-2: #122c49;
+          --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+          --card-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+          --overlay: rgba(3, 8, 14, 0.72);
+          --sheet: #132a3a;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        font-family: "Tajawal", system-ui, sans-serif;
+        color: var(--ink);
+        background-color: var(--bg);
+        background-image: radial-gradient(var(--dot) 1.6px, transparent 1.7px);
+        background-size: 26px 26px;
+      }
+      /* Striped market awning across the very top */
+      .awning {
+        height: 18px;
+        background: repeating-linear-gradient(
+          90deg,
+          var(--teal) 0 34px,
+          #fdf3dd 34px 68px,
+          var(--coral) 68px 102px,
+          #fdf3dd 102px 136px
+        );
+        box-shadow: 0 3px 0 rgba(10, 42, 51, 0.18);
+      }
+      main {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 26px 20px 40px;
+        display: grid;
+        grid-template-columns: 318px 1fr;
+        gap: 28px;
+        align-items: start;
+      }
+
+      /* ---------- Panel ---------- */
+      .panel {
+        background: linear-gradient(165deg, var(--panel), var(--panel-2));
+        color: var(--panel-ink);
+        border-radius: 22px;
+        padding: 24px 22px 22px;
+        box-shadow: var(--shadow);
+        position: sticky;
+        top: 22px;
+        overflow: hidden;
+      }
+      .panel::before {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        top: 0;
+        height: 5px;
+        background: repeating-linear-gradient(90deg, var(--gold) 0 14px, transparent 14px 28px);
+        opacity: 0.85;
+      }
+      .stall {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        color: var(--gold);
+        font-weight: 800;
+        font-size: 0.92rem;
+      }
+      .stall svg { width: 22px; height: 22px; flex: none; }
+      h1 {
+        font-family: "Changa", "Tajawal", sans-serif;
+        font-size: 2.15rem;
+        font-weight: 800;
+        line-height: 1.15;
+        margin: 6px 0 8px;
+      }
+      .how {
+        margin: 0 0 20px;
+        color: var(--panel-muted);
+        font-size: 0.98rem;
+        line-height: 1.65;
+      }
+      .levels {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        background: rgba(0, 0, 0, 0.22);
+        border: 1px solid var(--tile-line);
+        border-radius: 14px;
+        padding: 5px;
+        margin-bottom: 16px;
+      }
+      .level-btn {
+        border: 0;
+        background: transparent;
+        color: var(--panel-muted);
+        font-family: inherit;
+        border-radius: 10px;
+        padding: 7px 2px 6px;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0;
+        line-height: 1.25;
+        transition: background 0.18s, color 0.18s;
+      }
+      .level-btn b { font-size: 1rem; font-weight: 800; }
+      .level-btn span { font-size: 0.74rem; opacity: 0.85; }
+      .level-btn:hover { color: var(--panel-ink); }
+      .level-btn[aria-pressed="true"] {
+        background: var(--gold);
+        color: #2c1e02;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+      .stat {
+        background: var(--tile);
+        border: 1px solid var(--tile-line);
+        border-radius: 13px;
+        padding: 9px 4px 7px;
+        text-align: center;
+      }
+      .stat .v {
+        font-family: "Changa", sans-serif;
+        font-size: 1.22rem;
+        font-weight: 700;
+        line-height: 1.15;
+        font-variant-numeric: tabular-nums;
+      }
+      .stat .k { font-size: 0.74rem; color: var(--panel-muted); font-weight: 700; }
+      .progress {
+        height: 9px;
+        border-radius: 99px;
+        background: rgba(0, 0, 0, 0.28);
+        overflow: hidden;
+        margin-bottom: 18px;
+      }
+      .progress i {
+        display: block;
+        height: 100%;
+        width: 0%;
+        border-radius: 99px;
+        background: linear-gradient(90deg, var(--gold), var(--coral));
+        transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+      .btn {
+        font-family: inherit;
+        font-weight: 800;
+        font-size: 0.98rem;
+        border-radius: 12px;
+        padding: 10px 16px;
+        cursor: pointer;
+        border: 1px solid transparent;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        transition: transform 0.12s, background 0.18s, opacity 0.18s;
+      }
+      .btn:active { transform: translateY(1px) scale(0.98); }
+      .btn svg { width: 18px; height: 18px; flex: none; }
+      .btn-primary { background: var(--coral); color: #fff7ea; flex: 1 1 auto; }
+      .btn-primary:hover { background: var(--coral-dark); }
+      .btn-ghost {
+        background: transparent;
+        color: var(--panel-ink);
+        border-color: var(--tile-line);
+      }
+      .btn-ghost:hover { background: var(--tile); }
+      .btn-ghost:disabled { opacity: 0.38; cursor: default; }
+      .btn-icon { padding: 10px 12px; }
+      .peek-count {
+        background: var(--gold);
+        color: #2c1e02;
+        border-radius: 99px;
+        min-width: 22px;
+        height: 22px;
+        display: inline-grid;
+        place-items: center;
+        font-size: 0.82rem;
+        padding: 0 6px;
+      }
+      .best {
+        margin: 15px 0 0;
+        font-size: 0.86rem;
+        color: var(--panel-muted);
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .best svg { width: 16px; height: 16px; color: var(--gold); flex: none; }
+      .best b { color: var(--panel-ink); font-variant-numeric: tabular-nums; }
+
+      /* ---------- Board ---------- */
+      .board-wrap { min-width: 0; }
+      .status {
+        min-height: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        font-family: "Changa", "Tajawal", sans-serif;
+        font-size: 1.18rem;
+        font-weight: 600;
+        margin: 2px 0 14px;
+        color: var(--ink);
+      }
+      .status.pop { animation: status-pop 0.35s cubic-bezier(0.22, 1.4, 0.36, 1); }
+      @keyframes status-pop {
+        0% { transform: scale(0.92); opacity: 0.4; }
+        100% { transform: scale(1); opacity: 1; }
+      }
+      .board {
+        display: grid;
+        gap: 12px;
+        margin: 0 auto;
+        width: min(560px, 100%);
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .board[data-level="hard"] {
+        width: min(700px, 100%);
+        grid-template-columns: repeat(6, 1fr);
+      }
+      .card {
+        border: 0;
+        padding: 0;
+        background: none;
+        cursor: pointer;
+        aspect-ratio: 4 / 4.7;
+        perspective: 700px;
+        font-family: inherit;
+        -webkit-tap-highlight-color: transparent;
+        animation: deal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation-delay: calc(var(--i) * 32ms);
+      }
+      @keyframes deal {
+        from { opacity: 0; transform: translateY(16px) rotate(-2deg); }
+        to { opacity: 1; transform: none; }
+      }
+      .card:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 16px; }
+      .inner {
+        display: block;
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+        transition: transform 0.48s cubic-bezier(0.3, 1.25, 0.4, 1);
+      }
+      .card.up .inner { transform: rotateY(180deg); }
+      .face {
+        position: absolute;
+        inset: 0;
+        border-radius: 15px;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        box-shadow: var(--card-shadow);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      .face.back {
+        background:
+          radial-gradient(rgba(224, 165, 31, 0.22) 1.4px, transparent 1.5px) 0 0 / 15px 15px,
+          linear-gradient(155deg, var(--card-back), var(--card-back-2));
+        border: 2px solid rgba(224, 165, 31, 0.55);
+        transition: transform 0.15s, border-color 0.15s;
+      }
+      .face.back::after {
+        content: "";
+        position: absolute;
+        inset: 6px;
+        border: 1.5px solid rgba(224, 165, 31, 0.4);
+        border-radius: 10px;
+        pointer-events: none;
+      }
+      .card:not(.up):hover .face.back { border-color: var(--gold); }
+      .card:not(.up):hover .inner { transform: translateY(-4px); }
+      .medallion { width: 56%; max-width: 64px; height: auto; }
+      .face.front {
+        transform: rotateY(180deg);
+        background: color-mix(in srgb, var(--c) 15%, var(--card-face));
+        border: 2px solid color-mix(in srgb, var(--c) 45%, var(--card-face));
+        gap: 2px;
+        padding: 8px 4px 6px;
+      }
+      .face.front .art { width: 74%; max-width: 86px; height: auto; }
+      .face.front .name {
+        font-weight: 800;
+        font-size: 0.86rem;
+        color: #2b3a42;
+        line-height: 1.2;
+      }
+      .card.matched { cursor: default; }
+      .card.matched .face.front {
+        border-color: var(--gold);
+        box-shadow: 0 0 0 2px var(--gold), var(--card-shadow);
+      }
+      .card.matched .inner { animation: match-pop 0.55s cubic-bezier(0.22, 1.5, 0.36, 1); }
+      @keyframes match-pop {
+        0% { transform: rotateY(180deg) scale(1); }
+        40% { transform: rotateY(180deg) scale(1.1); }
+        100% { transform: rotateY(180deg) scale(1); }
+      }
+      .card.wrong .inner { animation: shake 0.4s ease-in-out; }
+      @keyframes shake {
+        0%, 100% { transform: rotateY(180deg) translateX(0); }
+        25% { transform: rotateY(180deg) translateX(-5px); }
+        60% { transform: rotateY(180deg) translateX(5px); }
+        82% { transform: rotateY(180deg) translateX(-3px); }
+      }
+      .hint-line {
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.88rem;
+        margin: 16px 0 0;
+        line-height: 1.6;
+      }
+
+      /* ---------- Win overlay ---------- */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: var(--overlay);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        display: none;
+        place-items: center;
+        padding: 20px;
+        z-index: 20;
+        overflow: hidden;
+      }
+      .overlay.show { display: grid; }
+      .sheet {
+        background: var(--sheet);
+        color: var(--ink);
+        border-radius: 24px;
+        padding: 30px 28px 26px;
+        width: min(400px, 100%);
+        text-align: center;
+        box-shadow: var(--shadow);
+        position: relative;
+        z-index: 2;
+        animation: sheet-in 0.45s cubic-bezier(0.22, 1.3, 0.36, 1) both;
+      }
+      @keyframes sheet-in {
+        from { opacity: 0; transform: translateY(24px) scale(0.96); }
+        to { opacity: 1; transform: none; }
+      }
+      .sheet h2 {
+        font-family: "Changa", sans-serif;
+        font-size: 1.9rem;
+        font-weight: 800;
+        margin: 4px 0 6px;
+        line-height: 1.2;
+      }
+      .sheet .sub { color: var(--muted); margin: 0 0 18px; line-height: 1.6; }
+      .stars { display: flex; justify-content: center; gap: 8px; margin-bottom: 6px; }
+      .stars svg { width: 42px; height: 42px; }
+      .stars .on { color: var(--gold); animation: star-in 0.5s cubic-bezier(0.22, 1.6, 0.36, 1) both; }
+      .stars .off { color: var(--muted); opacity: 0.3; }
+      @keyframes star-in {
+        from { transform: scale(0) rotate(-40deg); }
+        to { transform: scale(1) rotate(0); }
+      }
+      .win-stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-bottom: 20px;
+      }
+      .win-stats .stat {
+        background: color-mix(in srgb, var(--teal) 9%, transparent);
+        border-color: color-mix(in srgb, var(--teal) 20%, transparent);
+      }
+      .win-stats .stat .k { color: var(--muted); }
+      .sheet .btn-primary { width: 100%; padding: 13px 16px; font-size: 1.05rem; }
+      .confetti { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+      .confetti i {
+        position: absolute;
+        top: -16px;
+        width: 9px;
+        height: 14px;
+        border-radius: 2px;
+        animation: fall linear both;
+      }
+      @keyframes fall {
+        to { transform: translateY(108dvh) rotate(720deg); }
+      }
+
+      /* ---------- Mobile ---------- */
+      @media (max-width: 820px) {
+        main { grid-template-columns: 1fr; gap: 18px; padding: 18px 14px 34px; }
+        .panel { position: static; padding: 18px 16px 16px; }
+        h1 { font-size: 1.7rem; margin-bottom: 4px; }
+        .how { font-size: 0.92rem; margin-bottom: 14px; line-height: 1.55; }
+        .board { gap: 9px; }
+        .board[data-level="hard"] { grid-template-columns: repeat(4, 1fr); width: min(560px, 100%); }
+        .status { font-size: 1.08rem; margin-bottom: 10px; min-height: 30px; }
+        .face.front .name { font-size: 0.78rem; }
+        .stat .v { font-size: 1.1rem; }
+        .controls { flex-wrap: nowrap; }
+        .btn { padding: 9px 11px; font-size: 0.92rem; white-space: nowrap; }
+        .btn-icon { padding: 9px 10px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .card, .status.pop, .sheet, .stars .on, .card.matched .inner, .card.wrong .inner { animation: none; }
+        .inner { transition-duration: 0.01s; }
+        .progress i { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="awning" aria-hidden="true"></div>
+    <main>
+      <section class="panel" aria-label="إعدادات اللعبة">
+        <div class="stall">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 13h16l3 6H21z" fill="currentColor"/><rect x="19" y="19" width="26" height="31" rx="11" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M32 26c4 5 6 8 6 11a6 6 0 1 1-12 0c0-3 2-6 6-11z" fill="currentColor"/><rect x="24" y="50" width="16" height="5" rx="2.5" fill="currentColor"/></svg>
+          سوق الليل
+        </div>
+        <h1>طابِق الكنوز</h1>
+        <p class="how">كل كارت مخبّي كنز، وكل كنز ليه توأم في حتة تانية. اقلب كارتين في كل مرة، وافتكر الأماكن كويس عشان تخلّص السوق كله بأقل محاولات.</p>
+
+        <div class="levels" role="group" aria-label="مستوى الصعوبة">
+          <button type="button" class="level-btn" data-level="easy" aria-pressed="false"><b>سهل</b><span>6 أزواج</span></button>
+          <button type="button" class="level-btn" data-level="medium" aria-pressed="true"><b>متوسط</b><span>8 أزواج</span></button>
+          <button type="button" class="level-btn" data-level="hard" aria-pressed="false"><b>صعب</b><span>12 زوج</span></button>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><div class="v" id="st-time" dir="ltr">0:00</div><div class="k">الوقت</div></div>
+          <div class="stat"><div class="v" id="st-moves">0</div><div class="k">المحاولات</div></div>
+          <div class="stat"><div class="v" id="st-pairs" dir="ltr">0/8</div><div class="k">الأزواج</div></div>
+          <div class="stat"><div class="v" id="st-score">0</div><div class="k">النقط</div></div>
+        </div>
+        <div class="progress" aria-hidden="true"><i id="progress-bar"></i></div>
+
+        <div class="controls">
+          <button type="button" class="btn btn-primary" id="btn-new">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+            لعبة جديدة
+          </button>
+          <button type="button" class="btn btn-ghost" id="btn-peek">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3.2"/></svg>
+            بصّة سريعة
+            <span class="peek-count" id="peek-count">2</span>
+          </button>
+          <button type="button" class="btn btn-ghost btn-icon" id="btn-sound" aria-pressed="true" aria-label="الصوت شغّال، دوس للكتم"></button>
+        </div>
+
+        <p class="best">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+          <span id="best-text">أحسن وقت في الجلسة دي: لسه مفيش، ورّينا شطارتك</span>
+        </p>
+      </section>
+
+      <section class="board-wrap">
+        <p class="status" id="status" aria-live="polite">اختار كارت وابدأ التدوير</p>
+        <div class="board" id="board" data-level="medium"></div>
+        <p class="hint-line">كل زوج صح بـ100 نقطة، والأزواج ورا بعض بتزوّد المكافأة. البصّة السريعة بتكلّف 40 نقطة.</p>
+      </section>
+    </main>
+
+    <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="win-title">
+      <div class="confetti" id="confetti" aria-hidden="true"></div>
+      <div class="sheet">
+        <div class="stars" id="win-stars" aria-hidden="true"></div>
+        <h2 id="win-title">خلّصت السوق كله!</h2>
+        <p class="sub" id="win-sub"></p>
+        <div class="win-stats">
+          <div class="stat"><div class="v" id="w-time" dir="ltr">0:00</div><div class="k">الوقت</div></div>
+          <div class="stat"><div class="v" id="w-moves">0</div><div class="k">المحاولات</div></div>
+          <div class="stat"><div class="v" id="w-acc">0%</div><div class="k">الدقة</div></div>
+          <div class="stat"><div class="v" id="w-score">0</div><div class="k">النقط</div></div>
+        </div>
+        <button type="button" class="btn btn-primary" id="btn-again">العب تاني</button>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var SYMBOLS = [
+          { id: "lantern", name: "فانوس", color: "#e0a51f", art:
+            '<circle cx="32" cy="7" r="4" fill="none" stroke="#b97a10" stroke-width="3"/>' +
+            '<path d="M24 13h16l3 6H21z" fill="#0e7c7b"/>' +
+            '<rect x="19" y="19" width="26" height="31" rx="11" fill="#ffd166"/>' +
+            '<path d="M32 25c4.5 5.5 6.5 8.5 6.5 12a6.5 6.5 0 1 1-13 0c0-3.5 2-6.5 6.5-12z" fill="#e4572e"/>' +
+            '<path d="M32 32c2 2.6 3 4.2 3 6a3 3 0 1 1-6 0c0-1.8 1-3.4 3-6z" fill="#ffe3a3"/>' +
+            '<path d="M25.5 20.5v28M38.5 20.5v28" stroke="#b97a10" stroke-width="2" opacity=".4"/>' +
+            '<rect x="19" y="19" width="26" height="31" rx="11" fill="none" stroke="#b97a10" stroke-width="3"/>' +
+            '<rect x="24" y="50" width="16" height="5" rx="2.5" fill="#0e7c7b"/>' },
+          { id: "moon", name: "هلال", color: "#6c5ce7", art:
+            '<path d="M54 38A24 24 0 1 1 26 10a19.5 19.5 0 0 0 28 28z" fill="#6c5ce7"/>' +
+            '<path d="M47 6l1.8 4.4L53.5 12l-4.7 1.6L47 18l-1.8-4.4L40.5 12l4.7-1.6z" fill="#e0a51f"/>' +
+            '<circle cx="55" cy="24" r="2.4" fill="#e0a51f"/>' },
+          { id: "key", name: "مفتاح", color: "#d99a16", art:
+            '<circle cx="18" cy="32" r="11" fill="none" stroke="#d99a16" stroke-width="7"/>' +
+            '<circle cx="18" cy="32" r="3" fill="#b97a10"/>' +
+            '<path d="M28 32h28" stroke="#d99a16" stroke-width="7" stroke-linecap="round"/>' +
+            '<path d="M43 32v10M53 32v14" stroke="#b97a10" stroke-width="6.5" stroke-linecap="round"/>' },
+          { id: "star", name: "نجمة", color: "#e4572e", art:
+            '<path d="M32 5l7.6 17.2L58.5 24 44.4 36.6l4.2 18.4L32 45.2 15.4 55l4.2-18.4L5.5 24l18.9-1.8z" fill="#e4572e"/>' +
+            '<path d="M32 16l4 9 9.8 1-7.3 6.6 2.2 9.6L32 37l-8.7 5.2 2.2-9.6L18.2 26l9.8-1z" fill="#ffb35c"/>' },
+          { id: "teapot", name: "براد", color: "#0e7c7b", art:
+            '<path d="M46 29c7-2.5 12 1.5 11 7.5-1 5.5-6.5 8-11.5 6.5" fill="none" stroke="#0a5c5b" stroke-width="4.5" stroke-linecap="round"/>' +
+            '<path d="M17 33L5 24c-.5 8 2.5 14.5 9 18z" fill="#0a5c5b"/>' +
+            '<ellipse cx="32" cy="41" rx="18" ry="14.5" fill="#0e7c7b"/>' +
+            '<path d="M21.5 29a11 7 0 0 1 21 0z" fill="#0a5c5b"/>' +
+            '<circle cx="32" cy="20" r="3.6" fill="#e0a51f"/>' +
+            '<path d="M15.5 40h33" stroke="#7fd1c8" stroke-width="3" stroke-dasharray="1 6" stroke-linecap="round"/>' +
+            '<rect x="21" y="55" width="22" height="4" rx="2" fill="#0a5c5b"/>' },
+          { id: "gem", name: "جوهرة", color: "#8b5cf6", art:
+            '<path d="M18 9h28l12 15L32 57 6 24z" fill="#7c4dd8"/>' +
+            '<path d="M18 9h28l-6 15H24z" fill="#b794f6"/>' +
+            '<path d="M6 24h52M18 9l6 15 8 33M46 9l-6 15-8 33" fill="none" stroke="#e9ddff" stroke-width="2.2" opacity=".8"/>' +
+            '<path d="M24 24h16l-8 33z" fill="#9668e8"/>' },
+          { id: "compass", name: "بوصلة", color: "#b97a10", art:
+            '<circle cx="32" cy="32" r="27" fill="#b97a10"/>' +
+            '<circle cx="32" cy="32" r="22.5" fill="#fff3d6"/>' +
+            '<path d="M32 12v5M32 47v5M12 32h5M47 32h5" stroke="#b97a10" stroke-width="3" stroke-linecap="round"/>' +
+            '<path d="M32 15l5.5 17h-11z" fill="#e4572e"/>' +
+            '<path d="M32 49l-5.5-17h11z" fill="#37586e"/>' +
+            '<circle cx="32" cy="32" r="4" fill="#b97a10"/>' },
+          { id: "eye", name: "خرزة", color: "#1d6fb8", art:
+            '<circle cx="32" cy="32" r="26" fill="#173a5e"/>' +
+            '<circle cx="32" cy="32" r="19" fill="#1d6fb8"/>' +
+            '<circle cx="32" cy="32" r="12.5" fill="#fffdf6"/>' +
+            '<circle cx="32" cy="32" r="7" fill="#35a0db"/>' +
+            '<circle cx="32" cy="32" r="3.6" fill="#0b1c2c"/>' +
+            '<circle cx="23" cy="20" r="4" fill="#ffffff" opacity=".45"/>' },
+          { id: "crown", name: "تاج", color: "#e0a51f", art:
+            '<path d="M9 47L6 19l15 11L32 12l11 18 15-11-3 28z" fill="#e8b23a"/>' +
+            '<circle cx="6" cy="15" r="4.5" fill="#e4572e"/><circle cx="32" cy="8" r="4.5" fill="#0e7c7b"/><circle cx="58" cy="15" r="4.5" fill="#e4572e"/>' +
+            '<rect x="9" y="47" width="46" height="7" rx="3" fill="#b97a10"/>' +
+            '<circle cx="20" cy="38" r="3.6" fill="#0e7c7b"/><circle cx="32" cy="35" r="4.2" fill="#e4572e"/><circle cx="44" cy="38" r="3.6" fill="#6c5ce7"/>' },
+          { id: "boat", name: "مركب", color: "#2a7fa8", art:
+            '<path d="M34 7l21 35H34z" fill="#fdf3dd" stroke="#d9a45b" stroke-width="2.2" stroke-linejoin="round"/>' +
+            '<path d="M30 14L15 42h15z" fill="#f2c879"/>' +
+            '<path d="M32 5v42" stroke="#8a4b2a" stroke-width="3.5" stroke-linecap="round"/>' +
+            '<path d="M32 5h10l-3 4 3 4H32z" fill="#e4572e"/>' +
+            '<path d="M7 46h50l-8 9H16z" fill="#8a4b2a"/>' +
+            '<path d="M4 60c5-4.5 10-4.5 15 0s10 4.5 15 0 10-4.5 15 0 8 3.5 11 1" fill="none" stroke="#2a7fa8" stroke-width="3.5" stroke-linecap="round"/>' },
+          { id: "vase", name: "قُلّة", color: "#c65d3b", art:
+            '<path d="M26 10h12l-1.5 6c8 4 12 10.5 12 19.5C48.5 47.5 41 56 32 56S15.5 47.5 15.5 35.5c0-9 4-15.5 12-19.5z" fill="#c65d3b"/>' +
+            '<rect x="23.5" y="5" width="17" height="6" rx="3" fill="#9c4527"/>' +
+            '<path d="M17 32l5-4 5 4 5-4 5 4 5-4 5 4" fill="none" stroke="#fdf3dd" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>' +
+            '<circle cx="32" cy="44" r="4.5" fill="none" stroke="#fdf3dd" stroke-width="3"/>' },
+          { id: "scroll", name: "مخطوطة", color: "#d9a45b", art:
+            '<rect x="19" y="13" width="26" height="38" fill="#f2d8a7"/>' +
+            '<rect x="14" y="7" width="36" height="10" rx="5" fill="#d9a45b"/>' +
+            '<rect x="14" y="47" width="36" height="10" rx="5" fill="#d9a45b"/>' +
+            '<path d="M24 24h16M24 30h16M24 36h10" stroke="#9c6b2f" stroke-width="3" stroke-linecap="round"/>' +
+            '<circle cx="38.5" cy="41" r="5" fill="#c0392b"/>' +
+            '<circle cx="38.5" cy="41" r="2.2" fill="#e88a7d"/>' }
+        ];
+
+        var MEDALLION =
+          '<svg class="medallion" viewBox="0 0 64 64" aria-hidden="true">' +
+          '<g fill="none" stroke="#e0a51f" stroke-width="2">' +
+          '<rect x="15" y="15" width="34" height="34" rx="4"/>' +
+          '<rect x="15" y="15" width="34" height="34" rx="4" transform="rotate(45 32 32)"/>' +
+          '</g><circle cx="32" cy="32" r="7" fill="none" stroke="#e0a51f" stroke-width="2"/>' +
+          '<circle cx="32" cy="32" r="3" fill="#e0a51f"/></svg>';
+
+        var LEVELS = {
+          easy:   { pairs: 6,  label: "سهل" },
+          medium: { pairs: 8,  label: "متوسط" },
+          hard:   { pairs: 12, label: "صعب" }
+        };
+
+        var board = document.getElementById("board");
+        var statusEl = document.getElementById("status");
+        var elTime = document.getElementById("st-time");
+        var elMoves = document.getElementById("st-moves");
+        var elPairs = document.getElementById("st-pairs");
+        var elScore = document.getElementById("st-score");
+        var elBar = document.getElementById("progress-bar");
+        var btnPeek = document.getElementById("btn-peek");
+        var elPeek = document.getElementById("peek-count");
+        var overlay = document.getElementById("overlay");
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        var level = "medium";
+        var cards = [];        // {el, sym, up, matched}
+        var first = null;
+        var lock = false;
+        var moves = 0, matchedPairs = 0, score = 0, streak = 0, peeks = 2;
+        var startAt = null, elapsed = 0, timerId = null;
+        var generation = 0;
+        var best = {};         // أحسن وقت في الجلسة، لكل مستوى
+
+        /* ---------- صوت ---------- */
+        var soundOn = true, audioCtx = null;
+        function beep(freq, at, dur, type, vol) {
+          if (!soundOn) return;
+          try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === "suspended") audioCtx.resume();
+            var t = audioCtx.currentTime + (at || 0);
+            var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = type || "sine";
+            o.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.16));
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(t); o.stop(t + (dur || 0.16) + 0.05);
+          } catch (e) { /* الصوت اختياري */ }
+        }
+        function sndFlip() { beep(520, 0, 0.09, "triangle", 0.07); }
+        function sndMatch(n) {
+          var base = 523 * Math.pow(1.059, Math.min(n - 1, 6) * 2);
+          beep(base, 0, 0.18, "sine", 0.13);
+          beep(base * 1.25, 0.07, 0.2, "sine", 0.13);
+          beep(base * 1.5, 0.14, 0.26, "sine", 0.12);
+        }
+        function sndWrong() { beep(196, 0, 0.18, "triangle", 0.08); beep(174, 0.09, 0.2, "triangle", 0.08); }
+        function sndWin() {
+          [523, 659, 784, 1047, 784, 1047].forEach(function (f, i) {
+            beep(f, i * 0.13, 0.3, "sine", 0.13);
+          });
+        }
+
+        var ICON_SOUND_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.5 9.5 0 0 1 0 13"/></svg>';
+        var ICON_SOUND_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4z" fill="currentColor" stroke="none"/><path d="M16 9l6 6M22 9l-6 6"/></svg>';
+        var btnSound = document.getElementById("btn-sound");
+        function renderSound() {
+          btnSound.innerHTML = soundOn ? ICON_SOUND_ON : ICON_SOUND_OFF;
+          btnSound.setAttribute("aria-pressed", String(soundOn));
+          btnSound.setAttribute("aria-label", soundOn ? "الصوت شغّال، دوس للكتم" : "الصوت مكتوم، دوس للتشغيل");
+        }
+        btnSound.addEventListener("click", function () {
+          soundOn = !soundOn;
+          renderSound();
+          if (soundOn) sndFlip();
+        });
+        renderSound();
+
+        /* ---------- أدوات ---------- */
+        function fmt(sec) {
+          sec = Math.floor(sec);
+          var m = Math.floor(sec / 60), s = sec % 60;
+          return m + ":" + (s < 10 ? "0" : "") + s;
+        }
+        function shuffle(a) {
+          for (var i = a.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var t = a[i]; a[i] = a[j]; a[j] = t;
+          }
+          return a;
+        }
+        function say(msg) {
+          statusEl.textContent = msg;
+          statusEl.classList.remove("pop");
+          void statusEl.offsetWidth;
+          statusEl.classList.add("pop");
+        }
+        function render() {
+          elTime.textContent = fmt(elapsed);
+          elMoves.textContent = moves;
+          elPairs.textContent = matchedPairs + "/" + LEVELS[level].pairs;
+          elScore.textContent = score;
+          elBar.style.width = (matchedPairs / LEVELS[level].pairs * 100) + "%";
+          elPeek.textContent = peeks;
+          btnPeek.disabled = peeks <= 0;
+        }
+        function renderBest() {
+          var t = document.getElementById("best-text");
+          if (best[level] != null) {
+            t.innerHTML = "أحسن وقت في الجلسة دي (" + LEVELS[level].label + "): <b dir=\"ltr\">" + fmt(best[level]) + "</b>";
+          } else {
+            t.textContent = "أحسن وقت في الجلسة دي: لسه مفيش، ورّينا شطارتك";
+          }
+        }
+        function startTimer() {
+          if (startAt !== null) return;
+          startAt = Date.now() - elapsed * 1000;
+          timerId = setInterval(function () {
+            elapsed = (Date.now() - startAt) / 1000;
+            elTime.textContent = fmt(elapsed);
+          }, 200);
+        }
+        function stopTimer() {
+          if (timerId) clearInterval(timerId);
+          timerId = null;
+          if (startAt !== null) elapsed = (Date.now() - startAt) / 1000;
+          startAt = null;
+        }
+
+        /* ---------- لعبة جديدة ---------- */
+        function newGame() {
+          generation++;
+          stopTimer();
+          elapsed = 0; moves = 0; matchedPairs = 0; score = 0; streak = 0; peeks = 2;
+          first = null; lock = false;
+          overlay.classList.remove("show");
+          document.getElementById("confetti").innerHTML = "";
+          board.dataset.level = level;
+          board.innerHTML = "";
+          cards = [];
+
+          var picked = shuffle(SYMBOLS.slice()).slice(0, LEVELS[level].pairs);
+          var deck = shuffle(picked.concat(picked));
+
+          deck.forEach(function (sym, i) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "card";
+            btn.style.setProperty("--i", i);
+            btn.style.setProperty("--c", sym.color);
+            btn.setAttribute("aria-label", "كارت مقلوب رقم " + (i + 1));
+            btn.innerHTML =
+              '<span class="inner" aria-hidden="true">' +
+                '<span class="face back">' + MEDALLION + "</span>" +
+                '<span class="face front">' +
+                  '<svg class="art" viewBox="0 0 64 64" aria-hidden="true">' + sym.art + "</svg>" +
+                  '<span class="name">' + sym.name + "</span>" +
+                "</span>" +
+              "</span>";
+            var card = { el: btn, sym: sym, up: false, matched: false, index: i };
+            btn.addEventListener("click", function () { flip(card); });
+            board.appendChild(btn);
+            cards.push(card);
+          });
+
+          render();
+          renderBest();
+          say("اختار كارت وابدأ التدوير");
+        }
+
+        function setUp(card, up) {
+          card.up = up;
+          card.el.classList.toggle("up", up);
+          card.el.setAttribute("aria-label",
+            up ? (card.sym.name + (card.matched ? "، زوج متطابق" : ""))
+               : "كارت مقلوب رقم " + (card.index + 1));
+        }
+
+        function flip(card) {
+          if (lock || card.up || card.matched) return;
+          startTimer();
+          setUp(card, true);
+          sndFlip();
+
+          if (!first) { first = card; return; }
+
+          var a = first, b = card;
+          first = null;
+          moves++;
+          var gen = generation;
+
+          if (a.sym.id === b.sym.id) {
+            streak++;
+            matchedPairs++;
+            var gained = 100 + (streak - 1) * 25;
+            score += gained;
+            lock = true;
+            setTimeout(function () {
+              if (gen !== generation) return;
+              a.matched = b.matched = true;
+              a.el.classList.add("matched");
+              b.el.classList.add("matched");
+              setUp(a, true); setUp(b, true);
+              sndMatch(streak);
+              lock = false;
+              if (matchedPairs === LEVELS[level].pairs) { win(); return; }
+              say(streak >= 3
+                ? "نار! " + streak + " أزواج ورا بعض، +" + gained + " نقطة"
+                : streak === 2
+                  ? "اتنين ورا بعض! لقيت زوج الـ" + a.sym.name + "، +" + gained
+                  : "أيوه كده! لقيت زوج الـ" + a.sym.name);
+              render();
+            }, reduced ? 60 : 340);
+          } else {
+            streak = 0;
+            score = Math.max(0, score - 10);
+            lock = true;
+            setTimeout(function () {
+              if (gen !== generation) return;
+              a.el.classList.add("wrong");
+              b.el.classList.add("wrong");
+              sndWrong();
+            }, reduced ? 0 : 300);
+            setTimeout(function () {
+              if (gen !== generation) return;
+              a.el.classList.remove("wrong");
+              b.el.classList.remove("wrong");
+              setUp(a, false); setUp(b, false);
+              lock = false;
+              say("مش هما... ركّز، الـ" + a.sym.name + " والـ" + b.sym.name + " كانوا هنا");
+              render();
+            }, reduced ? 500 : 950);
+          }
+          render();
+        }
+
+        /* ---------- بصّة سريعة ---------- */
+        btnPeek.addEventListener("click", function () {
+          if (lock || peeks <= 0 || matchedPairs === LEVELS[level].pairs) return;
+          peeks--;
+          score = Math.max(0, score - 40);
+          lock = true;
+          startTimer();
+          var gen = generation;
+          var hidden = cards.filter(function (c) { return !c.up && !c.matched; });
+          var wasFirst = first;
+          hidden.forEach(function (c) { setUp(c, true); });
+          beep(880, 0, 0.2, "sine", 0.09);
+          beep(1175, 0.09, 0.24, "sine", 0.08);
+          say("بص بسرعة واحفظ الأماكن!");
+          render();
+          setTimeout(function () {
+            if (gen !== generation) return;
+            hidden.forEach(function (c) { if (!c.matched) setUp(c, false); });
+            first = wasFirst && wasFirst.up ? wasFirst : null;
+            lock = false;
+            say(first ? "كمّل، الكارت الأول لسه مفتوح" : "يلا، ورّينا افتكرت إيه");
+          }, 1400);
+        });
+
+        /* ---------- الفوز ---------- */
+        function win() {
+          stopTimer();
+          render();
+          var pairs = LEVELS[level].pairs;
+          var isBest = best[level] == null || elapsed < best[level];
+          if (isBest) best[level] = elapsed;
+          renderBest();
+
+          var ratio = moves / pairs;
+          var stars = ratio <= 1.6 ? 3 : ratio <= 2.3 ? 2 : 1;
+          var starSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>';
+          var html = "";
+          for (var i = 0; i < 3; i++) {
+            html += '<span class="' + (i < stars ? "on" : "off") + '" style="animation-delay:' + (0.15 + i * 0.16) + 's">' + starSvg + "</span>";
+          }
+          document.getElementById("win-stars").innerHTML = html;
+          document.getElementById("win-title").textContent =
+            stars === 3 ? "ذاكرة من دهب!" : stars === 2 ? "خلّصت السوق كله!" : "وصلت في الآخر!";
+          document.getElementById("win-sub").textContent =
+            (isBest ? "وده أحسن وقت ليك في الجلسة دي على مستوى " + LEVELS[level].label + ". " : "") +
+            (stars === 3 ? "التجار نفسهم مبهورين بيك."
+              : stars === 2 ? "شغل نضيف، فاضل حتة صغيرة على الكمال."
+              : "المهم إن كل كنز رجع لتوأمه.");
+          document.getElementById("w-time").textContent = fmt(elapsed);
+          document.getElementById("w-moves").textContent = moves;
+          document.getElementById("w-acc").textContent = Math.round(pairs / moves * 100) + "%";
+          document.getElementById("w-score").textContent = score;
+
+          say("خلّصت السوق كله في " + fmt(elapsed));
+          sndWin();
+          overlay.classList.add("show");
+          if (!reduced) confetti();
+          document.getElementById("btn-again").focus();
+        }
+
+        function confetti() {
+          var box = document.getElementById("confetti");
+          var colors = ["#e0a51f", "#e4572e", "#0e7c7b", "#6c5ce7", "#fdf3dd", "#35a0db"];
+          for (var i = 0; i < 80; i++) {
+            var p = document.createElement("i");
+            p.style.left = Math.random() * 100 + "%";
+            p.style.background = colors[i % colors.length];
+            p.style.animationDuration = (2.2 + Math.random() * 1.8) + "s";
+            p.style.animationDelay = (Math.random() * 0.7) + "s";
+            if (i % 3 === 0) p.style.borderRadius = "50%";
+            box.appendChild(p);
+          }
+          setTimeout(function () { box.innerHTML = ""; }, 5200);
+        }
+
+        /* ---------- أزرار ---------- */
+        document.querySelectorAll(".level-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            if (btn.dataset.level === level) return;
+            level = btn.dataset.level;
+            document.querySelectorAll(".level-btn").forEach(function (b) {
+              b.setAttribute("aria-pressed", String(b === btn));
+            });
+            sndFlip();
+            newGame();
+          });
+        });
+        document.getElementById("btn-new").addEventListener("click", function () { sndFlip(); newGame(); });
+        document.getElementById("btn-again").addEventListener("click", newGame);
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape" && overlay.classList.contains("show")) {
+            overlay.classList.remove("show");
+          }
+        });
+
+        newGame();
+      })();
+    </script>
+  </body>
+</html>

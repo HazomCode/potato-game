@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>XO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marhey:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+</style>
+<style>
+  * { box-sizing: border-box; }
+  :root{
+    color-scheme: light dark;
+    --paper:#f4f6f8;
+    --paper-line:rgba(70,130,180,.16);
+    --margin-line:rgba(220,80,90,.35);
+    --ink:#22304a;
+    --ink-soft:#5a6a86;
+    --pencil:#33415e;
+    --x:#e2483d;
+    --o:#1463c3;
+    --win:#e9a13b;
+    --card:#ffffff;
+    --card-edge:#d9e1ec;
+    --chip:#e8edf5;
+    --chip-on:#22304a;
+    --chip-on-ink:#ffffff;
+    --shadow:0 18px 40px rgba(34,48,74,.13), 0 2px 6px rgba(34,48,74,.08);
+    --tape:rgba(244,209,120,.75);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:#182420;
+      --paper-line:rgba(190,220,205,.07);
+      --margin-line:rgba(255,150,150,.22);
+      --ink:#eef3ec;
+      --ink-soft:#a9bcae;
+      --pencil:#dfe8dc;
+      --x:#ff8a7a;
+      --o:#7ec3ff;
+      --win:#ffd166;
+      --card:#1f2f29;
+      --card-edge:#33463d;
+      --chip:#273a33;
+      --chip-on:#eef3ec;
+      --chip-on-ink:#182420;
+      --shadow:0 18px 40px rgba(0,0,0,.4), 0 2px 6px rgba(0,0,0,.3);
+      --tape:rgba(244,209,120,.5);
+    }
+  }
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;
+    color:var(--ink);
+    background-color:var(--paper);
+    background-image:
+      linear-gradient(90deg, transparent 0, transparent 44px, var(--margin-line) 44px, var(--margin-line) 46px, transparent 46px),
+      repeating-linear-gradient(0deg, transparent 0, transparent 35px, var(--paper-line) 35px, var(--paper-line) 36px);
+    min-height:100dvh;
+  }
+  @media (max-width:640px){
+    body{ background-image:
+      linear-gradient(90deg, transparent 0, transparent 18px, var(--margin-line) 18px, var(--margin-line) 20px, transparent 20px),
+      repeating-linear-gradient(0deg, transparent 0, transparent 35px, var(--paper-line) 35px, var(--paper-line) 36px); }
+  }
+  main{max-width:1020px;margin:0 auto;padding:28px 20px 56px;}
+  h1{
+    font-family:"Marhey",cursive;font-weight:600;
+    font-size:clamp(28px,5vw,44px);line-height:1.35;margin:6px 0 2px;
+  }
+  h1 .hx{color:var(--x);} h1 .ho{color:var(--o);}
+  .sub{color:var(--ink-soft);margin:0 0 22px;font-size:16px;line-height:1.8;max-width:56ch;}
+  .layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:28px;align-items:start;}
+  @media (max-width:800px){ .layout{grid-template-columns:1fr;gap:20px;} }
+
+  /* ---------- board sheet ---------- */
+  .sheet{
+    position:relative;background:var(--card);border:1px solid var(--card-edge);
+    border-radius:6px 22px 8px 26px / 22px 6px 26px 8px;
+    box-shadow:var(--shadow);padding:26px 22px 20px;
+  }
+  .sheet::before{
+    content:"";position:absolute;top:-13px;right:50%;transform:translateX(50%) rotate(-2deg);
+    width:128px;height:28px;background:var(--tape);border-radius:2px;
+    box-shadow:0 1px 3px rgba(0,0,0,.12);
+    clip-path:polygon(2% 8%,98% 0,100% 88%,0 100%);
+  }
+  .status{
+    font-family:"Marhey",cursive;font-size:clamp(20px,3.4vw,26px);font-weight:500;
+    text-align:center;min-height:44px;display:flex;align-items:center;justify-content:center;gap:10px;
+    margin-bottom:10px;line-height:1.5;
+  }
+  .status .dots{display:none;gap:4px;}
+  .status.thinking .dots{display:inline-flex;}
+  .status .dots i{width:7px;height:7px;border-radius:50%;background:var(--ink-soft);animation:bounce 1s infinite;}
+  .status .dots i:nth-child(2){animation-delay:.15s} .status .dots i:nth-child(3){animation-delay:.3s}
+  @keyframes bounce{0%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
+
+  .board-wrap{position:relative;width:min(100%,460px);margin:4px auto 6px;aspect-ratio:1;}
+  .grid-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+  .grid-lines path{fill:none;stroke:var(--pencil);stroke-width:5;stroke-linecap:round;opacity:.85;}
+  .board{
+    position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+    direction:ltr;
+  }
+  .cell{
+    appearance:none;border:0;background:transparent;cursor:pointer;padding:9%;
+    display:flex;align-items:center;justify-content:center;position:relative;
+    -webkit-tap-highlight-color:transparent;border-radius:14px;
+  }
+  .cell:focus-visible{outline:3px dashed var(--win);outline-offset:-6px;}
+  .cell:disabled{cursor:default;}
+  .cell svg{width:100%;height:100%;overflow:visible;}
+  .cell .mark-x path{fill:none;stroke:var(--x);stroke-width:11;stroke-linecap:round;
+    stroke-dasharray:130;stroke-dashoffset:130;animation:draw .32s ease-out forwards;}
+  .cell .mark-x path:nth-child(2){animation-delay:.16s;}
+  .cell .mark-o path{fill:none;stroke:var(--o);stroke-width:11;stroke-linecap:round;
+    stroke-dasharray:280;stroke-dashoffset:280;animation:draw .42s ease-out forwards;}
+  @keyframes draw{to{stroke-dashoffset:0;}}
+  .cell.ghostable:hover::after,.cell.ghostable:focus-visible::after{
+    content:attr(data-ghost);font-family:"Marhey",cursive;font-weight:700;
+    font-size:clamp(44px,10vw,74px);line-height:1;opacity:.18;color:var(--ghost,var(--ink));
+    transform:rotate(-4deg);
+  }
+  .cell.dim svg{opacity:.28;transition:opacity .4s;}
+  .cell.hero svg{animation:pop .45s cubic-bezier(.2,1.6,.4,1);}
+  @keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.16) rotate(-3deg)}100%{transform:scale(1)}}
+  .winline{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;}
+  .winline path{fill:none;stroke:var(--win);stroke-width:9;stroke-linecap:round;opacity:.9;
+    stroke-dasharray:480;stroke-dashoffset:480;animation:draw .5s .12s ease-out forwards;}
+  .shaving{position:absolute;width:9px;height:4px;border-radius:3px;pointer-events:none;z-index:5;}
+
+  .round-line{text-align:center;color:var(--ink-soft);font-size:14px;margin:10px 0 2px;min-height:22px;}
+
+  /* ---------- side panel ---------- */
+  .panel{display:flex;flex-direction:column;gap:18px;}
+  .score{
+    display:grid;grid-template-columns:1fr 1fr 1fr;background:var(--card);
+    border:1px solid var(--card-edge);border-radius:20px 6px 22px 8px / 6px 20px 8px 22px;
+    box-shadow:var(--shadow);overflow:hidden;
+  }
+  .score div{padding:14px 6px 12px;text-align:center;}
+  .score div + div{border-inline-start:1.5px dashed var(--card-edge);}
+  .score .who{font-size:13.5px;color:var(--ink-soft);font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;}
+  .score .sym{font-family:"Marhey",cursive;font-weight:700;font-size:17px;line-height:1;}
+  .score .num{font-family:"Marhey",cursive;font-size:38px;font-weight:600;line-height:1.25;}
+  .score .num.bump{animation:bump .5s cubic-bezier(.2,1.8,.4,1);}
+  @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.35) rotate(-4deg)}100%{transform:scale(1)}}
+
+  .box{
+    background:var(--card);border:1px solid var(--card-edge);
+    border-radius:8px 22px 6px 20px / 22px 8px 20px 6px;box-shadow:var(--shadow);
+    padding:18px 18px 20px;
+  }
+  .box h2{font-family:"Marhey",cursive;font-size:19px;font-weight:500;margin:0 0 4px;}
+  .box p.hint{margin:0 0 12px;color:var(--ink-soft);font-size:13.5px;line-height:1.7;}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--chip);padding:5px;border-radius:14px;}
+  .seg.two{grid-template-columns:1fr 1fr;}
+  .seg button{
+    appearance:none;border:0;background:transparent;color:var(--ink);cursor:pointer;
+    font-family:inherit;font-weight:600;font-size:15px;padding:10px 4px;border-radius:10px;
+    min-height:44px;transition:background .18s,color .18s,transform .12s;
+  }
+  .seg button:active{transform:scale(.96);}
+  .seg button[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-ink);box-shadow:0 3px 8px rgba(0,0,0,.18);}
+  .seg .big-sym{font-family:"Marhey",cursive;font-size:22px;font-weight:700;line-height:1;vertical-align:-3px;margin-inline-end:6px;}
+  .seg button .sx{color:var(--x);} .seg button .so{color:var(--o);}
+  .seg button[aria-pressed="true"] .sx,.seg button[aria-pressed="true"] .so{color:inherit;}
+
+  .actions{display:flex;gap:10px;flex-wrap:wrap;}
+  .btn{
+    appearance:none;cursor:pointer;font-family:"Marhey",cursive;font-weight:500;font-size:17px;
+    padding:12px 20px;min-height:50px;border-radius:6px 18px 8px 16px / 18px 6px 16px 8px;
+    transition:transform .12s, box-shadow .18s;
+  }
+  .btn:active{transform:scale(.96) rotate(-.5deg);}
+  .btn-main{flex:1 1 160px;background:var(--x);color:#fff;border:0;box-shadow:0 8px 18px rgba(226,72,61,.32);}
+  @media (prefers-color-scheme: dark){ .btn-main{color:#2a130f;box-shadow:0 8px 18px rgba(0,0,0,.35);} }
+  .btn-ghost{background:transparent;color:var(--ink);border:2px dashed var(--card-edge);}
+  .btn-icon{
+    width:50px;padding:0;display:inline-flex;align-items:center;justify-content:center;
+    background:var(--card);border:1px solid var(--card-edge);color:var(--ink);
+  }
+  .btn-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .btn-icon .off{display:none;}
+  .btn-icon.muted .on{display:none;}
+  .btn-icon.muted .off{display:block;}
+
+  .taunt{
+    font-family:"Marhey",cursive;font-size:16.5px;line-height:1.9;color:var(--ink-soft);
+    transform:rotate(-1.2deg);padding:2px 8px 0;min-height:34px;
+  }
+  .taunt::before{content:"✎ ";color:var(--win);}
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms !important;animation-delay:0ms !important;transition-duration:.01ms !important;}
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>مين هيكمّل التلاتة الأول؟ <span class="hx">X</span> ولا <span class="ho">O</span></h1>
+  <p class="sub">لعبة الكراسة الشهيرة، بس اللي قاعد قدامك المرة دي كمبيوتر ما بينساش. اختار مستواك وابدأ — ولو اخترت «المستحيل» ما تزعلش من التعادل، ده أقصى طموح هناك.</p>
+
+  <div class="layout">
+    <section class="sheet" aria-label="لوحة اللعب">
+      <div class="status" id="status" role="status" aria-live="polite"><span id="statusText">دورك يا بطل</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+      <div class="board-wrap" id="boardWrap">
+        <svg class="grid-lines" viewBox="0 0 300 300" aria-hidden="true">
+          <path d="M100 8 C 97 80, 103 170, 99 292"/>
+          <path d="M200 6 C 203 90, 197 190, 201 294"/>
+          <path d="M8 100 C 85 97, 180 103, 292 99"/>
+          <path d="M6 200 C 90 203, 190 197, 294 201"/>
+        </svg>
+        <div class="board" id="board"></div>
+        <svg class="winline" id="winline" viewBox="0 0 300 300" aria-hidden="true"></svg>
+      </div>
+      <p class="round-line" id="roundLine"></p>
+    </section>
+
+    <div class="panel">
+      <div class="score" aria-label="النتيجة">
+        <div><div class="who"><span class="sym" id="youSym" style="color:var(--x)">X</span> إنت</div><div class="num" id="scoreYou">0</div></div>
+        <div><div class="who">تعادل</div><div class="num" id="scoreDraw">0</div></div>
+        <div><div class="who"><span class="sym" id="cpuSym" style="color:var(--o)">O</span> الكمبيوتر</div><div class="num" id="scoreCpu">0</div></div>
+      </div>
+
+      <div class="box">
+        <h2>الكمبيوتر يلعب إزاي؟</h2>
+        <p class="hint" id="diffHint"></p>
+        <div class="seg" id="diffSeg" role="group" aria-label="مستوى الصعوبة">
+          <button type="button" data-diff="easy" aria-pressed="false">سهل</button>
+          <button type="button" data-diff="medium" aria-pressed="true">متوسط</button>
+          <button type="button" data-diff="hard" aria-pressed="false">المستحيل</button>
+        </div>
+      </div>
+
+      <div class="box">
+        <h2>تلعب بإيه؟</h2>
+        <p class="hint">الـ X دايمًا بيبدأ الأول. اخترت O؟ يبقى الكمبيوتر هيفتتح اللعب.</p>
+        <div class="seg two" id="symSeg" role="group" aria-label="اختيار الرمز">
+          <button type="button" data-sym="X" aria-pressed="true"><span class="big-sym sx">X</span>أنا أبدأ</button>
+          <button type="button" data-sym="O" aria-pressed="false"><span class="big-sym so">O</span>هو يبدأ</button>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-main" id="newRound">جولة جديدة</button>
+        <button type="button" class="btn btn-ghost" id="resetScore">صفّر النتيجة</button>
+        <button type="button" class="btn btn-icon" id="soundBtn" aria-label="كتم الصوت" aria-pressed="false">
+          <svg class="on" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+          <svg class="off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+        </button>
+      </div>
+
+      <p class="taunt" id="taunt"></p>
+    </div>
+  </div>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  var CELL_NAMES = ["فوق شمال","فوق في النص","فوق يمين","في النص شمال","في النص بالظبط","في النص يمين","تحت شمال","تحت في النص","تحت يمين"];
+  var DIFF_HINTS = {
+    easy: "بيلعب على مزاجه وبيغلط كتير. مناسب للتسخين وكسب الثقة.",
+    medium: "بياخد الفوز لو قدامه وبيصدّك لو قربت، بس ساعات بيسرح.",
+    hard: "حاسب كل الاحتمالات لآخر اللعبة. مستحيل تكسبه — التعادل هو الانتصار."
+  };
+  var TAUNTS = {
+    start: ["يلا ورّيني هتعمل إيه.","الكراسة فاضية والكمبيوتر صاحي.","أول حركة بتقول كتير عن صاحبها."],
+    win: ["كسبت! الكمبيوتر بيطالب بإعادة.","اتكتبت في الكراسة: فوز مستحق.","هو بيقول إنه كان بيجرّبك بس."],
+    lose: ["الكمبيوتر رسمها صح المرة دي.","ما تزعلش، الجولة الجاية بتاعتك.","هو حافظ الكراسة كلها على فكرة."],
+    draw: ["تعادل نضيف، محدش غلط.","الكراسة اتملت ولسه متعادلين.","دماغين شغالين زي بعض بالظبط."]
+  };
+
+  var board, human = "X", cpu = "O", diff = "medium";
+  var over = false, busy = false, round = 0, streak = 0;
+  var score = { you: 0, draw: 0, cpu: 0 };
+  var cpuTimer = null;
+
+  var boardEl = document.getElementById("board");
+  var wrapEl = document.getElementById("boardWrap");
+  var winlineEl = document.getElementById("winline");
+  var statusEl = document.getElementById("status");
+  var statusText = document.getElementById("statusText");
+  var roundLine = document.getElementById("roundLine");
+  var tauntEl = document.getElementById("taunt");
+  var cells = [];
+
+  for (var i = 0; i < 9; i++){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "cell"; b.dataset.i = i;
+    b.setAttribute("aria-label", "خانة " + CELL_NAMES[i] + "، فاضية");
+    b.addEventListener("click", onCell);
+    boardEl.appendChild(b); cells.push(b);
+  }
+
+  /* ---------- sound (pencil-ish blips) ---------- */
+  var actx = null, muted = false;
+  function tone(freq, t0, dur, type, gain){
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || "triangle"; o.frequency.value = freq;
+    g.gain.setValueAtTime(gain || .12, actx.currentTime + t0);
+    g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + t0 + dur);
+    o.connect(g).connect(actx.destination);
+    o.start(actx.currentTime + t0); o.stop(actx.currentTime + t0 + dur + .02);
+  }
+  function sound(kind){
+    if (muted) return;
+    try{
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === "suspended") actx.resume();
+      if (kind === "x"){ tone(520,0,.09); tone(390,.07,.1); }
+      else if (kind === "o"){ tone(340,0,.16,"sine",.14); }
+      else if (kind === "win"){ [523,659,784,1047].forEach(function(f,j){ tone(f,j*.09,.22,"triangle",.13); }); }
+      else if (kind === "lose"){ [392,330,262].forEach(function(f,j){ tone(f,j*.13,.24,"sine",.12); }); }
+      else if (kind === "draw"){ tone(440,0,.15); tone(440,.16,.2); }
+    }catch(e){}
+  }
+  var soundBtn = document.getElementById("soundBtn");
+  soundBtn.addEventListener("click", function(){
+    muted = !muted;
+    soundBtn.classList.toggle("muted", muted);
+    soundBtn.setAttribute("aria-pressed", String(muted));
+    soundBtn.setAttribute("aria-label", muted ? "تشغيل الصوت" : "كتم الصوت");
+    if (!muted) sound("o");
+  });
+
+  /* ---------- game logic ---------- */
+  function winnerOf(bd){
+    for (var k = 0; k < LINES.length; k++){
+      var L = LINES[k];
+      if (bd[L[0]] && bd[L[0]] === bd[L[1]] && bd[L[1]] === bd[L[2]])
+        return { sym: bd[L[0]], line: L };
+    }
+    return null;
+  }
+  function emptyCells(bd){ var r=[]; for (var j=0;j<9;j++) if(!bd[j]) r.push(j); return r; }
+  function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+
+  function minimax(bd, isCpu, depth){
+    var w = winnerOf(bd);
+    if (w) return w.sym === cpu ? 10 - depth : depth - 10;
+    var free = emptyCells(bd);
+    if (!free.length) return 0;
+    var best = isCpu ? -Infinity : Infinity;
+    for (var j = 0; j < free.length; j++){
+      bd[free[j]] = isCpu ? cpu : human;
+      var s = minimax(bd, !isCpu, depth + 1);
+      bd[free[j]] = "";
+      best = isCpu ? Math.max(best, s) : Math.min(best, s);
+    }
+    return best;
+  }
+  function bestMoves(){
+    var free = emptyCells(board), best = -Infinity, moves = [];
+    free.forEach(function(j){
+      board[j] = cpu;
+      var s = minimax(board, false, 0);
+      board[j] = "";
+      if (s > best){ best = s; moves = [j]; } else if (s === best) moves.push(j);
+    });
+    return moves;
+  }
+  function findWinning(sym){
+    var free = emptyCells(board);
+    for (var j = 0; j < free.length; j++){
+      board[free[j]] = sym;
+      var w = winnerOf(board);
+      board[free[j]] = "";
+      if (w) return free[j];
+    }
+    return -1;
+  }
+  function cpuChoice(){
+    var free = emptyCells(board);
+    if (diff === "hard") return pick(bestMoves());
+    if (diff === "medium"){
+      var win = findWinning(cpu); if (win >= 0) return win;
+      var block = findWinning(human); if (block >= 0 && Math.random() < .85) return block;
+      if (Math.random() < .45) return pick(bestMoves());
+      if (!board[4] && Math.random() < .6) return 4;
+      return pick(free);
+    }
+    /* easy: mostly random, rarely notices its own win */
+    if (Math.random() < .25){ var w = findWinning(cpu); if (w >= 0) return w; }
+    return pick(free);
+  }
+
+  /* ---------- drawing marks ---------- */
+  function markSVG(sym){
+    var tilt = (Math.random()*8 - 4).toFixed(1);
+    if (sym === "X")
+      return '<svg class="mark-x" viewBox="0 0 100 100" style="transform:rotate('+tilt+'deg)" aria-hidden="true">' +
+        '<path d="M18 14 C 38 36, 62 64, 84 86"/><path d="M85 16 C 64 38, 38 63, 15 85"/></svg>';
+    return '<svg class="mark-o" viewBox="0 0 100 100" style="transform:rotate('+tilt+'deg)" aria-hidden="true">' +
+      '<path d="M52 10 C 76 8, 92 26, 91 50 C 90 76, 72 92, 49 91 C 26 90, 9 73, 10 48 C 11 25, 28 9, 56 11"/></svg>';
+  }
+  function drawWinLine(line){
+    var c = function(j){ return [50 + (j%3)*100, 50 + Math.floor(j/3)*100]; };
+    var a = c(line[0]), b = c(line[2]);
+    var dx = b[0]-a[0], dy = b[1]-a[1], len = Math.hypot(dx,dy) || 1;
+    var ux = dx/len, uy = dy/len, ext = 34;
+    var x1 = a[0]-ux*ext, y1 = a[1]-uy*ext, x2 = b[0]+ux*ext, y2 = b[1]+uy*ext;
+    var mx = (x1+x2)/2 - uy*5, my = (y1+y2)/2 + ux*5;
+    winlineEl.innerHTML = '<path d="M'+x1.toFixed(1)+' '+y1.toFixed(1)+' Q '+mx.toFixed(1)+' '+my.toFixed(1)+', '+x2.toFixed(1)+' '+y2.toFixed(1)+'"/>';
+  }
+  function shavings(){
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var colors = ["#e2483d","#1463c3","#e9a13b","#3f9d6c","#f4d178"];
+    for (var j = 0; j < 34; j++){
+      var s = document.createElement("span");
+      s.className = "shaving";
+      s.style.background = colors[j % colors.length];
+      s.style.left = (38 + Math.random()*24) + "%";
+      s.style.top = (30 + Math.random()*14) + "%";
+      wrapEl.appendChild(s);
+      var ang = Math.random()*Math.PI*2, dist = 90 + Math.random()*170;
+      s.animate([
+        { transform:"translate(0,0) rotate(0deg)", opacity:1 },
+        { transform:"translate("+(Math.cos(ang)*dist)+"px,"+(Math.sin(ang)*dist + 130)+"px) rotate("+(Math.random()*640-320)+"deg)", opacity:0 }
+      ], { duration: 950 + Math.random()*650, easing:"cubic-bezier(.15,.7,.3,1)" }).onfinish = (function(el){ return function(){ el.remove(); }; })(s);
+    }
+  }
+
+  /* ---------- flow ---------- */
+  function setStatus(text, thinking){
+    statusText.textContent = text;
+    statusEl.classList.toggle("thinking", !!thinking);
+  }
+  function refreshCells(){
+    cells.forEach(function(cell, j){
+      var canPlay = !over && !busy && !board[j];
+      cell.disabled = !!board[j] || over;
+      cell.classList.toggle("ghostable", canPlay);
+      cell.dataset.ghost = human;
+      cell.style.setProperty("--ghost", human === "X" ? "var(--x)" : "var(--o)");
+      cell.setAttribute("aria-label", "خانة " + CELL_NAMES[j] + "، " + (board[j] ? "فيها " + board[j] : "فاضية"));
+    });
+  }
+  function place(j, sym){
+    board[j] = sym;
+    cells[j].innerHTML = markSVG(sym);
+    sound(sym === "X" ? "x" : "o");
+  }
+  function bump(id){
+    var el = document.getElementById(id);
+    el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
+  }
+  function renderScore(){
+    document.getElementById("scoreYou").textContent = score.you;
+    document.getElementById("scoreDraw").textContent = score.draw;
+    document.getElementById("scoreCpu").textContent = score.cpu;
+  }
+  function renderRound(){
+    var extra = "";
+    if (streak >= 2) extra = " · سلسلة فوز: " + streak + " جولات";
+    else if (streak <= -2) extra = " · الكمبيوتر واخدها جد: " + Math.abs(streak) + " ورا بعض";
+    roundLine.textContent = "الجولة رقم " + round + extra;
+  }
+
+  function finish(w){
+    over = true; busy = false;
+    if (w){
+      drawWinLine(w.line);
+      cells.forEach(function(cell, j){
+        if (w.line.indexOf(j) >= 0) cell.classList.add("hero");
+        else if (board[j]) cell.classList.add("dim");
+      });
+      if (w.sym === human){
+        score.you++; streak = streak > 0 ? streak + 1 : 1;
+        setStatus("كسبت يا وحش!");
+        tauntEl.textContent = pick(TAUNTS.win);
+        setTimeout(function(){ sound("win"); shavings(); }, 260);
+        bump("scoreYou");
+      } else {
+        score.cpu++; streak = streak < 0 ? streak - 1 : -1;
+        setStatus("الكمبيوتر كسب الجولة دي");
+        tauntEl.textContent = pick(TAUNTS.lose);
+        setTimeout(function(){ sound("lose"); }, 260);
+        bump("scoreCpu");
+      }
+    } else {
+      score.draw++; streak = 0;
+      setStatus(diff === "hard" ? "تعادل مع المستحيل؟ ده فوز" : "تعادل!");
+      tauntEl.textContent = pick(TAUNTS.draw);
+      setTimeout(function(){ sound("draw"); }, 200);
+      bump("scoreDraw");
+    }
+    renderScore(); renderRound(); refreshCells();
+    document.getElementById("newRound").textContent = "العب جولة كمان";
+  }
+
+  function afterMove(next){
+    var w = winnerOf(board);
+    if (w || !emptyCells(board).length){ finish(w); return; }
+    next();
+  }
+  function cpuTurn(){
+    busy = true; refreshCells();
+    setStatus("الكمبيوتر بيفكّر", true);
+    cpuTimer = setTimeout(function(){
+      place(cpuChoice(), cpu);
+      busy = false;
+      afterMove(function(){ setStatus("دورك يا بطل"); refreshCells(); });
+    }, 480 + Math.random()*420);
+  }
+  function onCell(e){
+    var j = Number(e.currentTarget.dataset.i);
+    if (over || busy || board[j]) return;
+    place(j, human);
+    refreshCells();
+    afterMove(cpuTurn);
+  }
+
+  function newRound(){
+    clearTimeout(cpuTimer);
+    board = ["","","","","","","","",""];
+    over = false; busy = false; round++;
+    winlineEl.innerHTML = "";
+    cells.forEach(function(c){ c.innerHTML = ""; c.classList.remove("dim","hero"); });
+    document.getElementById("newRound").textContent = "جولة جديدة";
+    tauntEl.textContent = pick(TAUNTS.start);
+    renderRound(); refreshCells();
+    if (human === "O") cpuTurn();
+    else setStatus("دورك يا بطل");
+  }
+
+  /* ---------- controls ---------- */
+  var diffHint = document.getElementById("diffHint");
+  diffHint.textContent = DIFF_HINTS[diff];
+  document.getElementById("diffSeg").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-diff]"); if (!btn) return;
+    diff = btn.dataset.diff;
+    this.querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed", String(x === btn)); });
+    diffHint.textContent = DIFF_HINTS[diff];
+    newRound();
+  });
+  document.getElementById("symSeg").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-sym]"); if (!btn) return;
+    human = btn.dataset.sym; cpu = human === "X" ? "O" : "X";
+    this.querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed", String(x === btn)); });
+    var ys = document.getElementById("youSym"), cs = document.getElementById("cpuSym");
+    ys.textContent = human; ys.style.color = human === "X" ? "var(--x)" : "var(--o)";
+    cs.textContent = cpu; cs.style.color = cpu === "X" ? "var(--x)" : "var(--o)";
+    newRound();
+  });
+  document.getElementById("newRound").addEventListener("click", newRound);
+  document.getElementById("resetScore").addEventListener("click", function(){
+    score = { you:0, draw:0, cpu:0 }; streak = 0; round = 0;
+    renderScore(); newRound();
+  });
+
+  newRound();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Flappy — الهدهد فوق النيل</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+  * { box-sizing: border-box; }
+  :root{
+    --bg:#dcecee; --bg2:#c7dde2; --panel:#f4f8f7; --ink:#10262e; --muted:#4d6870;
+    --line:#b3c9cd; --accent:#d95d28; --accent-ink:#fff7ef; --teal:#0d6b6e; --gold:#e9a33a;
+    --shadow:0 24px 60px rgba(16,55,64,.22), 0 4px 14px rgba(16,55,64,.14);
+    --btn:#ffffff; --btn-line:#a9c0c4;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0a1a22; --bg2:#0d232e; --panel:#122a35; --ink:#eaf3f2; --muted:#9db6bb;
+      --line:#26434e; --accent:#e86c33; --accent-ink:#fff7ef; --teal:#3db3ae; --gold:#f0b04c;
+      --shadow:0 24px 60px rgba(0,0,0,.5), 0 4px 14px rgba(0,0,0,.35);
+      --btn:#17333f; --btn-line:#2d4c59;
+    }
+  }
+  html,body{margin:0}
+  body{
+    font-family:"Alexandria",system-ui,sans-serif; color:var(--ink);
+    background:
+      radial-gradient(720px 420px at 12% -6%, color-mix(in srgb, var(--gold) 26%, transparent), transparent 65%),
+      linear-gradient(180deg,var(--bg),var(--bg2));
+    min-height:100dvh;
+  }
+  main{max-width:1020px;margin:0 auto;padding:26px 20px 40px}
+  .intro{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:20px}
+  h1{font-size:clamp(28px,4.4vw,44px);line-height:1.15;margin:0;font-weight:900;letter-spacing:-.5px}
+  h1 .sun{color:var(--accent)}
+  .intro p{margin:8px 0 0;color:var(--muted);font-size:15.5px;line-height:1.8;max-width:52ch}
+  .best-chip{
+    flex:0 0 auto;text-align:center;background:var(--panel);border:1px solid var(--line);
+    border-radius:16px;padding:10px 18px 8px;
+  }
+  .best-chip b{display:block;font-size:28px;line-height:1.1;font-weight:900;color:var(--teal);font-variant-numeric:tabular-nums}
+  .best-chip span{font-size:11.5px;color:var(--muted);font-weight:600}
+  .layout{display:grid;grid-template-columns:auto 1fr;gap:34px;align-items:start;justify-content:center}
+
+  .stage{
+    position:relative;width:min(420px,100%);margin-inline:auto;border-radius:22px;overflow:hidden;
+    box-shadow:var(--shadow);outline:1px solid rgba(10,35,45,.25);background:#f7b267;
+    -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+  }
+  canvas{display:block;width:100%;height:auto;aspect-ratio:420/640;touch-action:none;cursor:pointer}
+  .overlay{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+    padding:0 22px 92px;text-align:center;pointer-events:none;
+  }
+  .overlay[hidden]{display:none}
+  .sheet{
+    pointer-events:auto;width:100%;max-width:300px;color:#fff8ee;
+    background:rgba(13,34,44,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    border:1px solid rgba(255,236,205,.28);border-radius:20px;padding:17px 20px 15px;
+    box-shadow:0 16px 40px rgba(6,20,28,.4);
+  }
+  .sheet h2{margin:0 0 6px;font-size:22px;font-weight:800;line-height:1.35}
+  .sheet p{margin:0 0 13px;font-size:13.5px;line-height:1.9;color:#d8e6e4}
+  .final{display:flex;justify-content:center;gap:34px;margin:4px 0 14px}
+  .final[hidden]{display:none}
+  .final div b{display:block;font-size:34px;line-height:1.1;font-weight:900;font-variant-numeric:tabular-nums}
+  .final div span{font-size:11.5px;color:#b9cfcc;font-weight:600}
+  .medal{
+    display:inline-block;margin:0 0 12px;padding:4px 14px;border-radius:999px;font-size:12.5px;font-weight:700;
+    background:rgba(240,176,76,.18);color:#f6c877;border:1px solid rgba(240,176,76,.5);
+  }
+  .medal[hidden]{display:none}
+  .play{
+    font:inherit;font-weight:800;font-size:16.5px;border:0;cursor:pointer;width:100%;
+    min-height:52px;border-radius:14px;background:var(--accent);color:var(--accent-ink);
+    box-shadow:0 8px 20px rgba(217,93,40,.45), inset 0 -3px 0 rgba(0,0,0,.18);
+    transition:transform .08s ease, filter .15s ease;
+  }
+  .play:hover{filter:brightness(1.07)}
+  .play:active{transform:translateY(2px)}
+  .hint-keys{margin-top:12px;font-size:11.5px;color:#a9c2bf;line-height:1.8}
+  kbd{
+    font-family:inherit;font-size:11px;font-weight:700;padding:1px 8px;border-radius:6px;
+    background:rgba(255,248,238,.14);border:1px solid rgba(255,248,238,.35);border-bottom-width:2px;
+  }
+
+  .panel{min-width:250px;max-width:360px;padding-top:6px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--line);padding:16px 0;margin-bottom:26px}
+  .stats div{text-align:center}
+  .stats div + div{border-inline-start:1px solid var(--line)}
+  .stats b{display:block;font-size:30px;line-height:1.15;font-weight:900;font-variant-numeric:tabular-nums}
+  .stats span{font-size:12px;color:var(--muted);font-weight:600}
+  .stats .score-num{color:var(--accent)}
+  .group{margin-bottom:26px}
+  .group h3{margin:0 0 12px;font-size:15px;font-weight:800}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .seg button{
+    font:inherit;cursor:pointer;border-radius:13px;padding:10px 4px 8px;min-height:56px;
+    background:var(--btn);border:1.5px solid var(--btn-line);color:var(--ink);
+    transition:border-color .15s, background .15s, transform .08s;
+  }
+  .seg button b{display:block;font-size:15px;font-weight:800;line-height:1.3}
+  .seg button span{font-size:10.5px;color:var(--muted);font-weight:600}
+  .seg button:active{transform:translateY(1px)}
+  .seg button[aria-pressed="true"]{border-color:var(--teal);background:color-mix(in srgb, var(--teal) 13%, var(--btn))}
+  .seg button[aria-pressed="true"] b{color:var(--teal)}
+  .row{display:flex;gap:8px}
+  .tool{
+    font:inherit;font-weight:700;font-size:14px;cursor:pointer;flex:1;min-height:48px;border-radius:13px;
+    background:var(--btn);border:1.5px solid var(--btn-line);color:var(--ink);
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    transition:border-color .15s, transform .08s;
+  }
+  .tool:active{transform:translateY(1px)}
+  .tool svg{width:18px;height:18px;flex:0 0 auto}
+  .tool:disabled{opacity:.45;cursor:default}
+  .how{color:var(--muted);font-size:13.5px;line-height:2;margin:0}
+  .how b{color:var(--ink)}
+  .medals{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:7px;font-size:13px;color:var(--muted)}
+  .medals li{display:flex;align-items:center;gap:10px}
+  .dot{width:15px;height:15px;border-radius:50%;flex:0 0 auto;box-shadow:inset 0 -2px 3px rgba(0,0,0,.25), inset 0 2px 3px rgba(255,255,255,.55)}
+  .medals b{color:var(--ink);font-variant-numeric:tabular-nums}
+  button:focus-visible{outline:3px solid color-mix(in srgb, var(--gold) 75%, transparent);outline-offset:2px}
+
+  @media (max-width:820px){
+    main{padding:18px 14px 34px}
+    .intro{margin-bottom:14px;align-items:center}
+    .intro p{font-size:13.5px}
+    .layout{grid-template-columns:1fr;gap:22px}
+    .panel{max-width:420px;width:100%;margin-inline:auto;padding-top:0}
+    .best-chip{padding:8px 14px 6px}
+    .best-chip b{font-size:23px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .play,.tool,.seg button{transition:none}
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="intro">
+    <div>
+      <h1>الهدهد <span class="sun">فوق النيل</span></h1>
+      <p>طيّر الهدهد بين الأعمدة الحجرية على ضفة النيل وقت الغروب. كل عمود تعدّيه بنقطة، وكل ما تقدّم الرحلة بتسرع.</p>
+    </div>
+    <div class="best-chip"><b id="bestChip">0</b><span>الأفضل في الجلسة دي</span></div>
+  </div>
+
+  <div class="layout">
+    <div class="stage" id="stage">
+      <canvas id="game" width="420" height="640" aria-label="لعبة Flappy: انقر أو دوس مسافة عشان الهدهد يرفرف ويعدّي بين الأعمدة"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="sheet">
+          <h2 id="ovTitle">جاهز تطير؟</h2>
+          <div class="final" id="ovFinal" hidden>
+            <div><b id="ovScore">0</b><span>نقطتك</span></div>
+            <div><b id="ovBest">0</b><span>الأفضل</span></div>
+          </div>
+          <span class="medal" id="ovMedal" hidden></span>
+          <p id="ovText">انقر أو دوس مسافة عشان يرفرف. عدّي بين الأعمدة ومتلمسش الميّه.</p>
+          <button class="play" id="playBtn" type="button">ابدأ الطيران</button>
+          <div class="hint-keys"><kbd>مسافة</kbd> أو <kbd>↑</kbd> للرفرفة &nbsp;·&nbsp; <kbd>P</kbd> إيقاف مؤقت</div>
+        </div>
+      </div>
+    </div>
+
+    <section class="panel" aria-label="النقاط والإعدادات">
+      <div class="stats">
+        <div><b class="score-num" id="stScore">0</b><span>النقاط</span></div>
+        <div><b id="stBest">0</b><span>الأفضل</span></div>
+        <div><b id="stLevel">1</b><span>المستوى</span></div>
+      </div>
+
+      <div class="group">
+        <h3>الصعوبة</h3>
+        <div class="seg" id="diffSeg" role="group" aria-label="اختيار الصعوبة">
+          <button type="button" data-diff="easy" aria-pressed="false"><b>هادي</b><span>فتحة واسعة</span></button>
+          <button type="button" data-diff="normal" aria-pressed="true"><b>عادي</b><span>الكلاسيكي</span></button>
+          <button type="button" data-diff="hard" aria-pressed="false"><b>نار</b><span>سريع وضيّق</span></button>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="row">
+          <button class="tool" id="pauseBtn" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
+            <span id="pauseLabel">إيقاف مؤقت</span>
+          </button>
+          <button class="tool" id="soundBtn" type="button" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path id="soundWaves" d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"/></svg>
+            <span id="soundLabel">الصوت شغّال</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>إزاي تلعب</h3>
+        <p class="how"><b>نقرة واحدة</b> في أي حتة من الشاشة — أو مسافة من الكيبورد — والهدهد يرفرف لفوق، وبعدين الجاذبية تشدّه لتحت. السر في الإيقاع: رفرفات صغيّرة ومتقاربة أحسن من رفرفة واحدة كبيرة. كل 5 نقط المستوى بيزيد والسرعة بتعلّي.</p>
+        <ul class="medals">
+          <li><span class="dot" style="background:#c47b4a"></span> ميدالية برونزية عند <b>10</b> نقط</li>
+          <li><span class="dot" style="background:#c9d4d8"></span> ميدالية فضية عند <b>20</b> نقطة</li>
+          <li><span class="dot" style="background:#f0b04c"></span> ميدالية دهب عند <b>30</b> نقطة</li>
+          <li><span class="dot" style="background:#3db3ae"></span> وسام النيل عند <b>40</b> نقطة</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var W = 420, H = 640, GROUND = 76, FLOOR = H - GROUND;
+  var canvas = document.getElementById("game");
+  var ctx = canvas.getContext("2d");
+
+  // Crisp rendering on retina screens
+  var DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+  var DIFFS = {
+    easy:   { speed: 152, gap: 182, spacing: 238 },
+    normal: { speed: 184, gap: 160, spacing: 228 },
+    hard:   { speed: 222, gap: 142, spacing: 218 }
+  };
+  var diff = DIFFS.normal;
+  var GRAV = 1520, FLAP = -468, MAXFALL = 760, PIPE_W = 74;
+
+  var state = "ready"; // ready | playing | dying | over | paused
+  var prevState = "playing";
+  var bird, pipes, particles, score, best = 0, scroll = 0, time = 0, flash = 0, wingT = 0, scorePop = 0;
+
+  var el = {};
+  ["overlay","ovTitle","ovText","ovFinal","ovScore","ovBest","ovMedal","playBtn",
+   "stScore","stBest","stLevel","bestChip","pauseBtn","pauseLabel","soundBtn","soundLabel","soundWaves"]
+   .forEach(function(id){ el[id] = document.getElementById(id); });
+
+  function reset(){
+    bird = { x: 98, y: 238, vy: 0, r: 16, rot: 0 };
+    pipes = []; particles = []; score = 0; flash = 0; scorePop = 0;
+    syncStats();
+  }
+  function syncStats(){
+    el.stScore.textContent = score;
+    el.stBest.textContent = best;
+    el.bestChip.textContent = best;
+    el.stLevel.textContent = Math.floor(score / 5) + 1;
+  }
+  function speedNow(){ return diff.speed + Math.min(64, Math.floor(score / 5) * 9); }
+
+  function spawnPipe(x){
+    var margin = 118, lo = margin + diff.gap / 2 - 40, hi = FLOOR - margin - diff.gap / 2 + 40;
+    var c = lo + Math.random() * (hi - lo);
+    if (pipes.length){
+      var prev = pipes[pipes.length - 1].c;
+      c = Math.max(lo, Math.min(hi, Math.max(prev - 235, Math.min(prev + 235, c))));
+    }
+    pipes.push({ x: x, c: c, passed: false, seed: Math.random() * 1000 });
+  }
+
+  /* ---------- sound (WebAudio, no files) ---------- */
+  var audio = null, soundOn = true;
+  function ensureAudio(){
+    if (!soundOn) return;
+    if (!audio){
+      try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ audio = null; }
+    }
+    if (audio && audio.state === "suspended") audio.resume();
+  }
+  function tone(freq, dur, type, vol, slideTo, delay){
+    if (!soundOn || !audio) return;
+    var t = audio.currentTime + (delay || 0);
+    var o = audio.createOscillator(), g = audio.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(vol || 0.12, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(audio.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function sFlap(){ tone(520, 0.13, "triangle", 0.10, 880); }
+  function sScore(){ tone(880, 0.12, "sine", 0.13); tone(1318, 0.2, "sine", 0.12, null, 0.07); }
+  function sHit(){ tone(180, 0.28, "sawtooth", 0.14, 60); tone(90, 0.35, "sine", 0.18, 45); }
+
+  /* ---------- flow ---------- */
+  function showOverlay(kind){
+    el.overlay.hidden = false;
+    if (kind === "ready"){
+      el.ovTitle.textContent = "جاهز تطير؟";
+      el.ovFinal.hidden = true; el.ovMedal.hidden = true;
+      el.ovText.textContent = "انقر أو دوس مسافة عشان يرفرف. عدّي بين الأعمدة ومتلمسش الميّه.";
+      el.playBtn.textContent = "ابدأ الطيران";
+    } else if (kind === "paused"){
+      el.ovTitle.textContent = "استراحة على الضفة";
+      el.ovFinal.hidden = true; el.ovMedal.hidden = true;
+      el.ovText.textContent = "اللعبة واقفة مؤقتًا. الهدهد مستنيّك تكمل الرحلة.";
+      el.playBtn.textContent = "كمّل طيران";
+    } else {
+      el.ovTitle.textContent = score >= best && score > 0 ? "رقم قياسي جديد!" : "وقعت في النيل";
+      el.ovFinal.hidden = false;
+      el.ovScore.textContent = score;
+      el.ovBest.textContent = best;
+      var m = medalFor(score);
+      el.ovMedal.hidden = !m;
+      if (m) el.ovMedal.textContent = m;
+      el.ovText.textContent = overLine(score);
+      el.playBtn.textContent = "العب تاني";
+    }
+  }
+  function medalFor(s){
+    if (s >= 40) return "وسام النيل";
+    if (s >= 30) return "ميدالية دهب";
+    if (s >= 20) return "ميدالية فضية";
+    if (s >= 10) return "ميدالية برونزية";
+    return null;
+  }
+  function overLine(s){
+    if (s === 0) return "أول عمود دايمًا أصعب واحد. رفرفات صغيّرة ومتقاربة، وهتعدّي.";
+    if (s < 10)  return "بداية حلوة. خليك في نص الفتحة ومتستعجلش الرفرفة.";
+    if (s < 20)  return "رحلة محترمة فوق الميّه. العشرة الجاية أسرع شوية.";
+    if (s < 30)  return "إنت خلاص حفظت إيقاع النيل. الدهب قريّب.";
+    if (s < 40)  return "طيران أسطوري بين الأعمدة. فاضل حتة على وسام النيل.";
+    return "الهدهد نفسه مبهور. دي رحلة تتكتب على حجر المعبد.";
+  }
+  function start(){
+    ensureAudio();
+    reset();
+    spawnPipe(W + 130);
+    state = "playing";
+    el.overlay.hidden = true;
+    el.pauseBtn.disabled = false;
+    el.pauseLabel.textContent = "إيقاف مؤقت";
+    flap();
+  }
+  function flap(){
+    bird.vy = FLAP; wingT = 0;
+    sFlap();
+    for (var i = 0; i < 5; i++){
+      particles.push({
+        x: bird.x - 12, y: bird.y + 10,
+        vx: -60 - Math.random() * 70, vy: 40 + Math.random() * 70,
+        life: 0.45 + Math.random() * 0.25, t: 0, r: 1.6 + Math.random() * 2.2
+      });
+    }
+  }
+  function die(hitGround){
+    flash = 1; sHit();
+    burst();
+    if (hitGround){ finish(); }
+    else { state = "dying"; bird.vy = Math.min(bird.vy, -260); }
+  }
+  function finish(){
+    state = "over";
+    if (score > best) best = score;
+    syncStats();
+    el.pauseBtn.disabled = true;
+    showOverlay("over");
+  }
+  function burst(){
+    for (var i = 0; i < 16; i++){
+      var a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 190;
+      particles.push({ x: bird.x, y: bird.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60,
+                       life: 0.6 + Math.random() * 0.4, t: 0, r: 2 + Math.random() * 2.6, feather: true });
+    }
+  }
+  function togglePause(){
+    if (state === "playing"){
+      prevState = state; state = "paused";
+      el.pauseLabel.textContent = "استئناف";
+      showOverlay("paused");
+    } else if (state === "paused"){
+      state = "playing"; el.overlay.hidden = true;
+      el.pauseLabel.textContent = "إيقاف مؤقت";
+    }
+  }
+  function primaryAction(){
+    ensureAudio();
+    if (state === "ready" || state === "over") start();
+    else if (state === "paused") togglePause();
+    else if (state === "playing") flap();
+  }
+
+  /* ---------- update ---------- */
+  function update(dt){
+    time += dt;
+    wingT += dt;
+    if (flash > 0) flash = Math.max(0, flash - dt * 3.2);
+    if (scorePop > 0) scorePop = Math.max(0, scorePop - dt * 3.4);
+
+    particles = particles.filter(function(p){
+      p.t += dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vy += (p.feather ? 300 : 130) * dt;
+      return p.t < p.life;
+    });
+
+    if (state === "ready"){
+      scroll += 26 * dt;
+      bird.y = 238 + Math.sin(time * 2.6) * 9;
+      bird.rot = Math.sin(time * 2.6 + 0.6) * 0.09;
+      return;
+    }
+    if (state === "paused" || state === "over") return;
+
+    // bird physics
+    bird.vy = Math.min(MAXFALL, bird.vy + GRAV * dt);
+    bird.y += bird.vy * dt;
+    var target = bird.vy < 0 ? -0.38 : Math.min(1.25, bird.vy / 560);
+    bird.rot += (target - bird.rot) * Math.min(1, dt * (bird.vy < 0 ? 18 : 7));
+
+    if (bird.y < bird.r){ bird.y = bird.r; bird.vy = Math.max(bird.vy, 0); }
+
+    if (state === "dying"){
+      if (bird.y + bird.r >= FLOOR + 6){ bird.y = FLOOR + 6 - bird.r; finish(); }
+      return;
+    }
+
+    scroll += speedNow() * dt;
+    var sp = speedNow();
+    for (var i = pipes.length - 1; i >= 0; i--){
+      var p = pipes[i];
+      p.x -= sp * dt;
+      if (!p.passed && p.x + PIPE_W < bird.x - bird.r){
+        p.passed = true; score++; scorePop = 1; sScore(); syncStats();
+      }
+      if (p.x < -PIPE_W - 30) pipes.splice(i, 1);
+    }
+    if (pipes.length && pipes[pipes.length - 1].x <= W - diff.spacing){
+      spawnPipe(pipes[pipes.length - 1].x + diff.spacing);
+    }
+
+    // collisions (forgiving radius)
+    var r = 13;
+    if (bird.y + r >= FLOOR + 4){ bird.y = FLOOR + 4 - r; die(true); return; }
+    for (var j = 0; j < pipes.length; j++){
+      var q = pipes[j], top = q.c - diff.gap / 2, bot = q.c + diff.gap / 2;
+      if (circleRect(bird.x, bird.y, r, q.x, -40, PIPE_W, top + 40) ||
+          circleRect(bird.x, bird.y, r, q.x, bot, PIPE_W, FLOOR - bot + 10)){
+        die(false); return;
+      }
+    }
+  }
+  function circleRect(cx, cy, r, x, y, w, h){
+    var nx = Math.max(x, Math.min(cx, x + w)), ny = Math.max(y, Math.min(cy, y + h));
+    var dx = cx - nx, dy = cy - ny;
+    return dx * dx + dy * dy < r * r;
+  }
+
+  /* ---------- drawing ---------- */
+  function rr(x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function wrap(v, m){ return ((v % m) + m) % m; }
+
+  function drawSky(){
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#2c5f7c");
+    g.addColorStop(0.34, "#7fb0b4");
+    g.addColorStop(0.58, "#f2c078");
+    g.addColorStop(0.78, "#f49a5c");
+    g.addColorStop(1, "#e8764a");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    // low sun with halo
+    var sx = W * 0.72, sy = 356;
+    var halo = ctx.createRadialGradient(sx, sy, 10, sx, sy, 190);
+    halo.addColorStop(0, "rgba(255,224,158,.95)");
+    halo.addColorStop(0.35, "rgba(255,196,110,.45)");
+    halo.addColorStop(1, "rgba(255,180,100,0)");
+    ctx.fillStyle = halo; ctx.fillRect(sx - 200, sy - 200, 400, 400);
+    ctx.beginPath(); ctx.arc(sx, sy, 52, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffe3a3"; ctx.fill();
+    ctx.beginPath(); ctx.arc(sx, sy, 44, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffedb8"; ctx.fill();
+
+    // drifting clouds (slow parallax)
+    var clouds = [[40,86,1],[230,58,.7],[360,128,.85],[130,168,.55],[480,80,1.1],[590,180,.6],[700,110,.8]];
+    ctx.fillStyle = "rgba(255,240,220,.82)";
+    clouds.forEach(function(c){
+      var x = wrap(c[0] - scroll * 0.12, 820) - 160, y = c[1], s = c[2];
+      ctx.beginPath();
+      ctx.ellipse(x, y, 46 * s, 13 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + 26 * s, y - 8 * s, 32 * s, 12 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(x - 30 * s, y - 5 * s, 28 * s, 10 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    // distant birds
+    ctx.strokeStyle = "rgba(38,66,84,.65)"; ctx.lineWidth = 2; ctx.lineCap = "round";
+    for (var i = 0; i < 5; i++){
+      var bx = wrap(i * 173 + 60 - scroll * 0.2 - time * 7, 560) - 70;
+      var by = 92 + (i % 3) * 34 + Math.sin(time * 1.4 + i) * 4;
+      var f = Math.sin(time * 7 + i * 1.7) * 3.5;
+      ctx.beginPath();
+      ctx.moveTo(bx - 9, by + f); ctx.quadraticCurveTo(bx - 3, by - 4, bx, by);
+      ctx.quadraticCurveTo(bx + 3, by - 4, bx + 9, by + f);
+      ctx.stroke();
+    }
+  }
+
+  function pyramid(x, base, w, h, lit, shade){
+    ctx.beginPath();
+    ctx.moveTo(x, base); ctx.lineTo(x + w / 2, base - h); ctx.lineTo(x + w / 2, base);
+    ctx.closePath(); ctx.fillStyle = shade; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x + w / 2, base - h); ctx.lineTo(x + w, base); ctx.lineTo(x + w / 2, base);
+    ctx.closePath(); ctx.fillStyle = lit; ctx.fill();
+  }
+  function drawHorizon(){
+    // far dunes
+    ctx.fillStyle = "#d98d5f";
+    ctx.beginPath(); ctx.moveTo(0, FLOOR);
+    for (var x = 0; x <= W; x += 14){
+      ctx.lineTo(x, FLOOR - 34 - Math.sin((x + scroll * 0.25) * 0.012) * 13 - Math.sin((x + scroll * 0.25) * 0.004) * 9);
+    }
+    ctx.lineTo(W, FLOOR); ctx.closePath(); ctx.fill();
+
+    // pyramids, mid parallax
+    var span = 760, off = wrap(scroll * 0.32, span);
+    for (var k = -1; k < 2; k++){
+      var bx = k * span - off;
+      pyramid(bx + 40, FLOOR - 16, 250, 158, "#c97a4e", "#a55f3d");
+      pyramid(bx + 252, FLOOR - 14, 178, 112, "#b96f45", "#93552f");
+      pyramid(bx + 470, FLOOR - 15, 120, 74, "#c97a4e", "#a55f3d");
+      // obelisk
+      var ox = bx + 650;
+      ctx.fillStyle = "#8a4f30";
+      ctx.fillRect(ox, FLOOR - 108, 11, 94);
+      ctx.beginPath();
+      ctx.moveTo(ox - 2, FLOOR - 108); ctx.lineTo(ox + 5.5, FLOOR - 128); ctx.lineTo(ox + 13, FLOOR - 108);
+      ctx.closePath(); ctx.fillStyle = "#e9b45c"; ctx.fill();
+    }
+
+    // palm silhouettes on the bank
+    var pspan = 330, poff = wrap(scroll * 0.62, pspan);
+    for (var j = -1; j < 3; j++){
+      palm(j * pspan - poff + 70, FLOOR + 4, 1);
+      palm(j * pspan - poff + 238, FLOOR + 4, 0.72);
+    }
+  }
+  function palm(x, base, s){
+    ctx.strokeStyle = "#274d45"; ctx.lineCap = "round";
+    ctx.lineWidth = 6 * s;
+    ctx.beginPath();
+    ctx.moveTo(x, base);
+    ctx.quadraticCurveTo(x + 4 * s, base - 46 * s, x + 16 * s, base - 82 * s);
+    ctx.stroke();
+    var tx = x + 16 * s, ty = base - 82 * s;
+    ctx.lineWidth = 3.4 * s;
+    for (var i = 0; i < 7; i++){
+      var a = Math.PI * (0.02 + i * 0.155);
+      var len = (38 + (i % 3) * 7) * s;
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.quadraticCurveTo(
+        tx + Math.cos(a) * len * 0.65, ty - Math.sin(a) * len * 0.72,
+        tx + Math.cos(a) * len, ty - Math.sin(a) * len * 0.34 + 13 * s);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#274d45";
+    ctx.beginPath(); ctx.arc(tx - 4 * s, ty + 6 * s, 4.5 * s, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(tx + 5 * s, ty + 7 * s, 4 * s, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawRiver(){
+    // sandy bank
+    var g = ctx.createLinearGradient(0, FLOOR, 0, FLOOR + 16);
+    g.addColorStop(0, "#e8b478"); g.addColorStop(1, "#c98a52");
+    ctx.fillStyle = g; ctx.fillRect(0, FLOOR, W, 16);
+    ctx.fillStyle = "rgba(120,72,36,.5)";
+    for (var i = 0; i < 26; i++){
+      var x = wrap(i * 47 + 13 - scroll, 470) - 25;
+      ctx.fillRect(x, FLOOR + 5 + (i % 3) * 4, 7, 2);
+    }
+    // Nile water
+    var wg = ctx.createLinearGradient(0, FLOOR + 16, 0, H);
+    wg.addColorStop(0, "#2e7d84"); wg.addColorStop(0.25, "#1d6373"); wg.addColorStop(1, "#123f52");
+    ctx.fillStyle = wg; ctx.fillRect(0, FLOOR + 16, W, H - FLOOR - 16);
+    // sun glitter + ripples
+    for (var r = 0; r < 4; r++){
+      var y = FLOOR + 26 + r * 13;
+      for (var j = 0; j < 9; j++){
+        var rx = wrap(j * 83 + r * 37 - scroll * 1.15 - time * 12, 520) - 50;
+        var near = Math.max(0, 1 - Math.abs(rx - W * 0.72) / 190);
+        ctx.strokeStyle = near > 0.35 ? "rgba(255,205,130," + (0.35 + near * 0.55) + ")" : "rgba(190,230,228,.4)";
+        ctx.lineWidth = 2.2; ctx.lineCap = "round";
+        var len = 13 + ((j * 7 + r * 11) % 16);
+        ctx.beginPath(); ctx.moveTo(rx, y); ctx.lineTo(rx + len, y); ctx.stroke();
+      }
+    }
+    // papyrus reeds in front
+    var span = 190, off = wrap(scroll, span);
+    ctx.strokeStyle = "#1d4a3e"; ctx.lineCap = "round";
+    for (var k = -1; k < 4; k++){
+      var bx = k * span - off + 30;
+      for (var s = 0; s < 5; s++){
+        var x2 = bx + s * 9 - 16, h = 34 + ((s * 13) % 20);
+        var sway = Math.sin(time * 1.6 + s + bx * 0.02) * 3;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(x2, H);
+        ctx.quadraticCurveTo(x2 + 2, H - h * 0.6, x2 + sway, H - h);
+        ctx.stroke();
+        ctx.lineWidth = 1.6;
+        for (var f = -2; f <= 2; f++){
+          ctx.beginPath();
+          ctx.moveTo(x2 + sway, H - h);
+          ctx.lineTo(x2 + sway + f * 5, H - h - 10 + Math.abs(f) * 2.4);
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  function drawColumn(x, y, h, isTop, seed){
+    if (h <= 0) return;
+    var capH = 26, capW = PIPE_W + 14, capX = x - 7;
+    var shaftY = isTop ? y : y + capH;
+    var shaftH = h - capH;
+    var capY = isTop ? y + h - capH : y;
+
+    // soft shadow
+    ctx.fillStyle = "rgba(90,45,25,.20)";
+    ctx.fillRect(x + 7, y, PIPE_W, h);
+
+    // shaft
+    var g = ctx.createLinearGradient(x, 0, x + PIPE_W, 0);
+    g.addColorStop(0, "#9a6a44");
+    g.addColorStop(0.22, "#d9ab74");
+    g.addColorStop(0.55, "#eac188");
+    g.addColorStop(0.85, "#c08d58");
+    g.addColorStop(1, "#8a5c39");
+    ctx.fillStyle = g;
+    ctx.fillRect(x, shaftY, PIPE_W, Math.max(0, shaftH));
+
+    // stone courses
+    ctx.strokeStyle = "rgba(110,70,38,.45)"; ctx.lineWidth = 1.6;
+    var start = isTop ? capY : shaftY;
+    for (var cy = start; isTop ? cy > y - 60 : cy < y + h + 60; cy += isTop ? -54 : 54){
+      if (cy < shaftY - 2 || cy > shaftY + shaftH + 2) continue;
+      ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x + PIPE_W, cy); ctx.stroke();
+    }
+    // fluting
+    ctx.strokeStyle = "rgba(120,78,42,.28)"; ctx.lineWidth = 2;
+    [0.24, 0.5, 0.76].forEach(function(f){
+      ctx.beginPath();
+      ctx.moveTo(x + PIPE_W * f, shaftY);
+      ctx.lineTo(x + PIPE_W * f, shaftY + Math.max(0, shaftH));
+      ctx.stroke();
+    });
+
+    // carved marks (sun discs, waves, eyes) down the shaft
+    ctx.strokeStyle = "rgba(102,62,32,.62)"; ctx.fillStyle = "rgba(102,62,32,.62)";
+    ctx.lineWidth = 1.8; ctx.lineCap = "round";
+    var n = Math.floor(Math.max(0, shaftH) / 54);
+    for (var i = 0; i < n; i++){
+      var gy = isTop ? capY - 27 - i * 54 : shaftY + 27 + i * 54;
+      if (gy < 16 || gy > FLOOR - 8) continue;
+      var kind = Math.floor(seed + i * 1.7 + (isTop ? 0 : 2)) % 4;
+      var cx = x + PIPE_W / 2;
+      if (kind === 0){           // sun disc
+        ctx.beginPath(); ctx.arc(cx, gy, 8, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, gy, 2.6, 0, Math.PI * 2); ctx.fill();
+      } else if (kind === 1){    // nile waves
+        for (var wv = -1; wv <= 1; wv++){
+          ctx.beginPath();
+          for (var px = -14; px <= 14; px += 4){
+            var py = gy + wv * 7 + Math.sin(px * 0.55) * 2.6;
+            if (px === -14) ctx.moveTo(cx + px, py); else ctx.lineTo(cx + px, py);
+          }
+          ctx.stroke();
+        }
+      } else if (kind === 2){    // eye
+        ctx.beginPath();
+        ctx.moveTo(cx - 14, gy);
+        ctx.quadraticCurveTo(cx, gy - 11, cx + 14, gy);
+        ctx.quadraticCurveTo(cx, gy + 9, cx - 14, gy);
+        ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, gy - 1, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx - 3, gy + 7); ctx.lineTo(cx - 3, gy + 15); ctx.stroke();
+      } else {                   // ankh
+        ctx.beginPath(); ctx.ellipse(cx, gy - 8, 5.5, 7.5, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx, gy); ctx.lineTo(cx, gy + 16);
+        ctx.moveTo(cx - 10, gy + 3); ctx.lineTo(cx + 10, gy + 3);
+        ctx.stroke();
+      }
+    }
+
+    // lotus capital at the gap edge
+    var cg = ctx.createLinearGradient(capX, 0, capX + capW, 0);
+    cg.addColorStop(0, "#7c4f2e");
+    cg.addColorStop(0.25, "#c08d58");
+    cg.addColorStop(0.55, "#dfae72");
+    cg.addColorStop(1, "#74482a");
+    ctx.fillStyle = cg;
+    rr(capX, capY, capW, capH, 5); ctx.fill();
+    ctx.strokeStyle = "rgba(80,48,24,.7)"; ctx.lineWidth = 1.6; ctx.stroke();
+    // painted band
+    ctx.fillStyle = "#0d6b6e";
+    ctx.fillRect(capX + 3, isTop ? capY + 4 : capY + capH - 10, capW - 6, 6);
+    ctx.fillStyle = "#e9a33a";
+    for (var d = 0; d < 7; d++){
+      ctx.beginPath();
+      ctx.arc(capX + 12 + d * (capW - 24) / 6, isTop ? capY + 7 : capY + capH - 7, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // petals pointing into the gap
+    ctx.fillStyle = "#b57f4e";
+    var edge = isTop ? capY + capH : capY;
+    var dir = isTop ? 1 : -1;
+    for (var p = 0; p < 5; p++){
+      var px2 = x + 8 + p * (PIPE_W - 16) / 4;
+      ctx.beginPath();
+      ctx.moveTo(px2 - 6, edge);
+      ctx.quadraticCurveTo(px2, edge + dir * 13, px2 + 6, edge);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+
+  function drawBird(){
+    ctx.save();
+    ctx.translate(bird.x, bird.y);
+    ctx.rotate(bird.rot);
+
+    var flapPhase = state === "playing" || state === "ready"
+      ? Math.sin(Math.min(1, wingT * 3.4) * Math.PI) : 0;
+    var idle = state === "ready" ? Math.sin(time * 10) * 0.35 : 0;
+    var wing = -0.25 - flapPhase * 0.95 + idle;
+
+    // tail (black with white band)
+    ctx.save();
+    ctx.rotate(0.18 + flapPhase * 0.15);
+    ctx.fillStyle = "#26313a";
+    ctx.beginPath();
+    ctx.moveTo(-13, 2); ctx.lineTo(-34, -3); ctx.lineTo(-36, 6); ctx.lineTo(-14, 10);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#f4ead8";
+    ctx.beginPath();
+    ctx.moveTo(-25, -1.5); ctx.lineTo(-19, -0.5); ctx.lineTo(-19.5, 8.5); ctx.lineTo(-25.5, 7.5);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    // far wing
+    ctx.save();
+    ctx.translate(-2, -2); ctx.rotate(wing * 0.8 + 0.25);
+    ctx.fillStyle = "#1d262e";
+    ctx.beginPath();
+    ctx.ellipse(-13, 0, 16, 7, 0.35, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // body
+    var g = ctx.createLinearGradient(0, -18, 0, 18);
+    g.addColorStop(0, "#f0b26a");
+    g.addColorStop(0.55, "#e2934c");
+    g.addColorStop(1, "#c9743a");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(0, 1, 19, 14.5, -0.08, 0, Math.PI * 2); ctx.fill();
+    // belly
+    ctx.fillStyle = "rgba(252,232,200,.92)";
+    ctx.beginPath(); ctx.ellipse(4, 7.5, 13, 8, -0.12, 0, Math.PI * 2); ctx.fill();
+
+    // head
+    ctx.fillStyle = "#f0ac62";
+    ctx.beginPath(); ctx.arc(13, -9, 11.5, 0, Math.PI * 2); ctx.fill();
+
+    // hoopoe crest, fanned, black tips
+    for (var i = 0; i < 6; i++){
+      var a = -2.35 + i * 0.30 + flapPhase * 0.12;
+      var len = 20 - Math.abs(i - 2.2) * 2.2;
+      var bx = 9, by = -15;
+      var tx = bx + Math.cos(a) * len, ty = by + Math.sin(a) * len;
+      ctx.strokeStyle = "#e89a4e"; ctx.lineWidth = 4.6; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(bx, by);
+      ctx.quadraticCurveTo(bx + Math.cos(a) * len * 0.55, by + Math.sin(a) * len * 0.6, tx, ty);
+      ctx.stroke();
+      ctx.strokeStyle = "#26313a"; ctx.lineWidth = 4.4;
+      ctx.beginPath();
+      ctx.moveTo(bx + Math.cos(a) * len * 0.78, by + Math.sin(a) * len * 0.80);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+    }
+
+    // long curved bill
+    ctx.strokeStyle = "#3a2c22"; ctx.lineCap = "round";
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.moveTo(21, -7);
+    ctx.quadraticCurveTo(36, -5, 45, 2);
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(21, -4.5);
+    ctx.quadraticCurveTo(34, -2.5, 43, 3);
+    ctx.stroke();
+
+    // eye
+    if (state === "dying" || state === "over"){
+      ctx.strokeStyle = "#26313a"; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(12, -13); ctx.lineTo(19, -6);
+      ctx.moveTo(19, -13); ctx.lineTo(12, -6);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "#fffaf0";
+      ctx.beginPath(); ctx.arc(15.5, -10, 5.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#1d262e";
+      ctx.beginPath(); ctx.arc(17, -10, 3.1, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(18.2, -11.4, 1.2, 0, Math.PI * 2); ctx.fill();
+    }
+    // cheek
+    ctx.fillStyle = "rgba(217,93,40,.4)";
+    ctx.beginPath(); ctx.ellipse(11, -2.5, 4.6, 3, 0, 0, Math.PI * 2); ctx.fill();
+
+    // near wing — black and white barred
+    ctx.save();
+    ctx.translate(1, -1); ctx.rotate(wing);
+    ctx.fillStyle = "#26313a";
+    ctx.beginPath();
+    ctx.moveTo(4, -4);
+    ctx.quadraticCurveTo(-12, -12, -26, -4);
+    ctx.quadraticCurveTo(-28, 3, -18, 6);
+    ctx.quadraticCurveTo(-4, 10, 5, 4);
+    ctx.closePath(); ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = "#f4ead8";
+    [-20, -11, -2].forEach(function(sx){
+      ctx.save(); ctx.translate(sx, 0); ctx.rotate(0.32);
+      ctx.fillRect(-2.4, -16, 4.8, 32);
+      ctx.restore();
+    });
+    ctx.restore();
+    // shoulder
+    ctx.fillStyle = "#e89a4e";
+    ctx.beginPath(); ctx.ellipse(2, -2, 8.5, 6.5, -0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function draw(){
+    ctx.clearRect(0, 0, W, H);
+    drawSky();
+    drawHorizon();
+
+    pipes.forEach(function(p){
+      var top = p.c - diff.gap / 2, bot = p.c + diff.gap / 2;
+      drawColumn(p.x, -6, top + 6, true, p.seed);
+      drawColumn(p.x, bot, FLOOR + 14 - bot, false, p.seed + 5);
+    });
+
+    drawRiver();
+
+    // particles
+    particles.forEach(function(p){
+      var a = 1 - p.t / p.life;
+      ctx.fillStyle = p.feather ? "rgba(240,178,106," + a + ")" : "rgba(255,240,214," + (a * 0.85) + ")";
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    });
+
+    drawBird();
+
+    // score
+    if (state === "playing" || state === "dying" || state === "paused"){
+      var s = 1 + scorePop * 0.22;
+      ctx.save();
+      ctx.translate(W / 2, 78); ctx.scale(s, s);
+      ctx.font = "900 58px Alexandria, system-ui, sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "rgba(16,42,54,.72)"; ctx.lineWidth = 9;
+      ctx.strokeText(String(score), 0, 0);
+      ctx.fillStyle = "#fff8ee";
+      ctx.fillText(String(score), 0, 0);
+      ctx.restore();
+    }
+    if (state === "ready"){
+      // gentle tap ripple under the bird
+      var ph = (time % 1.4) / 1.4;
+      ctx.strokeStyle = "rgba(255,248,238," + (0.75 * (1 - ph)) + ")";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(bird.x, bird.y + 44, 8 + ph * 20, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "rgba(255,248,238,.9)";
+      ctx.beginPath(); ctx.arc(bird.x, bird.y + 44, 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+    if (flash > 0){
+      ctx.fillStyle = "rgba(255,246,230," + (flash * 0.75) + ")";
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  /* ---------- loop ---------- */
+  var last = performance.now();
+  function frame(now){
+    var dt = Math.min(0.033, (now - last) / 1000);
+    last = now;
+    if (dt > 0) update(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- input ---------- */
+  canvas.addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    primaryAction();
+  });
+  el.playBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    primaryAction();
+    el.playBtn.blur();
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW"){
+      e.preventDefault();
+      if (!e.repeat) primaryAction();
+    } else if (e.code === "KeyP" || e.code === "Escape"){
+      if (state === "playing" || state === "paused") togglePause();
+    } else if (e.code === "Enter" && (state === "ready" || state === "over")){
+      primaryAction();
+    }
+  });
+  el.pauseBtn.addEventListener("click", function(){ togglePause(); el.pauseBtn.blur(); });
+  el.soundBtn.addEventListener("click", function(){
+    soundOn = !soundOn;
+    el.soundBtn.setAttribute("aria-pressed", String(soundOn));
+    el.soundLabel.textContent = soundOn ? "الصوت شغّال" : "الصوت ساكت";
+    el.soundWaves.style.opacity = soundOn ? "1" : "0.25";
+    if (soundOn) ensureAudio();
+    el.soundBtn.blur();
+  });
+  document.querySelectorAll("#diffSeg button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll("#diffSeg button").forEach(function(b){
+        b.setAttribute("aria-pressed", String(b === btn));
+      });
+      diff = DIFFS[btn.dataset.diff];
+      state = "ready";
+      reset();
+      el.pauseBtn.disabled = true;
+      el.pauseLabel.textContent = "إيقاف مؤقت";
+      showOverlay("ready");
+      btn.blur();
+    });
+  });
+  document.addEventListener("visibilitychange", function(){
+    if (document.hidden && state === "playing") togglePause();
+  });
+
+  reset();
+  showOverlay("ready");
+  requestAnimationFrame(frame);
+
+  // small handle for automated checks
+  window.__flappy = {
+    get state(){ return state; },
+    get score(){ return score; },
+    get best(){ return best; },
+    get birdY(){ return bird.y; },
+    get pipes(){ return pipes.length; },
+    action: primaryAction,
+    pause: togglePause
+  };
+})();
+</script>
+</body>
+</html>
