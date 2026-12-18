@@ -1,5 +1,5 @@
 [
-  { "title": "لعبة البطاطس", "file": "./games/potato-game.html", "category": "Casual", "color": "#e0a458", "icon": "potato", "desc": "اجمع النجوم والعملات مع البطاطس." },
+  {"title": "مطاردة البطاطس الذهبية", "file": "./games/potato-game/index.html", "category": "Casual", "color": "#e0a458", "icon": "potato", "isNew": true, "desc": "اجمع البطاطس الذهبية والنجوم وتفادى السكاكين والمقالي."},
   { "title": "الشطرنج", "file": "./games/chess.html", "category": "Strategy", "color": "#e5c07b", "icon": "chess", "isNew": true, "desc": "شطرنج كامل ضد ذكاء اصطناعي مع تقييم للحركات." },
   { "title": "سودوكو", "file": "./games/sudoku.html", "category": "Puzzle", "color": "#7dd3fc", "icon": "sudoku", "isNew": true, "desc": "ألغاز بحل واحد مؤكد وتلميحات بتعلّمك الفكرة." },
   { "title": "الدفاع عن البرج", "file": "./games/tower-defense/index.html", "category": "Strategy", "color": "#a78bfa", "icon": "tower", "isNew": true, "desc": "30 موجة، 6 أبراج، زعماء، وبعدها مود لا نهائي." },

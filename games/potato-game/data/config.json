@@ -1,0 +1,75 @@
+{
+  "world": {
+    "height": 760, "ground": 664, "touchGround": 622,
+    "step": 0.008333333333333333, "maxFrame": 0.1, "pixelRatioLimit": 2
+  },
+  "player": {
+    "radius": 39, "speed": 685, "boostSpeed": 810, "follow": 14, "boostFollow": 18,
+    "jump": 1070, "gravity": 2700, "lives": 3, "maxLives": 5, "immunity": 1.6,
+    "hitScale": 0.84, "bodyScale": 0.92, "deathTime": 0.85
+  },
+  "combo": {"seconds": 4, "step": 5, "limit": 5},
+  "levels": {
+    "firstTarget": 250, "baseTarget": 250, "extraPerLevel": 60, "speedPerLevel": 24,
+    "speedCap": 720, "firstDrop": 0.35, "interval": 0.92, "fasterBy": 0.055,
+    "minInterval": 0.36, "jitter": [0.72, 1.25], "doubleFrom": 4, "doubleChance": 0.22,
+    "danger": 0.19, "dangerStep": 0.016, "maxDanger": 0.34,
+    "rankScores": [0, 200, 450, 900, 1500, 2500]
+  },
+  "drops": {
+    "startY": -40, "margin": 38, "speed": [195, 300], "drift": 26, "sway": 3,
+    "amplitude": [2, 9], "rotation": 0.4, "spin": 1.4, "missDepth": 0.4
+  },
+  "items": {
+    "potato": {"radius": 22, "weight": 62, "points": 10, "color": "#ffcb36"},
+    "star": {"radius": 21, "weight": 16, "points": 25, "color": "#fff36a"},
+    "chili": {"radius": 22, "weight": 12, "points": 15, "duration": 6, "multiplier": 2, "color": "#ff682d"},
+    "heart": {"radius": 20, "weight": 10, "points": 10, "heal": 1, "color": "#ff5687"},
+    "knife": {"radius": 24, "weight": 55, "damage": 1, "points": 15, "amplitude": [8, 20], "color": "#ff476d"},
+    "fryer": {"radius": 27, "weight": 45, "damage": 1, "points": 15, "color": "#ff663e"}
+  },
+  "strings": {
+    "ar": {
+      "title": "مطاردة البطاطس الذهبية", "top": "مطاردة", "bottom": "البطاطس الذهبية",
+      "hub": "العودة للرئيسية", "best": "أفضل نتيجة", "score": "النقاط", "level": "المستوى",
+      "language": "EN", "switch": "التبديل للإنجليزية", "mute": "كتم الصوت", "unmute": "تشغيل الصوت",
+      "start": "ابدأ اللعب", "guide": "طريقة اللعب", "pause": "إيقاف مؤقت", "resume": "كمّل اللعب",
+      "again": "العب تاني", "menu": "القائمة الرئيسية", "close": "إغلاق", "jump": "اقفز",
+      "lives": "القلوب", "combo": "كومبو", "fire": "وضع النار", "over": "اتقليت!",
+      "record": "رقم قياسي جديد!", "caught": "بطاطس جمعتها", "maxCombo": "أعلى كومبو",
+      "ranks": ["بطاطساية مبتدئة", "لسه بتسخّن", "نجم السوق", "تاجر دهب محترف", "ملك البطاطس الذهبية", "أسطورة السوق"],
+      "rules": [
+        "اجمع البطاطس والنجوم. كل {step} لقطات متتالية تزود المضاعف لحد ×{limit}.",
+        "ابعد عن السكاكين والمقالي. كل خبطة بتخصم قلب.",
+        "الشطة بتحميك وبتضاعف نقاطك لمدة {seconds} ثواني.",
+        "القلب بيرجّع لك حياة، لحد {lives} قلوب."
+      ],
+      "chain": "الكومبو بينتهي لو فاتتك بطاطساية أو عدّت {time} ثواني من غير ما تجمع حاجة.",
+      "keys": "اتحرّك بالماوس أو الأسهم أو A/D. اقفز بالمسافة ووقّف اللعبة بحرف P.",
+      "touch": "اسحب يمين وشمال للحركة واضغط على السهم للقفز.",
+      "hit": "خد بالك!", "extra": "قلب زيادة!", "miss": "فاتتك بطاطساية!", "up": "المستوى",
+      "goal": "جمّع بطاطس ونجوم وتفادى السكاكين والمقالي."
+    },
+    "en": {
+      "title": "Golden Potato Chase", "top": "GOLDEN", "bottom": "POTATO CHASE",
+      "hub": "Back to Hub", "best": "Best", "score": "Score", "level": "Level",
+      "language": "عربي", "switch": "Switch to Arabic", "mute": "Mute", "unmute": "Unmute",
+      "start": "Play now", "guide": "How to play", "pause": "Pause", "resume": "Resume",
+      "again": "Play again", "menu": "Main menu", "close": "Close", "jump": "Jump",
+      "lives": "Lives", "combo": "Combo", "fire": "Fire mode", "over": "Fried!",
+      "record": "New high score!", "caught": "Potatoes caught", "maxCombo": "Best combo",
+      "ranks": ["Potato rookie", "Warming up", "Market star", "Gold trader", "Potato royalty", "Market legend"],
+      "rules": [
+        "Catch potatoes and stars. Every {step} catches raises your multiplier up to ×{limit}.",
+        "Dodge knives and hot pans. Each hit costs one heart.",
+        "Chilies give you immunity and double points for {seconds} seconds.",
+        "Catch a heart to restore a life, up to {lives} hearts."
+      ],
+      "chain": "Miss a potato or go {time} seconds without a catch and your combo resets.",
+      "keys": "Move with the mouse, arrows or A/D. Press Space to jump and P to pause.",
+      "touch": "Drag left or right to move. Tap the up arrow to jump.",
+      "hit": "Ouch!", "extra": "Extra life!", "miss": "Potato missed!", "up": "Level",
+      "goal": "Catch potatoes and stars while dodging knives and hot pans."
+    }
+  }
+}

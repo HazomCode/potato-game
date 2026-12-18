@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0c102f">
+  <link rel="icon" href="data:,">
+  <title>Potato Arcade</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <main id="stage" data-mode="menu">
+    <canvas id="game" role="img"></canvas>
+    <h1 class="sr" data-label="title"></h1>
+    <header>
+      <a id="hub" class="chip" href="../../index.html"><i data-icon="back"></i><span data-label="hub"></span></a>
+      <div id="best" class="chip"><i data-icon="trophy"></i><span data-label="best"></span><b dir="ltr">0</b></div>
+      <div class="tools">
+        <button id="lang" class="chip" data-label="language"></button>
+        <button id="mute" class="chip"></button>
+        <button id="pause" class="chip" hidden><i data-icon="pause"></i></button>
+      </div>
+    </header>
+    <div id="intro" hidden>
+      <button class="gold" id="start"><i data-icon="play"></i><span data-label="start"></span></button>
+      <button class="guide" id="help"><i data-icon="help"></i><span data-label="guide"></span></button>
+    </div>
+    <section id="hud" hidden>
+      <div class="board">
+        <div><small data-label="score"></small><strong id="score">0</strong></div>
+        <div id="lives" role="img"></div>
+        <div><small data-label="level"></small><strong id="level">1</strong></div>
+      </div>
+      <div id="meters">
+        <div id="combo" hidden><span data-label="combo"></span> <b dir="ltr"></b><div></div></div>
+        <div id="fire" hidden><span data-label="fire"></span> <b dir="ltr"></b><div></div></div>
+      </div>
+      <output id="notice" hidden></output>
+    </section>
+    <button id="jump" class="chip" hidden><i data-icon="jump"></i></button>
+    <dialog id="panel" aria-labelledby="heading">
+      <button id="close" class="chip"><i data-icon="close"></i></button>
+      <h2 id="heading"></h2>
+      <section id="rules">
+        <ul></ul>
+        <p data-label="chain"></p>
+        <p class="controls"></p>
+      </section>
+      <section id="results">
+        <p id="rank"></p>
+        <div class="stats">
+          <div><strong id="points"></strong><small data-label="score"></small></div>
+          <div><strong id="record"></strong><small data-label="best"></small></div>
+          <div><strong id="caught"></strong><small data-label="caught"></small></div>
+          <div><strong id="peak" dir="ltr"></strong><small data-label="maxCombo"></small></div>
+        </div>
+      </section>
+      <p id="tips"></p>
+      <button class="gold" id="primary"><i data-icon="play"></i><span></span></button>
+      <button class="guide" id="restart" data-label="again"></button>
+      <button class="guide" id="menu" data-label="menu"></button>
+    </dialog>
+  </main>
+</body>
+</html>
