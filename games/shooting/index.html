@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a0e13">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/styles.css">
+  <title>BLACKLINE | Potato Arcade</title>
+</head>
+<body data-state="menu">
+<div id="stage"></div>
+<div id="vignette"></div>
+
+<div id="damageFlash"></div>
+<div id="lowHp"></div>
+
+<div id="scope" class="hidden">
+  <div class="h"></div><div class="v"></div><div class="mil" id="scopeMil"></div><div class="ring"></div>
+</div>
+
+<div id="hud" dir="ltr" class="hidden">
+  <div id="compassWrap"><canvas id="compass" width="720" height="60"></canvas></div>
+  <div id="objective"></div>
+
+  <div id="scorePlate" class="plate">
+    <div id="waveLabel" data-t="wave"></div>
+    <div id="waveNum">1<small> / 8</small></div>
+    <div id="scoreRow">
+      <div class="stat"><span data-t="score"></span><b id="scoreNum">0</b></div>
+      <div class="stat"><span data-t="kills"></span><b id="killNum">0</b></div>
+      <div class="stat"><span data-t="left"></span><b id="hostilesLeft">0</b></div>
+    </div>
+  </div>
+
+  <div id="radarWrap">
+    <canvas id="radar" width="296" height="296"></canvas>
+    <div id="radarTag"><span data-t="radar"></span><span id="range"></span></div>
+  </div>
+  <button id="pauseBtn" data-icon="pause" data-label="pause"></button>
+  <div id="killfeed"></div>
+
+  <div id="vitals">
+    <div id="hpNumRow"><div id="hpNum">100</div><div id="hpTag" data-t="health"></div><div id="armorNum">▦ 50</div></div>
+    <div class="bar" id="hpBar"><i></i></div>
+    <div class="bar" id="armorBar"><i></i></div>
+    <div id="stance"></div>
+  </div>
+
+  <div id="weaponPlate">
+    <div id="fireMode"></div>
+    <div id="weaponName"></div>
+    <div id="ammoRow"><div id="ammoMag">30</div><div id="ammoReserve">/ 210</div></div>
+    <div id="magPips"></div>
+    <div id="slots"></div>
+  </div>
+
+  <div id="targets" aria-hidden="true"></div>
+  <div id="cross"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="dot"></i></div>
+  <div id="hitmark"><i></i><i></i><i></i><i></i></div>
+  <div id="dmgDir"></div>
+  <div id="reloadTag" data-t="reload"></div>
+  <div id="banner"><div id="bannerSub"></div><div id="bannerMain"></div><div id="bannerRule"></div></div>
+  <div id="toast" class="plate"></div>
+</div>
+
+<div id="touch" class="hidden">
+  <div id="stickBase"><div id="stickNub"></div></div>
+  <button class="tBtn" id="tFire" data-icon="fire" data-label="fire"></button>
+  <button class="tBtn" id="tAds" data-icon="aim" data-label="ads"></button>
+  <button class="tBtn" id="tJump" data-icon="jump" data-label="jump"></button>
+  <button class="tBtn" id="tReload" data-icon="reload" data-label="reloadBtn"></button>
+  <button class="tBtn" id="tWeapon" data-icon="swap" data-label="weapon"></button>
+  <button class="tBtn" id="tCrouch" data-icon="crouch" data-label="crouch"></button>
+</div>
+<header id="top">
+  <a class="tool" id="hub" href="../../index.html" data-label="hub"><i data-icon="back"></i><span data-t="hub"></span></a>
+  <div class="brand" dir="ltr"><i data-icon="game"></i> POTATO ARCADE</div>
+  <div class="tools">
+    <button class="tool" id="soundBtn" data-icon="sound" data-label="mute"></button>
+    <button class="tool" id="settingsBtn" data-icon="settings" data-label="settings"></button>
+    <button class="tool" id="fullBtn" data-icon="full" data-label="full"></button>
+    <button class="tool" id="langBtn" data-label="lang"></button>
+  </div>
+</header>
+<main id="menu" class="screen">
+  <div class="art">
+    <canvas id="poster" width="1680" height="1260"></canvas>
+    <div class="fade"></div>
+  </div>
+  <section class="mission">
+    <div class="meta"><span><i data-icon="aim"></i><b data-t="mode"></b></span>
+      <span><i data-icon="solo"></i><b data-t="solo"></b></span>
+      <span><i data-icon="waves"></i><b data-t="waves"></b></span></div>
+    <h1><canvas id="wordmark" aria-label="BLACKLINE">BLACKLINE</canvas></h1>
+    <p data-t="brief" id="brief"></p>
+    <div class="options">
+      <h2 data-t="select"></h2>
+      <div id="mapList"></div>
+      <h2 data-t="difficulty"></h2>
+      <div id="diffRow"></div>
+      <button id="deployBtn"><i data-icon="play"></i><b data-t="deploy"></b><i data-icon="chevron"></i></button>
+    </div>
+    <div class="foot">
+      <button id="controlsBtn"><i data-icon="keyboard"></i><span data-t="controls"></span></button>
+      <div class="best"><i data-icon="trophy"></i><span data-t="best"></span><b id="best">0</b></div>
+    </div>
+  </section>
+  <aside id="location">
+    <div><i data-icon="pin"></i><b id="sector"></b></div>
+    <div><span id="sectorType"></span><span id="sectorTime" dir="ltr"></span></div>
+  </aside>
+</main>
+<section id="pause" class="screen centerScreen hidden">
+  <div class="panelBox">
+    <h2 data-t="paused"></h2><p id="pauseLede" class="lede"></p>
+    <button class="bigBtn primary" id="resumeBtn" data-t="resume"></button>
+    <button class="bigBtn" id="restartBtn" data-t="restart"></button>
+    <button class="bigBtn" id="manualBtn" data-t="controls"></button>
+    <button class="bigBtn" id="quitBtn" data-t="quit"></button>
+  </div>
+</section>
+<section id="end" class="screen centerScreen hidden">
+  <div class="panelBox">
+    <div id="endTag" data-t="report"></div>
+    <h2 id="endTitle"></h2>
+    <p class="lede" id="endLede"></p>
+    <div id="endStats"></div>
+    <button class="bigBtn primary hidden" id="endlessBtn" data-t="endless"></button>
+    <button class="bigBtn primary" id="againBtn" data-t="again"></button>
+    <button class="bigBtn" id="menuBtn" data-t="quit"></button>
+  </div>
+</section>
+<dialog id="dialog" class="panelBox">
+  <button class="tool" id="closeBtn" data-icon="close" data-label="close"></button>
+  <div id="manual">
+    <h2 data-t="controls"></h2>
+    <div id="controlsGrid"></div>
+  </div>
+  <div id="settings">
+    <h2 data-t="settings"></h2>
+    <div class="setRow"><label for="qualityBtn" data-t="graphics"></label>
+      <select id="qualityBtn"><option value="low" data-t="low"></option><option value="balanced" data-t="balanced"></option><option value="high" data-t="high"></option></select></div>
+    <div class="setRow"><label for="touchMode" data-t="touchControls"></label>
+      <select id="touchMode"><option value="auto" data-t="auto"></option><option value="show" data-t="show"></option><option value="hide" data-t="hide"></option></select></div>
+    <div class="setRow"><label for="assist" data-t="aimAssist"></label>
+      <select id="assist"><option value="yes" data-t="yes"></option><option value="no" data-t="no"></option></select></div>
+    <div class="setRow"><label for="sensRange" data-t="sensitivity"></label>
+      <input type="range" id="sensRange" min="40" max="220" value="100"><output id="sensOut"></output></div>
+    <div class="setRow"><label for="volRange" data-t="volume"></label>
+      <input type="range" id="volRange" min="0" max="100" value="85"><output id="volOut"></output></div>
+  </div>
+</dialog>
+<div id="loading" class="hidden"><div class="in">
+  <div class="t">BLACKLINE</div><div id="loadBar"><i></i></div>
+  <div class="s" data-t="loading"></div>
+</div></div>
+<div id="errBox" role="alert"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

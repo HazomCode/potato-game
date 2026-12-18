@@ -1,34 +1,281 @@
 [
-  {"title": "مطاردة البطاطس الذهبية", "file": "./games/potato-game/index.html", "category": "Casual", "color": "#e0a458", "icon": "potato", "isNew": true, "desc": "اجمع البطاطس الذهبية والنجوم وتفادى السكاكين والمقالي."},
-  { "title": "الشطرنج", "file": "./games/chess.html", "category": "Strategy", "color": "#e5c07b", "icon": "chess", "isNew": true, "desc": "شطرنج كامل ضد ذكاء اصطناعي مع تقييم للحركات." },
-  { "title": "سودوكو", "file": "./games/sudoku.html", "category": "Puzzle", "color": "#7dd3fc", "icon": "sudoku", "isNew": true, "desc": "ألغاز بحل واحد مؤكد وتلميحات بتعلّمك الفكرة." },
-  { "title": "الدفاع عن البرج", "file": "./games/tower-defense/index.html", "category": "Strategy", "color": "#a78bfa", "icon": "tower", "isNew": true, "desc": "30 موجة، 6 أبراج، زعماء، وبعدها مود لا نهائي." },
-  { "title": "مقاتل الفضاء", "file": "./games/space-shooter.html", "category": "Arcade", "color": "#22d3ee", "icon": "rocket", "isNew": true, "desc": "أعداء متنوعين، صواريخ موجهة، وزعيم كل 5 موجات." },
-  { "title": "باك مان", "file": "./games/pac-man.html", "category": "Arcade", "color": "#fde047", "icon": "pacman", "isNew": true, "desc": "متاهة نيون وأربع أشباح كل واحد ليه أسلوبه." },
-  { "title": "كونكت 4", "file": "./games/connect-four.html", "category": "Strategy", "color": "#fb923c", "icon": "connect", "isNew": true, "desc": "تحدى الذكاء الاصطناعي وتجنّب الأفخاخ المزدوجة." },
-  { "title": "ريفيرسي", "file": "./games/reversi.html", "category": "Strategy", "color": "#34d399", "icon": "reversi", "isNew": true, "desc": "لعبة قلب القطع مع خريطة لأفضل الخانات." },
-  { "title": "داما", "file": "./games/checkers.html", "category": "Strategy", "color": "#ff7a7a", "icon": "checkers", "isNew": true, "desc": "قفزات متتالية وملوك ضد مستوى كابوس صعب." },
-  { "title": "بازل الصور", "file": "./games/sliding-puzzle.html", "category": "Puzzle", "color": "#93c5fd", "icon": "sliding", "isNew": true, "desc": "رتّب قطع الصورة من 3×3 لحد 6×6." },
-  { "title": "سوكوبان", "file": "./games/sokoban.html", "category": "Puzzle", "color": "#d9a05b", "icon": "crate", "isNew": true, "desc": "20 مرحلة لتحريك الصناديق مع تراجع لا نهائي." },
-  { "title": "بومبرمان", "file": "./games/bomberman.html", "category": "Arcade", "color": "#f472b6", "icon": "bomb", "isNew": true, "desc": "تفجيرات متسلسلة وقدرات خاصة ومؤشر خطر." },
-  { "title": "أسترويدز", "file": "./games/asteroids.html", "category": "Arcade", "color": "#cbd5e1", "icon": "asteroid", "isNew": true, "desc": "فيزياء فضاء وصخور بتنفجر وزعيم كل 5 موجات." },
-  { "title": "الضفدع (فروجر)", "file": "./games/frogger.html", "category": "Arcade", "color": "#86efac", "icon": "frog", "isNew": true, "desc": "عدّي زحمة القاهرة واركب الجذوع فوق النيل." },
-  { "title": "هجوم الكتابة", "file": "./games/typing-attack.html", "category": "Casual", "color": "#67e8f9", "icon": "keyboard", "isNew": true, "desc": "اكتب الكلمات العربية والإنجليزية قبل ما تقع في البحر." },
-  { "title": "ماسترميند", "file": "./games/mastermind.html", "category": "Puzzle", "color": "#c4b5fd", "icon": "code", "isNew": true, "desc": "افك الشفرة مع عدّاد مباشر للاحتمالات." },
-  { "title": "المشنقة (كلمات)", "file": "./games/hangman.html", "category": "Casual", "color": "#fca5a5", "icon": "hangman", "isNew": true, "desc": "137 كلمة عربية مع تلميح ومعلومة حقيقية." },
-  { "title": "اختبار الألوان (ستروب)", "file": "./games/stroop.html", "category": "Casual", "color": "#f0abfc", "icon": "eye", "isNew": true, "desc": "ركّز في اللون الحقيقي مش الكلمة وسابق الوقت." },
-  { "title": "الزنزانة", "file": "./games/dungeon.html", "category": "Arcade", "color": "#fdba74", "icon": "dungeon", "isNew": true, "desc": "انزل في الظلام وحارب وشوف هتعيش قد إيه." },
-  { "title": "جيومتري داش", "file": "./games/geometry-dash.html", "category": "Arcade", "color": "#5eead4", "icon": "geometry", "isNew": true, "desc": "4 مراحل إيقاعية لحد 160 BPM وعملات سرية." },
-  { "title": "نونوجرام", "file": "./games/nonogram.html", "category": "Puzzle", "color": "#f9a8d4", "icon": "nonogram", "isNew": true, "desc": "16 لوحة فسيفساء مخفية بتبان بالألوان لما تحلها." },
-  { "title": "التصويب (Shooting)", "file": "./games/shooting.html", "category": "Arcade", "color": "#f87171", "icon": "shooting", "isNew": true, "desc": "اضرب الأهداف وتفادى الطلقات وعِش أطول وقت." },
-  { "title": "الثعبان (Snake)", "file": "./games/snake.html", "category": "Arcade", "color": "#4ade80", "icon": "snake", "desc": "كُل واكبر ومتعضّش نفسك، وانتبه للتفاحة الذهبية." },
-  { "title": "تتريس (Tetris)", "file": "./games/tetris.html", "category": "Puzzle", "color": "#38bdf8", "icon": "tetris", "desc": "رص المكعبات وامسح الصفوف وجمّع نقاط." },
-  { "title": "2048", "file": "./games/2048.html", "category": "Puzzle", "color": "#fbbf24", "icon": "tiles", "desc": "ادمج الأرقام المتشابهة لحد ما توصل لـ 2048." },
-  { "title": "بريك أوت", "file": "./games/breakout.html", "category": "Arcade", "color": "#fb7185", "icon": "bricks", "desc": "كسّر كل الطوب بالكورة واجمع الهدايا." },
-  { "title": "فلابي بيرد", "file": "./games/flappy.html", "category": "Arcade", "color": "#2dd4bf", "icon": "bird", "desc": "ضغطة واحدة للطيران، عدّي بين الأعمدة." },
-  { "title": "لعبة الذاكرة", "file": "./games/memory.html", "category": "Casual", "color": "#c084fc", "icon": "cards", "desc": "اقلب الكروت وطلّع كل صورتين متشابهتين." },
-  { "title": "كاسحة الألغام", "file": "./games/minesweeper.html", "category": "Puzzle", "color": "#f87171", "icon": "mine", "desc": "اقرأ الأرقام، علّم الألغام، ونضّف البورد كله." },
-  { "title": "إكس أو (XO)", "file": "./games/xo.html", "category": "Casual", "color": "#facc15", "icon": "xo", "desc": "إكس أو ضد الكمبيوتر لحد المستوى المستحيل." },
-  { "title": "بونج (Pong)", "file": "./games/pong.html", "category": "Arcade", "color": "#e6e8ec", "icon": "pong", "desc": "المبارزة الكلاسيكية ضد الكمبيوتر أو صاحبك." },
-  { "title": "سايمون (Simon)", "file": "./games/simon.html", "category": "Casual", "color": "#60a5fa", "icon": "simon", "desc": "شوف الألوان، اسمع النغمات، وكرر الترتيب." }
+  {
+    "title": "مطاردة البطاطس الذهبية",
+    "file": "./games/potato-game/index.html",
+    "category": "Casual",
+    "color": "#e0a458",
+    "icon": "potato",
+    "isNew": true,
+    "desc": "اجمع البطاطس الذهبية والنجوم وتفادى السكاكين والمقالي."
+  },
+  {
+    "title": "الشطرنج",
+    "file": "./games/chess.html",
+    "category": "Strategy",
+    "color": "#e5c07b",
+    "icon": "chess",
+    "isNew": true,
+    "desc": "شطرنج كامل ضد ذكاء اصطناعي مع تقييم للحركات."
+  },
+  {
+    "title": "سودوكو",
+    "file": "./games/sudoku.html",
+    "category": "Puzzle",
+    "color": "#7dd3fc",
+    "icon": "sudoku",
+    "isNew": true,
+    "desc": "ألغاز بحل واحد مؤكد وتلميحات بتعلّمك الفكرة."
+  },
+  {
+    "title": "الدفاع عن البرج",
+    "file": "./games/tower-defense/index.html",
+    "category": "Strategy",
+    "color": "#a78bfa",
+    "icon": "tower",
+    "isNew": true,
+    "desc": "30 موجة، 6 أبراج، زعماء، وبعدها مود لا نهائي."
+  },
+  {
+    "title": "مقاتل الفضاء",
+    "file": "./games/space-shooter.html",
+    "category": "Arcade",
+    "color": "#22d3ee",
+    "icon": "rocket",
+    "isNew": true,
+    "desc": "أعداء متنوعين، صواريخ موجهة، وزعيم كل 5 موجات."
+  },
+  {
+    "title": "باك مان",
+    "file": "./games/pac-man.html",
+    "category": "Arcade",
+    "color": "#fde047",
+    "icon": "pacman",
+    "isNew": true,
+    "desc": "متاهة نيون وأربع أشباح كل واحد ليه أسلوبه."
+  },
+  {
+    "title": "كونكت 4",
+    "file": "./games/connect-four.html",
+    "category": "Strategy",
+    "color": "#fb923c",
+    "icon": "connect",
+    "isNew": true,
+    "desc": "تحدى الذكاء الاصطناعي وتجنّب الأفخاخ المزدوجة."
+  },
+  {
+    "title": "ريفيرسي",
+    "file": "./games/reversi.html",
+    "category": "Strategy",
+    "color": "#34d399",
+    "icon": "reversi",
+    "isNew": true,
+    "desc": "لعبة قلب القطع مع خريطة لأفضل الخانات."
+  },
+  {
+    "title": "داما",
+    "file": "./games/checkers.html",
+    "category": "Strategy",
+    "color": "#ff7a7a",
+    "icon": "checkers",
+    "isNew": true,
+    "desc": "قفزات متتالية وملوك ضد مستوى كابوس صعب."
+  },
+  {
+    "title": "بازل الصور",
+    "file": "./games/sliding-puzzle.html",
+    "category": "Puzzle",
+    "color": "#93c5fd",
+    "icon": "sliding",
+    "isNew": true,
+    "desc": "رتّب قطع الصورة من 3×3 لحد 6×6."
+  },
+  {
+    "title": "سوكوبان",
+    "file": "./games/sokoban.html",
+    "category": "Puzzle",
+    "color": "#d9a05b",
+    "icon": "crate",
+    "isNew": true,
+    "desc": "20 مرحلة لتحريك الصناديق مع تراجع لا نهائي."
+  },
+  {
+    "title": "بومبرمان",
+    "file": "./games/bomberman.html",
+    "category": "Arcade",
+    "color": "#f472b6",
+    "icon": "bomb",
+    "isNew": true,
+    "desc": "تفجيرات متسلسلة وقدرات خاصة ومؤشر خطر."
+  },
+  {
+    "title": "أسترويدز",
+    "file": "./games/asteroids.html",
+    "category": "Arcade",
+    "color": "#cbd5e1",
+    "icon": "asteroid",
+    "isNew": true,
+    "desc": "فيزياء فضاء وصخور بتنفجر وزعيم كل 5 موجات."
+  },
+  {
+    "title": "الضفدع (فروجر)",
+    "file": "./games/frogger.html",
+    "category": "Arcade",
+    "color": "#86efac",
+    "icon": "frog",
+    "isNew": true,
+    "desc": "عدّي زحمة القاهرة واركب الجذوع فوق النيل."
+  },
+  {
+    "title": "هجوم الكتابة",
+    "file": "./games/typing-attack.html",
+    "category": "Casual",
+    "color": "#67e8f9",
+    "icon": "keyboard",
+    "isNew": true,
+    "desc": "اكتب الكلمات العربية والإنجليزية قبل ما تقع في البحر."
+  },
+  {
+    "title": "ماسترميند",
+    "file": "./games/mastermind.html",
+    "category": "Puzzle",
+    "color": "#c4b5fd",
+    "icon": "code",
+    "isNew": true,
+    "desc": "افك الشفرة مع عدّاد مباشر للاحتمالات."
+  },
+  {
+    "title": "المشنقة (كلمات)",
+    "file": "./games/hangman.html",
+    "category": "Casual",
+    "color": "#fca5a5",
+    "icon": "hangman",
+    "isNew": true,
+    "desc": "137 كلمة عربية مع تلميح ومعلومة حقيقية."
+  },
+  {
+    "title": "اختبار الألوان (ستروب)",
+    "file": "./games/stroop.html",
+    "category": "Casual",
+    "color": "#f0abfc",
+    "icon": "eye",
+    "isNew": true,
+    "desc": "ركّز في اللون الحقيقي مش الكلمة وسابق الوقت."
+  },
+  {
+    "title": "الزنزانة",
+    "file": "./games/dungeon.html",
+    "category": "Arcade",
+    "color": "#fdba74",
+    "icon": "dungeon",
+    "isNew": true,
+    "desc": "انزل في الظلام وحارب وشوف هتعيش قد إيه."
+  },
+  {
+    "title": "جيومتري داش",
+    "file": "./games/geometry-dash.html",
+    "category": "Arcade",
+    "color": "#5eead4",
+    "icon": "geometry",
+    "isNew": true,
+    "desc": "4 مراحل إيقاعية لحد 160 BPM وعملات سرية."
+  },
+  {
+    "title": "نونوجرام",
+    "file": "./games/nonogram.html",
+    "category": "Puzzle",
+    "color": "#f9a8d4",
+    "icon": "nonogram",
+    "isNew": true,
+    "desc": "16 لوحة فسيفساء مخفية بتبان بالألوان لما تحلها."
+  },
+  {
+    "id": "shooting",
+    "title": "بلاك لاين",
+    "desc": "واجه موجات الأعداء في 4 خرائط ثلاثية الأبعاد بأسلحة متنوعة ومعارك تكتيكية.",
+    "category": "action",
+    "icon": "🎯",
+    "color": "#ff9e32",
+    "file": "./games/shooting/index.html",
+    "isNew": true
+  },
+  {
+    "title": "الثعبان (Snake)",
+    "file": "./games/snake.html",
+    "category": "Arcade",
+    "color": "#4ade80",
+    "icon": "snake",
+    "desc": "كُل واكبر ومتعضّش نفسك، وانتبه للتفاحة الذهبية."
+  },
+  {
+    "title": "تتريس (Tetris)",
+    "file": "./games/tetris.html",
+    "category": "Puzzle",
+    "color": "#38bdf8",
+    "icon": "tetris",
+    "desc": "رص المكعبات وامسح الصفوف وجمّع نقاط."
+  },
+  {
+    "title": "2048",
+    "file": "./games/2048.html",
+    "category": "Puzzle",
+    "color": "#fbbf24",
+    "icon": "tiles",
+    "desc": "ادمج الأرقام المتشابهة لحد ما توصل لـ 2048."
+  },
+  {
+    "title": "بريك أوت",
+    "file": "./games/breakout.html",
+    "category": "Arcade",
+    "color": "#fb7185",
+    "icon": "bricks",
+    "desc": "كسّر كل الطوب بالكورة واجمع الهدايا."
+  },
+  {
+    "title": "فلابي بيرد",
+    "file": "./games/flappy.html",
+    "category": "Arcade",
+    "color": "#2dd4bf",
+    "icon": "bird",
+    "desc": "ضغطة واحدة للطيران، عدّي بين الأعمدة."
+  },
+  {
+    "title": "لعبة الذاكرة",
+    "file": "./games/memory.html",
+    "category": "Casual",
+    "color": "#c084fc",
+    "icon": "cards",
+    "desc": "اقلب الكروت وطلّع كل صورتين متشابهتين."
+  },
+  {
+    "title": "كاسحة الألغام",
+    "file": "./games/minesweeper.html",
+    "category": "Puzzle",
+    "color": "#f87171",
+    "icon": "mine",
+    "desc": "اقرأ الأرقام، علّم الألغام، ونضّف البورد كله."
+  },
+  {
+    "title": "إكس أو (XO)",
+    "file": "./games/xo.html",
+    "category": "Casual",
+    "color": "#facc15",
+    "icon": "xo",
+    "desc": "إكس أو ضد الكمبيوتر لحد المستوى المستحيل."
+  },
+  {
+    "title": "بونج (Pong)",
+    "file": "./games/pong.html",
+    "category": "Arcade",
+    "color": "#e6e8ec",
+    "icon": "pong",
+    "desc": "المبارزة الكلاسيكية ضد الكمبيوتر أو صاحبك."
+  },
+  {
+    "title": "سايمون (Simon)",
+    "file": "./games/simon.html",
+    "category": "Casual",
+    "color": "#60a5fa",
+    "icon": "simon",
+    "desc": "شوف الألوان، اسمع النغمات، وكرر الترتيب."
+  }
 ]

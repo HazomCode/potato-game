@@ -1,0 +1,1094 @@
+{
+  "simulation": {
+    "hz": 60,
+    "maxSteps": 7,
+    "defaultDifficulty": 1,
+    "bounds": 53,
+    "bulletGravity": 9.81,
+    "navigationSeed": 4242
+  },
+  "movement": {
+    "walk": 5.3,
+    "sprint": 8.4,
+    "crouch": 2.7,
+    "ads": 3.1,
+    "accel": 11,
+    "friction": 8,
+    "stopSpeed": 2.2,
+    "airAccel": 6,
+    "airCap": 2.6,
+    "gravity": 14.5,
+    "jump": 5.6,
+    "jumpCrouch": 4.4,
+    "coyote": 0.11,
+    "buffer": 0.14,
+    "radius": 0.38,
+    "stand": 1.82,
+    "crouchH": 1.25,
+    "step": 0.5,
+    "slideBoost": 9.2,
+    "slideMin": 6.4,
+    "slideTime": 0.95,
+    "slideFriction": 2.4,
+    "mantleMin": 0.45,
+    "mantleMax": 1.42,
+    "substeps": 2,
+    "fallThreshold": 14.5,
+    "eye": 1.68,
+    "slideEye": 0.82,
+    "crouchEye": 1.1,
+    "rolloff": 0.62,
+    "slideStop": 3.1,
+    "ledgeGrabTime": 0.26,
+    "ledgeGrabRise": 0.16,
+    "ledgeCooldown": 0.5,
+    "sprintNoise": 17,
+    "walkNoise": 8,
+    "slideNoise": 13,
+    "crouchNoise": 2.5
+  },
+  "player": {
+    "health": 100,
+    "armor": 50,
+    "maxArmor": 100,
+    "absorb": 0.62,
+    "regenDelay": 7,
+    "regen": 5.5,
+    "lowHealth": 32
+  },
+  "controls": {
+    "mouse": 0.0021,
+    "touch": 0.0044,
+    "maxPitch": 1.45,
+    "hipFov": 75,
+    "portraitFov": 82,
+    "stickRadius": 52,
+    "touchAssist": 0.046,
+    "fallbackSensitivity": 0.003
+  },
+  "combat": {
+    "switchTime": 0.42,
+    "reloadDelay": 0.34,
+    "emptyReload": 1.14,
+    "spreadMax": 0.016,
+    "spreadMove": 0.0016,
+    "spreadJump": 0.012,
+    "crouchScale": 0.8,
+    "spreadRecovery": 7,
+    "triggerBuffer": 0.13,
+    "burstReset": 0.24,
+    "blastRadius": 8,
+    "blastForce": 10,
+    "blastDamage": 58,
+    "chainRadius": 5.2,
+    "barrelHp": 22,
+    "armorScale": 0.72,
+    "aimRecovery": 8,
+    "kickRecovery": 9,
+    "adsScale": 0.78,
+    "crouchRecoil": 0.82,
+    "climb": 0.15
+  },
+  "ai": {
+    "cellSize": 1,
+    "openingDamage": 0.68,
+    "damageGrowth": 0.08,
+    "radius": 0.36,
+    "height": 1.8,
+    "visionAngle": 1.25,
+    "alertAngle": 2.5,
+    "nearVision": 6.5,
+    "squadRadio": 17,
+    "perception": [
+      0.12,
+      0.19
+    ],
+    "spawnDistance": [
+      21,
+      43
+    ],
+    "searchTime": 3.4,
+    "radioDelay": 12,
+    "fireRange": 52,
+    "coverRange": 22,
+    "coverCooldown": [
+      6,
+      12
+    ],
+    "coverWait": [
+      1.3,
+      2.6
+    ],
+    "maxPursuit": 9,
+    "contactDistance": 28
+  },
+  "scoring": {
+    "headshot": 75,
+    "blast": 40,
+    "wave": 250,
+    "perWave": 60,
+    "victory": 1500,
+    "perHp": 8
+  },
+  "supplies": {
+    "radius": 1.5,
+    "respawn": 26,
+    "dropChance": 0.18,
+    "heavyDropChance": 0.85,
+    "betweenWaves": {
+      "hp": 22,
+      "ammo": [
+        60,
+        8,
+        5
+      ]
+    },
+    "endless": {
+      "hp": 40,
+      "armor": 40,
+      "ammo": [
+        150,
+        20,
+        12
+      ]
+    }
+  },
+  "items": {
+    "health": {
+      "color": 5364078,
+      "amount": 45
+    },
+    "armor": {
+      "color": 6272733,
+      "amount": 55
+    },
+    "ammo": {
+      "color": 15311163,
+      "amount": [
+        90,
+        14,
+        8
+      ]
+    }
+  },
+  "waves": [
+    {
+      "total": 5,
+      "heavy": 0,
+      "rusher": 0
+    },
+    {
+      "total": 7,
+      "heavy": 0,
+      "rusher": 2
+    },
+    {
+      "total": 9,
+      "heavy": 1,
+      "rusher": 2
+    },
+    {
+      "total": 10,
+      "heavy": 1,
+      "rusher": 3
+    },
+    {
+      "total": 12,
+      "heavy": 2,
+      "rusher": 3
+    },
+    {
+      "total": 14,
+      "heavy": 2,
+      "rusher": 4
+    },
+    {
+      "total": 16,
+      "heavy": 3,
+      "rusher": 5
+    },
+    {
+      "total": 18,
+      "heavy": 3,
+      "rusher": 6
+    }
+  ],
+  "director": {
+    "maxActive": 8,
+    "opening": 3,
+    "spawnGap": [
+      1.15,
+      2.25
+    ],
+    "intermission": 4.2,
+    "extraPerWave": 2,
+    "maxEndlessSize": 48,
+    "openingGrace": 2.7
+  },
+  "weapons": [
+    {
+      "id": "ar",
+      "short": "MK-7",
+      "damage": 19,
+      "headMult": 2.5,
+      "rpm": 720,
+      "auto": true,
+      "magSize": 30,
+      "reserve": 240,
+      "reload": 1.65,
+      "spread": 0.011,
+      "adsSpread": 0.0022,
+      "recoil": 0.0115,
+      "kick": 0.028,
+      "fov": 56,
+      "sightY": 0.128,
+      "pellets": 1,
+      "muzzleZ": -0.74,
+      "range": 160,
+      "tracer": 16767392,
+      "shellBig": false,
+      "velocity": 440,
+      "noise": 45,
+      "falloffStart": 27,
+      "falloffEnd": 79,
+      "minDamage": 0.63,
+      "bloom": 0.0023,
+      "pattern": [
+        0,
+        0.12,
+        0.18,
+        0.24,
+        0.25,
+        0.12,
+        -0.06,
+        -0.14,
+        -0.3,
+        -0.3,
+        -0.12,
+        0.07
+      ]
+    },
+    {
+      "id": "shotgun",
+      "short": "M590",
+      "damage": 11,
+      "headMult": 2,
+      "rpm": 78,
+      "auto": false,
+      "magSize": 6,
+      "reserve": 42,
+      "reload": 2.1,
+      "spread": 0.052,
+      "adsSpread": 0.04,
+      "recoil": 0.045,
+      "kick": 0.085,
+      "fov": 64,
+      "sightY": 0.062,
+      "pellets": 8,
+      "muzzleZ": -0.76,
+      "range": 60,
+      "tracer": 16760960,
+      "shellBig": true,
+      "velocity": 265,
+      "noise": 51,
+      "falloffStart": 7,
+      "falloffEnd": 32,
+      "minDamage": 0.14,
+      "bloom": 0.006,
+      "pattern": [
+        0.17
+      ]
+    },
+    {
+      "id": "sniper",
+      "short": "SR-98",
+      "damage": 135,
+      "headMult": 2.5,
+      "rpm": 46,
+      "auto": false,
+      "magSize": 5,
+      "reserve": 30,
+      "reload": 2.4,
+      "spread": 0.02,
+      "adsSpread": 0.00025,
+      "recoil": 0.06,
+      "kick": 0.11,
+      "fov": 20,
+      "sightY": 0.145,
+      "pellets": 1,
+      "muzzleZ": -0.99,
+      "range": 320,
+      "tracer": 16773320,
+      "shellBig": true,
+      "velocity": 765,
+      "noise": 65,
+      "falloffStart": 88,
+      "falloffEnd": 205,
+      "minDamage": 0.82,
+      "bloom": 0.006,
+      "pattern": [
+        -0.12
+      ]
+    }
+  ],
+  "enemies": {
+    "rifleman": {
+      "hp": 100,
+      "speed": 3.55,
+      "range": 19,
+      "dmg": 7.5,
+      "burst": [
+        3,
+        5
+      ],
+      "burstGap": [
+        0.85,
+        1.7
+      ],
+      "interval": 0.13,
+      "score": 100,
+      "scale": 1
+    },
+    "rusher": {
+      "hp": 82,
+      "speed": 5.5,
+      "range": 7.5,
+      "dmg": 6,
+      "burst": [
+        2,
+        3
+      ],
+      "burstGap": [
+        0.7,
+        1.2
+      ],
+      "interval": 0.3,
+      "score": 150,
+      "scale": 0.97
+    },
+    "heavy": {
+      "hp": 340,
+      "speed": 2.25,
+      "range": 15,
+      "dmg": 6.2,
+      "burst": [
+        8,
+        13
+      ],
+      "burstGap": [
+        1.4,
+        2.4
+      ],
+      "interval": 0.105,
+      "score": 300,
+      "scale": 1.1,
+      "push": 0.7
+    }
+  },
+  "difficulties": [
+    {
+      "hp": 0.78,
+      "dmg": 0.58,
+      "acc": 0.34,
+      "reaction": 1.05,
+      "count": 0.8,
+      "speed": 0.92,
+      "score": 0.8
+    },
+    {
+      "hp": 1,
+      "dmg": 1,
+      "acc": 0.5,
+      "reaction": 0.72,
+      "count": 1,
+      "speed": 1,
+      "score": 1
+    },
+    {
+      "hp": 1.22,
+      "dmg": 1.32,
+      "acc": 0.64,
+      "reaction": 0.48,
+      "count": 1.18,
+      "speed": 1.08,
+      "score": 1.5
+    },
+    {
+      "hp": 1.45,
+      "dmg": 1.7,
+      "acc": 0.76,
+      "reaction": 0.32,
+      "count": 1.38,
+      "speed": 1.16,
+      "score": 2.2
+    }
+  ],
+  "maps": [
+    {
+      "id": "dustline",
+      "accent": "#e9a13b",
+      "ground": "sand",
+      "surface": "sand",
+      "spawn": [
+        0,
+        47,
+        0
+      ],
+      "fog": [
+        13349000,
+        0.0046
+      ],
+      "hemi": [
+        12441322,
+        9071684,
+        0.62
+      ],
+      "sun": [
+        16773332,
+        3.6,
+        [
+          0.52,
+          0.86,
+          0.34
+        ]
+      ],
+      "sky": {
+        "top": 1990054,
+        "mid": 8237528,
+        "low": 14863263,
+        "sun": 16774106,
+        "pow": 420,
+        "haze": 0.6
+      },
+      "exposure": 1.1,
+      "particles": {
+        "n": 520,
+        "color": 15257502,
+        "size": 0.14,
+        "op": 0.5,
+        "fall": 0.25,
+        "drift": 1.5
+      },
+      "wind": 0.05,
+      "sight": 58,
+      "palette": [
+        "#393438",
+        "#ee8652",
+        "#ffcc87",
+        "#fcd48e",
+        "#ad593c",
+        "#562e2a",
+        "#1a1820"
+      ]
+    },
+    {
+      "id": "sector9",
+      "accent": "#ff7a2e",
+      "ground": "asphalt",
+      "surface": "asphalt",
+      "spawn": [
+        0,
+        47,
+        0
+      ],
+      "fog": [
+        4867650,
+        0.0072
+      ],
+      "hemi": [
+        8227484,
+        3814444,
+        0.58
+      ],
+      "sun": [
+        16751186,
+        2.5,
+        [
+          -0.82,
+          0.26,
+          -0.3
+        ]
+      ],
+      "sky": {
+        "top": 2831426,
+        "mid": 6117976,
+        "low": 11561532,
+        "sun": 16752720,
+        "pow": 90,
+        "haze": 0.95
+      },
+      "exposure": 1.18,
+      "particles": {
+        "n": 620,
+        "color": 12103844,
+        "size": 0.11,
+        "op": 0.45,
+        "fall": 0.9,
+        "drift": 1.1
+      },
+      "wind": 0.075,
+      "sight": 53,
+      "palette": [
+        "#151d31",
+        "#9a4251",
+        "#ff9066",
+        "#ffac60",
+        "#8d4346",
+        "#462938",
+        "#191826"
+      ]
+    },
+    {
+      "id": "frostbite",
+      "accent": "#6fc7e8",
+      "ground": "snow",
+      "surface": "snow",
+      "spawn": [
+        0,
+        47,
+        0
+      ],
+      "fog": [
+        2372682,
+        0.0062
+      ],
+      "hemi": [
+        6127270,
+        2766408,
+        0.72
+      ],
+      "sun": [
+        12441844,
+        2.1,
+        [
+          0.46,
+          0.68,
+          -0.52
+        ]
+      ],
+      "sky": {
+        "top": 396574,
+        "mid": 1451583,
+        "low": 2900568,
+        "sun": 14478588,
+        "pow": 900,
+        "haze": 0.4
+      },
+      "exposure": 1.22,
+      "particles": {
+        "n": 1500,
+        "color": 15134970,
+        "size": 0.16,
+        "op": 0.9,
+        "fall": 2.4,
+        "drift": 1.8
+      },
+      "wind": 0.11,
+      "sight": 46,
+      "palette": [
+        "#0b1734",
+        "#29578a",
+        "#9ae8fd",
+        "#def8ff",
+        "#5983b4",
+        "#294564",
+        "#0e1d36"
+      ]
+    },
+    {
+      "id": "harbor",
+      "ground": "concrete",
+      "surface": "asphalt",
+      "spawn": [
+        0,
+        43,
+        0
+      ],
+      "accent": "#65e1d0",
+      "fog": [
+        8891317,
+        0.0065
+      ],
+      "hemi": [
+        11459833,
+        10921114,
+        0.93
+      ],
+      "sun": [
+        16772550,
+        3.5,
+        [
+          -0.56,
+          0.52,
+          -0.61
+        ]
+      ],
+      "sky": {
+        "top": 1663364,
+        "mid": 7786974,
+        "low": 16767392,
+        "sun": 16773320,
+        "pow": 450,
+        "haze": 0.7
+      },
+      "exposure": 1.13,
+      "particles": {
+        "n": 320,
+        "color": 13101290,
+        "size": 0.1,
+        "op": 0.4,
+        "fall": 0.7,
+        "drift": 2
+      },
+      "wind": 0.09,
+      "sight": 62,
+      "palette": [
+        "#102f40",
+        "#27868b",
+        "#fed498",
+        "#ffffba",
+        "#498389",
+        "#204053",
+        "#101f2b"
+      ]
+    }
+  ],
+  "graphics": {
+    "high": {
+      "dpr": 1.65,
+      "shadow": 2048,
+      "lamps": 6
+    },
+    "balanced": {
+      "dpr": 1,
+      "shadow": 1024,
+      "lamps": 2
+    },
+    "low": {
+      "dpr": 0.75,
+      "shadow": 0,
+      "lamps": 0
+    }
+  },
+  "hud": {
+    "radarRange": 45,
+    "radarInterval": 0.075,
+    "bannerTime": 2.6,
+    "enemyBarTime": 1.75,
+    "toastTime": 2.8
+  },
+  "strings": {
+    "en": {
+      "hub": "Back to Hub",
+      "lang": "العربية",
+      "brief": "Survive {n} waves of enemy squads. Use cover, aim for the head and shoot the red barrels.",
+      "mode": "Tactical FPS",
+      "solo": "Solo",
+      "waves": "{n} waves",
+      "select": "Select map",
+      "difficulty": "Difficulty",
+      "deploy": "Deploy",
+      "controls": "Controls",
+      "settings": "Settings",
+      "graphics": "Graphics",
+      "high": "High",
+      "balanced": "Balanced",
+      "low": "Low",
+      "sensitivity": "Sensitivity",
+      "volume": "Volume",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "full": "Full screen",
+      "exit": "Exit full screen",
+      "close": "Close",
+      "loading": "Preparing sector",
+      "pause": "Pause",
+      "paused": "Paused",
+      "resume": "Resume",
+      "restart": "Restart mission",
+      "quit": "Main menu",
+      "again": "Redeploy",
+      "endless": "Endless waves",
+      "report": "After action report",
+      "win": "Sector held",
+      "loss": "Mission failed",
+      "won": "All {n} waves cleared. Continue in endless mode or redeploy.",
+      "lost": "You fell in wave {n}. Try another route or difficulty.",
+      "best": "Best score",
+      "wave": "Wave",
+      "score": "Score",
+      "kills": "Kills",
+      "left": "Hostiles",
+      "radar": "Radar",
+      "health": "Health",
+      "armor": "Armor",
+      "ammo": "Ammo replenished",
+      "reload": "Reloading",
+      "headshots": "Headshots",
+      "accuracy": "Accuracy",
+      "time": "Time",
+      "head": "Headshot",
+      "blast": "Blast",
+      "rifleman": "Rifleman",
+      "heavy": "Heavy",
+      "rusher": "Rusher",
+      "sprint": "Sprinting",
+      "slide": "Sliding",
+      "mantle": "Climbing",
+      "air": "Airborne",
+      "duck": "Crouched",
+      "next": "Next wave in",
+      "remaining": "Enemies left",
+      "clear": "Sector clear",
+      "resupply": "Resupplied",
+      "final": "Final wave",
+      "contact": "First wave",
+      "fire": "Fire",
+      "ads": "Aim",
+      "jump": "Jump",
+      "reloadBtn": "Reload",
+      "weapon": "Switch weapon",
+      "crouch": "Crouch",
+      "touchHint": "Left thumb to move · Drag fire to aim",
+      "hint": "WASD to move · Right click to aim · R to reload",
+      "drag": "Drag to look · F to fire · E to aim",
+      "recovery": "Graphics interrupted. Reload the page to reconnect.",
+      "unit": "m",
+      "volumeLabel": "Sound",
+      "new": "New",
+      "mapNames": [
+        "Dustline",
+        "Sector 9",
+        "Frostbite",
+        "Breakwater"
+      ],
+      "mapSub": [
+        "Desert outpost",
+        "Industrial yard",
+        "Alpine base",
+        "Cargo terminal"
+      ],
+      "mapTime": [
+        "16:40",
+        "18:25",
+        "02:10",
+        "06:15"
+      ],
+      "diff": [
+        "Recruit",
+        "Veteran",
+        "Elite",
+        "Nightmare"
+      ],
+      "weapons": [
+        "MK-7 Carbine",
+        "M590 Breacher",
+        "SR-98 Marksman"
+      ],
+      "modes": [
+        "Auto",
+        "Pump · 00 buck",
+        "Bolt · .338"
+      ],
+      "compass": [
+        "N",
+        "NE",
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW"
+      ],
+      "keys": [
+        [
+          "WASD",
+          "Move"
+        ],
+        [
+          "↔",
+          "Mouse to look"
+        ],
+        [
+          "LMB / F",
+          "Fire"
+        ],
+        [
+          "RMB / E",
+          "Aim"
+        ],
+        [
+          "SHIFT",
+          "Sprint"
+        ],
+        [
+          "C / CTRL",
+          "Crouch while sprinting to slide"
+        ],
+        [
+          "SPACE",
+          "Jump or climb a ledge"
+        ],
+        [
+          "R",
+          "Reload"
+        ],
+        [
+          "1 2 3 / Q",
+          "Choose or cycle weapons"
+        ],
+        [
+          "ESC / P",
+          "Pause"
+        ],
+        [
+          "M",
+          "Mute"
+        ]
+      ],
+      "touchKeys": [
+        [
+          "stick",
+          "Drag left side to move. Push up fully to sprint."
+        ],
+        [
+          "aim",
+          "Drag right side to look. Tap the sight to zoom."
+        ],
+        [
+          "fire",
+          "Hold fire and drag to track enemies."
+        ],
+        [
+          "jump",
+          "Jump near a ledge to climb it."
+        ],
+        [
+          "crouch",
+          "Tap to crouch. Tap while sprinting to slide."
+        ],
+        [
+          "reload",
+          "Reload your weapon."
+        ],
+        [
+          "swap",
+          "Cycle through your three weapons."
+        ]
+      ],
+      "touchControls": "Touch controls",
+      "auto": "Auto",
+      "show": "Show",
+      "hide": "Hide",
+      "aimAssist": "Aim assist",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "ar": {
+      "hub": "العودة للألعاب",
+      "lang": "English",
+      "brief": "اصمد أمام {n} موجات من الأعداء. احتمِ بالحواجز، وصوّب على الرأس وفجّر البراميل الحمراء.",
+      "mode": "تصويب منظور أول",
+      "solo": "فردي",
+      "waves": "{n} موجات",
+      "select": "اختر الخريطة",
+      "difficulty": "مستوى الصعوبة",
+      "deploy": "ابدأ المهمة",
+      "controls": "طريقة اللعب",
+      "settings": "الإعدادات",
+      "graphics": "جودة الرسومات",
+      "high": "عالية",
+      "balanced": "متوسطة",
+      "low": "منخفضة",
+      "sensitivity": "حساسية التصويب",
+      "volume": "مستوى الصوت",
+      "mute": "كتم الصوت",
+      "unmute": "تشغيل الصوت",
+      "full": "ملء الشاشة",
+      "exit": "الخروج من ملء الشاشة",
+      "close": "إغلاق",
+      "loading": "تجهيز المنطقة",
+      "pause": "إيقاف مؤقت",
+      "paused": "توقف مؤقت",
+      "resume": "استكمال",
+      "restart": "إعادة المهمة",
+      "quit": "القائمة الرئيسية",
+      "again": "العب تاني",
+      "endless": "موجات بلا نهاية",
+      "report": "تقرير المهمة",
+      "win": "تم تأمين المنطقة",
+      "loss": "فشلت المهمة",
+      "won": "صدّيت كل الموجات وعددها {n}. كمّل اللعب بلا نهاية أو ابدأ من جديد.",
+      "lost": "سقطت في الموجة {n}. جرّب طريق تاني أو غيّر الصعوبة.",
+      "best": "أفضل نتيجة",
+      "wave": "الموجة",
+      "score": "النقاط",
+      "kills": "الإقصاءات",
+      "left": "الأعداء",
+      "radar": "الرادار",
+      "health": "الصحة",
+      "armor": "الدرع",
+      "ammo": "تم تزويد الذخيرة",
+      "reload": "تلقيم السلاح",
+      "headshots": "إصابات الرأس",
+      "accuracy": "الدقة",
+      "time": "الوقت",
+      "head": "إصابة رأس",
+      "blast": "انفجار",
+      "rifleman": "جندي",
+      "heavy": "مدرّع",
+      "rusher": "مهاجم",
+      "sprint": "جري",
+      "slide": "انزلاق",
+      "mantle": "تسلّق",
+      "air": "في الهواء",
+      "duck": "انحناء",
+      "next": "الموجة التالية خلال",
+      "remaining": "الأعداء المتبقّون",
+      "clear": "المنطقة آمنة",
+      "resupply": "تم تزويدك بالمؤن",
+      "final": "الموجة الأخيرة",
+      "contact": "الموجة الأولى",
+      "fire": "إطلاق النار",
+      "ads": "تصويب",
+      "jump": "قفز",
+      "reloadBtn": "تلقيم",
+      "weapon": "تبديل السلاح",
+      "crouch": "انحناء",
+      "touchHint": "اتحرّك بالشمال واسحب زر الضرب للتصويب",
+      "hint": "اتحرّك بـ WASD وصوّب بالزر اليمين ولقّم بـ R",
+      "drag": "اسحب للتوجيه واضغط F للإطلاق و E للتصويب",
+      "recovery": "العرض اتوقف. أعد تحميل الصفحة لتشغيل اللعبة.",
+      "unit": "م",
+      "volumeLabel": "الصوت",
+      "new": "جديدة",
+      "mapNames": [
+        "خط الرمال",
+        "القطاع ٩",
+        "قمة الجليد",
+        "كاسر الأمواج"
+      ],
+      "mapSub": [
+        "المعسكر الصحراوي",
+        "ساحة المصانع",
+        "القاعدة الجبلية",
+        "ميناء الشحن"
+      ],
+      "mapTime": [
+        "16:40",
+        "18:25",
+        "02:10",
+        "06:15"
+      ],
+      "diff": [
+        "مبتدئ",
+        "محترف",
+        "نخبة",
+        "كابوس"
+      ],
+      "weapons": [
+        "كاربين MK-7",
+        "شوزن M590",
+        "قنّاصة SR-98"
+      ],
+      "modes": [
+        "آلي",
+        "خرطوش",
+        "تلقيم يدوي"
+      ],
+      "compass": [
+        "ش",
+        "ش شر",
+        "شر",
+        "ج شر",
+        "ج",
+        "ج غ",
+        "غ",
+        "ش غ"
+      ],
+      "keys": [
+        [
+          "WASD",
+          "الحركة"
+        ],
+        [
+          "↔",
+          "الماوس لتوجيه الكاميرا"
+        ],
+        [
+          "LMB / F",
+          "إطلاق النار"
+        ],
+        [
+          "RMB / E",
+          "التصويب"
+        ],
+        [
+          "SHIFT",
+          "الجري"
+        ],
+        [
+          "C / CTRL",
+          "انحنِ أثناء الجري للانزلاق"
+        ],
+        [
+          "SPACE",
+          "اقفز أو تسلّق حاجز"
+        ],
+        [
+          "R",
+          "تلقيم"
+        ],
+        [
+          "1 2 3 / Q",
+          "تبديل الأسلحة"
+        ],
+        [
+          "ESC / P",
+          "إيقاف مؤقت"
+        ],
+        [
+          "M",
+          "كتم الصوت"
+        ]
+      ],
+      "touchKeys": [
+        [
+          "stick",
+          "اسحب على الشمال للحركة وللآخر فوق للجري."
+        ],
+        [
+          "aim",
+          "اسحب على اليمين للتوجيه واضغط المنظار للتقريب."
+        ],
+        [
+          "fire",
+          "اضغط مطوّلًا على زر الإطلاق واسحبه للتصويب."
+        ],
+        [
+          "jump",
+          "اقفز عند حافة حاجز لتسلّقه."
+        ],
+        [
+          "crouch",
+          "اضغط للانحناء أو أثناء الجري للانزلاق."
+        ],
+        [
+          "reload",
+          "أعد تلقيم السلاح."
+        ],
+        [
+          "swap",
+          "بدّل بين الأسلحة الثلاثة."
+        ]
+      ],
+      "touchControls": "أزرار اللمس",
+      "auto": "تلقائي",
+      "show": "إظهار",
+      "hide": "إخفاء",
+      "aimAssist": "مساعدة التصويب",
+      "yes": "نعم",
+      "no": "لا"
+    }
+  }
+}
