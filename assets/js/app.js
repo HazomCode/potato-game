@@ -1,3 +1,9 @@
+/* ============================================================
+   Potato Arcade — ألعاب خفيفة (home)
+   Data: assets/data/games.json + ar.json / en.json (UI strings).
+   Extra UI strings that have no key in ar/en.json yet live in
+   EXTRA below so both languages stay complete.
+   ============================================================ */
 (function () {
     "use strict";
 
@@ -36,6 +42,108 @@
         nonogram: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M8 4v16M12 4v16M16 4v16M4 8h16M4 12h16M4 16h16"/><path d="M8 4h4v4H8ZM4 8h4v4H4ZM12 8h4v4h-4ZM8 12h4v4H8ZM16 16h4v4h-4Z" fill="currentColor" stroke="none"/>'
     };
 
+    /* Extra strings (favorites / recent / theme / stats / footer).
+       Kept here because ar.json/en.json must keep identical keys. */
+    var EXTRA = {
+        ar: {
+            favorites: "المفضلة",
+            favAdd: "ضيف «{title}» للمفضلة",
+            favRemove: "شيل «{title}» من المفضلة",
+            recentTitle: "⏰ لعبتها قريب",
+            recentClear: "امسح الكل",
+            statGames: "لعبة",
+            statCats: "أقسام",
+            statNew: "جديدة ✨",
+            resultsAll: "بنعرض كل الـ{total} لعبة 🎉",
+            resultsSome: "بنعرض {shown} من {total} لعبة",
+            noFavorites: "لسه معندكش ألعاب مفضلة — دوس على القلب ❤️ في أي لعبة تعجبك وهتظهر هنا.",
+            themeToDark: "فعّل الوضع الليلي 🌙",
+            themeToLight: "فعّل الوضع النهاري ☀️",
+            langToggleAria: "Switch to English",
+            footerText: "32 لعبة خفيفة تلعبها فورًا في المتصفح — بدون تحميل وبدون تسجيل 🥔",
+            footerHint: "دوس <kbd>/</kbd> للبحث بسرعة، و<kbd>Esc</kbd> لمسحه"
+        },
+        en: {
+            favorites: "Favorites",
+            favAdd: "Add “{title}” to favorites",
+            favRemove: "Remove “{title}” from favorites",
+            recentTitle: "⏰ Recently played",
+            recentClear: "Clear all",
+            statGames: "games",
+            statCats: "categories",
+            statNew: "brand new ✨",
+            resultsAll: "Showing all {total} games 🎉",
+            resultsSome: "Showing {shown} of {total} games",
+            noFavorites: "No favorites yet — tap the heart ❤️ on any game you love and it will show up here.",
+            themeToDark: "Switch to night mode 🌙",
+            themeToLight: "Switch to day mode ☀️",
+            langToggleAria: "التبديل للعربي",
+            footerText: "32 light games you can play instantly in your browser — no downloads, no sign-up 🥔",
+            footerHint: "Press <kbd>/</kbd> to search fast, <kbd>Esc</kbd> to clear it"
+        }
+    };
+
+    /* English card titles/descriptions (games.json itself stays Arabic;
+       keyed by the exact file path from games.json). */
+    var EN_GAMES = {
+        "./games/potato-game.html": ["Potato Game", "Collect stars and coins with the potato."],
+        "./games/chess.html": ["Chess", "Full chess against an AI with move evaluation."],
+        "./games/sudoku.html": ["Sudoku", "Puzzles with a guaranteed unique solution and hints that teach the idea."],
+        "./games/tower-defense.html": ["Tower Defense", "30 waves, 6 towers, bosses, then an endless mode."],
+        "./games/space-shooter.html": ["Space Shooter", "Varied enemies, homing missiles, and a boss every 5 waves."],
+        "./games/pac-man.html": ["Pac-Man", "A neon maze and four ghosts, each with its own style."],
+        "./games/connect-four.html": ["Connect 4", "Challenge the AI and dodge double traps."],
+        "./games/reversi.html": ["Reversi", "The disc-flipping game with a best-move heat map."],
+        "./games/checkers.html": ["Checkers", "Chain jumps and kings against a nightmare level."],
+        "./games/sliding-puzzle.html": ["Sliding Puzzle", "Arrange the picture tiles from 3×3 up to 6×6."],
+        "./games/sokoban.html": ["Sokoban", "20 crate-pushing levels with unlimited undo."],
+        "./games/bomberman.html": ["Bomberman", "Chain explosions, special powers, and a danger meter."],
+        "./games/asteroids.html": ["Asteroids", "Space physics, exploding rocks, and a boss every 5 waves."],
+        "./games/frogger.html": ["Frogger", "Cross Cairo traffic and ride logs over the Nile."],
+        "./games/typing-attack.html": ["Typing Attack", "Type Arabic and English words before they fall into the sea."],
+        "./games/mastermind.html": ["Mastermind", "Crack the code with a live possibilities counter."],
+        "./games/hangman.html": ["Hangman (Words)", "137 Arabic words with a hint and a real fact each."],
+        "./games/stroop.html": ["Stroop Color Test", "Focus on the real color, not the word, and race the clock."],
+        "./games/dungeon.html": ["The Dungeon", "Descend into the dark, fight, and see how long you survive."],
+        "./games/geometry-dash.html": ["Geometry Dash", "4 rhythm levels up to 160 BPM with secret coins."],
+        "./games/nonogram.html": ["Nonogram", "16 hidden mosaic pictures that reveal in color as you solve."],
+        "./games/shooting.html": ["Shooting", "Hit the targets, dodge the bullets, live as long as you can."],
+        "./games/snake.html": ["Snake", "Eat and grow without biting yourself — watch for the golden apple."],
+        "./games/tetris.html": ["Tetris", "Stack the blocks, clear rows, and rack up points."],
+        "./games/2048.html": ["2048", "Merge matching numbers until you reach 2048."],
+        "./games/breakout.html": ["Breakout", "Smash all the bricks with the ball and grab the gifts."],
+        "./games/flappy.html": ["Flappy Bird", "One tap to fly — slip between the pipes."],
+        "./games/memory.html": ["Memory Game", "Flip the cards and find every matching pair."],
+        "./games/minesweeper.html": ["Minesweeper", "Read the numbers, flag the mines, clear the whole board."],
+        "./games/xo.html": ["Tic-Tac-Toe (XO)", "Tic-tac-toe against the computer, up to impossible."],
+        "./games/pong.html": ["Pong", "The classic duel against the computer or a friend."],
+        "./games/simon.html": ["Simon", "Watch the colors, hear the tones, repeat the sequence."]
+    };
+
+    var CATEGORY_ICONS = {
+        All: '<path d="M4 5.5h16M4 12h16M4 18.5h10"/>',
+        Arcade: '<path d="M7 8h10a5 5 0 0 1 5 5v1.5a3 3 0 0 1-5.4 1.8L15 14.5H9l-1.6 1.8A3 3 0 0 1 2 14.5V13a5 5 0 0 1 5-5Z"/><path d="M7.5 11v3M6 12.5h3"/><circle cx="16" cy="11.2" r=".9" fill="currentColor" stroke="none"/><circle cx="18.2" cy="13.4" r=".9" fill="currentColor" stroke="none"/>',
+        Puzzle: '<path d="M10 4a2.2 2.2 0 1 1 4.4 0c.6.5 1.6.4 2.6.4V10c-1.6 0-2.2.7-2.2 2s.6 2 2.2 2v5.6h-5.4c0-1.6-.7-2.2-2-2.2s-2 .6-2 2.2H3V14c1.6 0 2.2-.7 2.2-2S4.6 10 3 10V4.4h5.4c.6 0 1.2-.2 1.6-.4Z"/>',
+        Casual: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 10h.01M15.5 10h.01M8 15c1.2 1.6 6.8 1.6 8 0"/>',
+        Strategy: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>',
+        Favorites: '<path d="M12 20.5C6 16.5 3 13.3 3 9.6 3 6.8 5.1 4.8 7.7 4.8c1.7 0 3.3.9 4.3 2.4 1-1.5 2.6-2.4 4.3-2.4 2.6 0 4.7 2 4.7 4.8 0 3.7-3 6.9-9 10.9Z"/>'
+    };
+
+    /* ---------- tiny storage helpers (never throw) ---------- */
+    function storeGet(key, fallback) {
+        try {
+            var raw = localStorage.getItem(key);
+            return raw === null ? fallback : JSON.parse(raw);
+        } catch (e) { return fallback; }
+    }
+    function storeSet(key, value) {
+        try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignore */ }
+    }
+    function storeRaw(key, value) {
+        try { localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+    }
+
+    /* ---------- state ---------- */
     var grid = document.getElementById("grid");
     var empty = document.getElementById("empty");
     var emptyText = document.getElementById("emptyText");
@@ -43,50 +151,77 @@
     var searchBox = document.getElementById("searchBox");
     var filtersBox = document.getElementById("filters");
     var langToggle = document.getElementById("langToggle");
+    var themeToggle = document.getElementById("themeToggle");
+    var resultsCount = document.getElementById("resultsCount");
+    var recentSection = document.getElementById("recentSection");
+    var recentRow = document.getElementById("recentRow");
 
     var GAMES = [];
     var MSG = {};
     var activeCategory = "All";
-    var currentLang = localStorage.getItem("hub_lang") || "ar";
+    var currentLang = document.documentElement.lang === "en" ? "en" : "ar";
+    var currentTheme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    var favorites = storeGet("hub_favorites", []);
+    var recent = storeGet("hub_recent", []);
+    if (!Array.isArray(favorites)) favorites = [];
+    if (!Array.isArray(recent)) recent = [];
 
+    function extra() { return EXTRA[currentLang]; }
+    function gameTitle(g) {
+        return currentLang === "en" && EN_GAMES[g.file] ? EN_GAMES[g.file][0] : g.title;
+    }
+    function gameDesc(g) {
+        return currentLang === "en" && EN_GAMES[g.file] ? EN_GAMES[g.file][1] : g.desc;
+    }
     function iconSvg(name) {
         return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
                'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
                (ICONS[name] || ICONS.tiles) + "</svg>";
     }
-
+    function smallIcon(path) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+               'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + "</svg>";
+    }
     function catLabel(cat) {
         if (cat === "All") return MSG.allCategory || (currentLang === "ar" ? "الكل" : "All");
+        if (cat === "Favorites") return extra().favorites;
         return (MSG.categories && MSG.categories[cat]) || cat;
     }
-
     function categories() {
-        var seen = [];
+        var order = ["Arcade", "Puzzle", "Casual", "Strategy"];
+        var seen = order.filter(function (c) {
+            return GAMES.some(function (g) { return g.category === c; });
+        });
         GAMES.forEach(function (g) {
             if (seen.indexOf(g.category) === -1) seen.push(g.category);
         });
-        var order = ["Arcade", "Puzzle", "Strategy", "Casual"];
-        seen.sort(function (a, b) {
-            var ia = order.indexOf(a), ib = order.indexOf(b);
-            if (ia === -1) ia = order.length;
-            if (ib === -1) ib = order.length;
-            return ia - ib || a.localeCompare(b);
-        });
-        return ["All"].concat(seen);
+        return ["All"].concat(seen, ["Favorites"]);
     }
-
     function countFor(cat) {
         if (cat === "All") return GAMES.length;
+        if (cat === "Favorites") {
+            return GAMES.filter(function (g) { return favorites.indexOf(g.file) !== -1; }).length;
+        }
         return GAMES.filter(function (g) { return g.category === cat; }).length;
     }
+    function rememberPlayed(file) {
+        recent = [file].concat(recent.filter(function (f) { return f !== file; })).slice(0, 8);
+        storeSet("hub_recent", recent);
+    }
 
+    /* ---------- rendering ---------- */
     function renderFilters() {
         filtersBox.innerHTML = "";
         categories().forEach(function (cat) {
             var btn = document.createElement("button");
             btn.type = "button";
             btn.className = "filter-btn";
+            btn.dataset.cat = cat;
             btn.setAttribute("aria-pressed", cat === activeCategory ? "true" : "false");
+            var ic = document.createElement("span");
+            ic.className = "f-icon";
+            ic.innerHTML = smallIcon(CATEGORY_ICONS[cat] || CATEGORY_ICONS.All);
+            btn.appendChild(ic);
             btn.appendChild(document.createTextNode(catLabel(cat)));
             var n = document.createElement("span");
             n.className = "count";
@@ -101,80 +236,121 @@
         });
     }
 
-    function makeCard(game) {
-        var a = document.createElement("a");
-        a.className = "card";
-        a.href = game.file;
-        a.style.setProperty("--accent", game.color);
+    function makeCard(game, index) {
+        var isFav = favorites.indexOf(game.file) !== -1;
+        var card = document.createElement("article");
+        card.className = "card";
+        card.dataset.cat = game.category;
+        card.style.setProperty("--accent", game.color || "#ffd93d");
+        card.style.setProperty("--i", Math.min(index, 16));
 
-        var top = document.createElement("div");
-        top.className = "card-top";
+        var link = document.createElement("a");
+        link.className = "card-link";
+        link.href = game.file;
+        link.addEventListener("click", function () { rememberPlayed(game.file); });
+
+        var art = document.createElement("div");
+        art.className = "card-art";
+        art.innerHTML = '<span class="art-sun" aria-hidden="true"></span>' +
+                        '<span class="art-cloud" aria-hidden="true"></span>';
         var icon = document.createElement("span");
-        icon.className = "icon";
+        icon.className = "card-icon";
         icon.innerHTML = iconSvg(game.icon);
-
-        var tags = document.createElement("span");
-        tags.className = "card-tags";
+        art.appendChild(icon);
         if (game.isNew) {
             var badge = document.createElement("span");
             badge.className = "new-badge";
-            badge.textContent = MSG.badges.new;
-            tags.appendChild(badge);
+            badge.textContent = "✨ " + MSG.badges.new;
+            art.appendChild(badge);
         }
+        link.appendChild(art);
+
+        var body = document.createElement("div");
+        body.className = "card-body";
+
+        var tags = document.createElement("div");
+        tags.className = "card-tags";
         var tag = document.createElement("span");
         tag.className = "tag";
         tag.textContent = catLabel(game.category);
         tags.appendChild(tag);
-
-        top.appendChild(icon);
-        top.appendChild(tags);
-
-        var h2 = document.createElement("h2");
-        h2.textContent = game.title;
-
-        var p = document.createElement("p");
-        p.textContent = game.desc;
-
-        a.appendChild(top);
-        a.appendChild(h2);
-        a.appendChild(p);
-
         if (game.isNew) {
             var difficulty = document.createElement("span");
             difficulty.className = "difficulty";
             difficulty.innerHTML =
-                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">' +
-                '<path d="M5 19v-4M12 19V9M19 19V5"/></svg>' +
-                MSG.badges.difficulty;
-            a.appendChild(difficulty);
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true">' +
+                '<path d="M5 19v-4M12 19V9M19 19V5"/></svg>' + MSG.badges.difficulty;
+            tags.appendChild(difficulty);
         }
+        body.appendChild(tags);
+
+        var h2 = document.createElement("h2");
+        h2.textContent = gameTitle(game);
+        body.appendChild(h2);
+
+        var p = document.createElement("p");
+        p.textContent = gameDesc(game);
+        body.appendChild(p);
 
         var arrowPath = currentLang === "ar"
             ? '<path d="M19 12H5M11 6l-6 6 6 6"/>'
             : '<path d="M5 12h14M13 6l6 6-6 6"/>';
-
         var play = document.createElement("span");
         play.className = "play";
         play.innerHTML = "<span>" + MSG.playNow + "</span>" +
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
             arrowPath + "</svg>";
+        body.appendChild(play);
+        link.appendChild(body);
+        card.appendChild(link);
 
-        a.appendChild(play);
-        return a;
+        var fav = document.createElement("button");
+        fav.type = "button";
+        fav.className = "fav-btn";
+        fav.dataset.file = game.file;
+        fav.setAttribute("aria-pressed", isFav ? "true" : "false");
+        fav.setAttribute("aria-label",
+            (isFav ? extra().favRemove : extra().favAdd).replace("{title}", gameTitle(game)));
+        fav.innerHTML = smallIcon(CATEGORY_ICONS.Favorites);
+        fav.addEventListener("click", function () { toggleFavorite(game, fav); });
+        card.appendChild(fav);
+
+        return card;
+    }
+
+    function toggleFavorite(game, btn) {
+        var i = favorites.indexOf(game.file);
+        var nowFav = i === -1;
+        if (nowFav) favorites.push(game.file); else favorites.splice(i, 1);
+        storeSet("hub_favorites", favorites);
+        btn.setAttribute("aria-pressed", nowFav ? "true" : "false");
+        btn.setAttribute("aria-label",
+            (nowFav ? extra().favRemove : extra().favAdd).replace("{title}", gameTitle(game)));
+        btn.classList.remove("pop");
+        void btn.offsetWidth; /* restart the pop animation */
+        btn.classList.add("pop");
+        renderFilters(); /* keep the Favorites count fresh */
+        if (activeCategory === "Favorites" && !nowFav) renderGames();
+    }
+
+    function matches(game, q) {
+        if (activeCategory === "Favorites" && favorites.indexOf(game.file) === -1) return false;
+        if (activeCategory !== "All" && activeCategory !== "Favorites" &&
+            game.category !== activeCategory) return false;
+        if (!q) return true;
+        var en = EN_GAMES[game.file] || ["", ""];
+        var haystack = [game.title, game.desc, en[0], en[1], game.category,
+                        catLabel(game.category),
+                        game.isNew ? "جديد new nightmare كابوس" : ""].join(" ");
+        return haystack.toLowerCase().indexOf(q) !== -1;
     }
 
     function renderGames() {
         var q = searchInput.value.trim().toLowerCase();
-        var shown = GAMES.filter(function (g) {
-            if (activeCategory !== "All" && g.category !== activeCategory) return false;
-            if (!q) return true;
-            var haystack = g.title + " " + g.desc + " " + g.category + " " + catLabel(g.category) +
-                (g.isNew ? " جديد new nightmare كابوس" : "");
-            return haystack.toLowerCase().indexOf(q) !== -1;
-        });
+        var shown = GAMES.filter(function (g) { return matches(g, q); });
 
         grid.innerHTML = "";
-        shown.forEach(function (g) { grid.appendChild(makeCard(g)); });
+        shown.forEach(function (g, i) { grid.appendChild(makeCard(g, i)); });
 
         empty.classList.toggle("show", shown.length === 0);
         grid.style.display = shown.length === 0 ? "none" : "";
@@ -184,16 +360,61 @@
                 emptyText.textContent = tpl
                     .replace("{query}", searchInput.value.trim())
                     .replace("{category}", catLabel(activeCategory));
+            } else if (activeCategory === "Favorites") {
+                emptyText.textContent = extra().noFavorites;
             } else {
                 emptyText.textContent = MSG.empty.emptyCategory;
             }
         }
+
+        if (!GAMES.length) { resultsCount.textContent = ""; return; }
+        resultsCount.textContent = shown.length === GAMES.length
+            ? extra().resultsAll.replace("{total}", GAMES.length)
+            : extra().resultsSome.replace("{shown}", shown.length).replace("{total}", GAMES.length);
+    }
+
+    function renderRecent() {
+        var items = recent
+            .map(function (file) {
+                return GAMES.filter(function (g) { return g.file === file; })[0];
+            })
+            .filter(Boolean);
+        recentSection.hidden = items.length === 0;
+        recentRow.innerHTML = "";
+        items.forEach(function (game) {
+            var a = document.createElement("a");
+            a.className = "recent-item";
+            a.href = game.file;
+            a.addEventListener("click", function () { rememberPlayed(game.file); });
+            var art = document.createElement("span");
+            art.className = "recent-art";
+            art.style.background = "linear-gradient(160deg, " +
+                (game.color || "#ffd93d") + ", #ffffff88)";
+            art.innerHTML = iconSvg(game.icon);
+            var name = document.createElement("span");
+            name.className = "recent-name";
+            name.textContent = gameTitle(game);
+            a.appendChild(art);
+            a.appendChild(name);
+            recentRow.appendChild(a);
+        });
+    }
+
+    function renderStats() {
+        var cats = categories().length - 2; /* minus All + Favorites */
+        var newCount = GAMES.filter(function (g) { return g.isNew; }).length;
+        document.getElementById("statGames").textContent = GAMES.length;
+        document.getElementById("statCats").textContent = cats;
+        document.getElementById("statNew").textContent = newCount;
+        document.getElementById("statGamesLabel").textContent = extra().statGames;
+        document.getElementById("statCatsLabel").textContent = extra().statCats;
+        document.getElementById("statNewLabel").textContent = extra().statNew;
+        return newCount;
     }
 
     function applyMessages() {
         document.documentElement.lang = currentLang;
         document.documentElement.dir = currentLang === "ar" ? "rtl" : "ltr";
-
         document.title = MSG.pageTitle;
         document.getElementById("heroPill").textContent = MSG.heroPill;
         document.getElementById("siteTitle").textContent = MSG.siteTitle;
@@ -204,39 +425,60 @@
         filtersBox.setAttribute("aria-label", MSG.filtersAria);
         document.getElementById("emptyTitle").textContent = MSG.empty.title;
         document.getElementById("reset").textContent = MSG.empty.resetBtn;
+        document.getElementById("recentTitle").textContent = extra().recentTitle;
+        document.getElementById("recentClear").textContent = extra().recentClear;
+        document.getElementById("footerText").textContent = extra().footerText;
+        document.getElementById("footerHint").innerHTML = extra().footerHint;
+        langToggle.textContent = currentLang === "ar" ? "EN" : "عربي";
+        langToggle.setAttribute("aria-label", extra().langToggleAria);
+        applyTheme(currentTheme, false);
 
-        if (langToggle) {
-            langToggle.textContent = currentLang === "ar" ? "EN" : "عربي";
-        }
-
-        var newCount = GAMES.filter(function (g) { return g.isNew; }).length;
+        var newCount = renderStats();
         document.getElementById("subtitle").textContent = MSG.subtitleTemplate
             .replace("{total}", GAMES.length)
             .replace("{newCount}", newCount);
     }
 
+    function renderAll() {
+        applyMessages();
+        renderFilters();
+        renderGames();
+        renderRecent();
+    }
+
+    /* ---------- theme ---------- */
+    function applyTheme(theme, persist) {
+        currentTheme = theme === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", currentTheme);
+        themeToggle.setAttribute("aria-pressed", currentTheme === "dark" ? "true" : "false");
+        themeToggle.setAttribute("aria-label",
+            currentTheme === "dark" ? extra().themeToLight : extra().themeToDark);
+        var meta = document.getElementById("themeColor");
+        if (meta) meta.setAttribute("content", currentTheme === "dark" ? "#2a1660" : "#7dd3fc");
+        if (persist) storeRaw("hub_theme", currentTheme);
+    }
+
+    /* ---------- data loading ---------- */
+    function fetchJson(url) {
+        return fetch(url).then(function (r) {
+            if (!r.ok) throw new Error("Failed to load " + url);
+            return r.json();
+        });
+    }
     function loadData() {
-        return Promise.all([
-            fetch("./assets/data/" + currentLang + ".json").then(function (r) {
-                if (!r.ok) throw new Error("Failed to load " + currentLang + ".json");
-                return r.json();
-            }),
-            fetch("./assets/data/games.json").then(function (r) {
-                if (!r.ok) throw new Error("Failed to load games.json");
-                return r.json();
-            })
-        ]).then(function (results) {
+        var jobs = [fetchJson("./assets/data/" + currentLang + ".json")];
+        if (!GAMES.length) jobs.push(fetchJson("./assets/data/games.json"));
+        return Promise.all(jobs).then(function (results) {
             MSG = results[0];
-            GAMES = results[1];
-            applyMessages();
-            renderFilters();
-            renderGames();
+            if (results[1]) GAMES = results[1];
+            renderAll();
         }).catch(function (err) {
             console.error(err);
             document.getElementById("subtitle").textContent =
-                currentLang === "ar"
+                (MSG.error && MSG.error.loadFailed) ||
+                (currentLang === "ar"
                     ? "حصلت مشكلة في تحميل البيانات. شغّل الموقع من سيرفر محلي أو GitHub Pages."
-                    : "Failed to load data. Please run from a local server or GitHub Pages.";
+                    : "Failed to load data. Please run from a local server or GitHub Pages.");
         });
     }
 
@@ -248,6 +490,7 @@
         renderGames();
     }
 
+    /* ---------- events ---------- */
     function bindEvents() {
         searchInput.addEventListener("input", function () {
             searchBox.classList.toggle("has-text", searchInput.value.length > 0);
@@ -266,21 +509,33 @@
         document.getElementById("randomBtn").addEventListener("click", function () {
             if (!GAMES.length) return;
             var pick = GAMES[Math.floor(Math.random() * GAMES.length)];
+            rememberPlayed(pick.file);
             window.location.href = pick.file;
         });
 
-        if (langToggle) {
-            langToggle.addEventListener("click", function () {
-                currentLang = currentLang === "ar" ? "en" : "ar";
-                localStorage.setItem("hub_lang", currentLang);
-                loadData();
-            });
-        }
+        langToggle.addEventListener("click", function () {
+            currentLang = currentLang === "ar" ? "en" : "ar";
+            storeRaw("hub_lang", currentLang);
+            loadData();
+        });
+
+        themeToggle.addEventListener("click", function () {
+            applyTheme(currentTheme === "dark" ? "light" : "dark", true);
+        });
+
+        document.getElementById("recentClear").addEventListener("click", function () {
+            recent = [];
+            storeSet("hub_recent", recent);
+            renderRecent();
+        });
 
         document.addEventListener("keydown", function (e) {
-            if (e.key === "/" && document.activeElement !== searchInput) {
+            var tag = (document.activeElement && document.activeElement.tagName) || "";
+            var typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+            if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
                 e.preventDefault();
                 searchInput.focus();
+                searchInput.select();
             } else if (e.key === "Escape" && document.activeElement === searchInput) {
                 searchInput.value = "";
                 searchBox.classList.remove("has-text");
@@ -290,6 +545,7 @@
         });
     }
 
+    applyTheme(currentTheme, false);
     bindEvents();
     loadData();
 })();
