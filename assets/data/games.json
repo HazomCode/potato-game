@@ -1,11 +1,12 @@
 [
   {
-    "title": "لعبة البطاطس",
-    "file": "./games/potato-game.html",
+    "title": "مطاردة البطاطس الذهبية",
+    "file": "./games/potato-game/index.html",
     "category": "Casual",
     "color": "#e0a458",
     "icon": "potato",
-    "desc": "اجمع النجوم والعملات مع البطاطس."
+    "isNew": true,
+    "desc": "اجمع البطاطس الذهبية والنجوم وتفادى السكاكين والمقالي."
   },
   {
     "title": "الشطرنج",

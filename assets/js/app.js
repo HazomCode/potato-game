@@ -86,7 +86,7 @@
     /* English card titles/descriptions (games.json itself stays Arabic;
        keyed by the exact file path from games.json). */
     var EN_GAMES = {
-        "./games/potato-game.html": ["Potato Game", "Collect stars and coins with the potato."],
+        "./games/potato-game/index.html": ["Golden Potato Chase", "Catch golden potatoes and stars while dodging knives and hot pans."],
         "./games/chess.html": ["Chess", "Full chess against an AI with move evaluation."],
         "./games/sudoku.html": ["Sudoku", "Puzzles with a guaranteed unique solution and hints that teach the idea."],
         "./games/tower-defense.html": ["Tower Defense", "30 waves, 6 towers, bosses, then an endless mode."],
@@ -165,6 +165,21 @@
     var recent = storeGet("hub_recent", []);
     if (!Array.isArray(favorites)) favorites = [];
     if (!Array.isArray(recent)) recent = [];
+
+    // Carry existing bookmarks and recent plays over to the modular game.
+    function migratePotatoPath(files, storageKey) {
+        var previous = "./games/potato-game.html";
+        if (files.indexOf(previous) === -1) return files;
+        var updated = files.map(function (file) {
+            return file === previous ? "./games/potato-game/index.html" : file;
+        }).filter(function (file, index, list) {
+            return list.indexOf(file) === index;
+        });
+        storeSet(storageKey, updated);
+        return updated;
+    }
+    favorites = migratePotatoPath(favorites, "hub_favorites");
+    recent = migratePotatoPath(recent, "hub_recent");
 
     function extra() { return EXTRA[currentLang]; }
     function gameTitle(g) {
