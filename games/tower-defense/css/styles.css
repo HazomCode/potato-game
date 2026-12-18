@@ -338,6 +338,7 @@ canvas#game{
 .tg-ico svg{width:24px; height:24px}
 
 @media (max-width:680px){
+  .hud-top{flex-wrap:wrap; justify-content:center; gap:4px 12px}
   .stage{padding:54px 4px 96px}
   canvas#game{border-radius:12px}
   .pill{padding:4px 8px; font-size:13px}

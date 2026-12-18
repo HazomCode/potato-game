@@ -192,8 +192,8 @@
     "id": "shooting",
     "title": "بلاك لاين",
     "desc": "واجه موجات الأعداء في 4 خرائط ثلاثية الأبعاد بأسلحة متنوعة ومعارك تكتيكية.",
-    "category": "action",
-    "icon": "🎯",
+    "category": "Action",
+    "icon": "shooting",
     "color": "#ff9e32",
     "file": "./games/shooting/index.html",
     "isNew": true

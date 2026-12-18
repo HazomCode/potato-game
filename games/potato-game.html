@@ -2,6 +2,12 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8" />
+<script>
+  // Keep this standalone copy playable offline. On the site, use the current game.
+  if (location.protocol === "https:" || location.protocol === "http:") {
+    location.replace("./potato-game/index.html" + location.search + location.hash);
+  }
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />

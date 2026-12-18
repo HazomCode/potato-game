@@ -89,7 +89,7 @@
         "./games/potato-game/index.html": ["Golden Potato Chase", "Catch golden potatoes and stars while dodging knives and hot pans."],
         "./games/chess.html": ["Chess", "Full chess against an AI with move evaluation."],
         "./games/sudoku.html": ["Sudoku", "Puzzles with a guaranteed unique solution and hints that teach the idea."],
-        "./games/tower-defense.html": ["Tower Defense", "30 waves, 6 towers, bosses, then an endless mode."],
+        "./games/tower-defense/index.html": ["Tower Defense", "30 waves, 6 towers, bosses, then an endless mode."],
         "./games/space-shooter.html": ["Space Shooter", "Varied enemies, homing missiles, and a boss every 5 waves."],
         "./games/pac-man.html": ["Pac-Man", "A neon maze and four ghosts, each with its own style."],
         "./games/connect-four.html": ["Connect 4", "Challenge the AI and dodge double traps."],
@@ -107,7 +107,7 @@
         "./games/dungeon.html": ["The Dungeon", "Descend into the dark, fight, and see how long you survive."],
         "./games/geometry-dash.html": ["Geometry Dash", "4 rhythm levels up to 160 BPM with secret coins."],
         "./games/nonogram.html": ["Nonogram", "16 hidden mosaic pictures that reveal in color as you solve."],
-        "./games/shooting.html": ["Shooting", "Hit the targets, dodge the bullets, live as long as you can."],
+        "./games/shooting/index.html": ["BLACKLINE", "Survive waves of enemies across four 3D maps in this tactical shooting game."],
         "./games/snake.html": ["Snake", "Eat and grow without biting yourself — watch for the golden apple."],
         "./games/tetris.html": ["Tetris", "Stack the blocks, clear rows, and rack up points."],
         "./games/2048.html": ["2048", "Merge matching numbers until you reach 2048."],
@@ -121,6 +121,7 @@
     };
 
     var CATEGORY_ICONS = {
+        Action: ICONS.shooting,
         All: '<path d="M4 5.5h16M4 12h16M4 18.5h10"/>',
         Arcade: '<path d="M7 8h10a5 5 0 0 1 5 5v1.5a3 3 0 0 1-5.4 1.8L15 14.5H9l-1.6 1.8A3 3 0 0 1 2 14.5V13a5 5 0 0 1 5-5Z"/><path d="M7.5 11v3M6 12.5h3"/><circle cx="16" cy="11.2" r=".9" fill="currentColor" stroke="none"/><circle cx="18.2" cy="13.4" r=".9" fill="currentColor" stroke="none"/>',
         Puzzle: '<path d="M10 4a2.2 2.2 0 1 1 4.4 0c.6.5 1.6.4 2.6.4V10c-1.6 0-2.2.7-2.2 2s.6 2 2.2 2v5.6h-5.4c0-1.6-.7-2.2-2-2.2s-2 .6-2 2.2H3V14c1.6 0 2.2-.7 2.2-2S4.6 10 3 10V4.4h5.4c.6 0 1.2-.2 1.6-.4Z"/>',
@@ -166,20 +167,20 @@
     if (!Array.isArray(favorites)) favorites = [];
     if (!Array.isArray(recent)) recent = [];
 
-    // Carry existing bookmarks and recent plays over to the modular game.
-    function migratePotatoPath(files, storageKey) {
-        var previous = "./games/potato-game.html";
-        if (files.indexOf(previous) === -1) return files;
+    // Derive old single-file URLs from the catalog so saved games survive a move.
+    function migrateSavedPaths(files, storageKey) {
         var updated = files.map(function (file) {
-            return file === previous ? "./games/potato-game/index.html" : file;
+            var game = GAMES.find(function (g) {
+                return g.file.replace("/index.html", ".html") === file;
+            });
+            return game ? game.file : file;
         }).filter(function (file, index, list) {
             return list.indexOf(file) === index;
         });
-        storeSet(storageKey, updated);
+        if (updated.some(function (file, i) { return file !== files[i]; }) ||
+            updated.length !== files.length) storeSet(storageKey, updated);
         return updated;
     }
-    favorites = migratePotatoPath(favorites, "hub_favorites");
-    recent = migratePotatoPath(recent, "hub_recent");
 
     function extra() { return EXTRA[currentLang]; }
     function gameTitle(g) {
@@ -354,7 +355,7 @@
             game.category !== activeCategory) return false;
         if (!q) return true;
         var en = EN_GAMES[game.file] || ["", ""];
-        var haystack = [game.title, game.desc, en[0], en[1], game.category,
+        var haystack = [game.title, game.desc, en[0], en[1], game.id, game.category,
                         catLabel(game.category),
                         game.isNew ? "جديد new nightmare كابوس" : ""].join(" ");
         return haystack.toLowerCase().indexOf(q) !== -1;
@@ -475,7 +476,7 @@
 
     /* ---------- data loading ---------- */
     function fetchJson(url) {
-        return fetch(url).then(function (r) {
+        return fetch(url, { cache: "no-cache" }).then(function (r) {
             if (!r.ok) throw new Error("Failed to load " + url);
             return r.json();
         });
@@ -485,7 +486,11 @@
         if (!GAMES.length) jobs.push(fetchJson("./assets/data/games.json"));
         return Promise.all(jobs).then(function (results) {
             MSG = results[0];
-            if (results[1]) GAMES = results[1];
+            if (results[1]) {
+                GAMES = results[1];
+                favorites = migrateSavedPaths(favorites, "hub_favorites");
+                recent = migrateSavedPaths(recent, "hub_recent");
+            }
             renderAll();
         }).catch(function (err) {
             console.error(err);
