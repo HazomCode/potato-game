@@ -1,0 +1,33 @@
+{
+  "allCategory": "All",
+  "badges": {
+    "difficulty": "Levels up to Nightmare",
+    "new": "NEW"
+  },
+  "categories": {
+    "Arcade": "Arcade",
+    "Casual": "Light & Fun",
+    "Puzzle": "Puzzle",
+    "Strategy": "Strategy & Brains"
+  },
+  "clearSearchAria": "Clear search",
+  "empty": {
+    "emptyCategory": "No games in this category yet.",
+    "noMatch": "No results match “{query}”",
+    "noMatchInCategory": "No results match “{query}” in the {category} category.",
+    "resetBtn": "Show all games",
+    "title": "No games with that name 😅"
+  },
+  "error": {
+    "loadFailed": "Something went wrong loading the games data. Make sure you opened the site from a local server or GitHub Pages."
+  },
+  "filtersAria": "Filter by category",
+  "heroPill": "🎮 Instant play • No downloads",
+  "pageTitle": "Light Games ✨ Play Now",
+  "playNow": "Play now",
+  "randomBtn": "🎲 Surprise me with a game!",
+  "searchLabel": "Search games",
+  "searchPlaceholder": "Search for a game… (press /)",
+  "siteTitle": "The World of Light Games",
+  "subtitleTemplate": "{total} fun games ready to play — including {newCount} brand-new ones with difficulty levels all the way to Nightmare!"
+}
