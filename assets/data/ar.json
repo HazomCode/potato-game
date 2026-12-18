@@ -1,0 +1,33 @@
+{
+  "pageTitle": "ألعاب خفيفة ✨ العب الآن",
+  "heroPill": "🎮 لعب فوري • بدون تحميل",
+  "siteTitle": "عالم الألعاب الخفيفة",
+  "subtitleTemplate": "{total} لعبة ممتعة جاهزة للعب — منها {newCount} ألعاب جديدة بمستويات صعوبة لحد الكابوس!",
+  "randomBtn": "🎲 فاجئني بلعبة!",
+  "searchPlaceholder": "ابحث عن لعبة… (اضغط /)",
+  "searchLabel": "ابحث عن الألعاب",
+  "clearSearchAria": "مسح البحث",
+  "filtersAria": "تصفية حسب القسم",
+  "allCategory": "الكل",
+  "categories": {
+    "Arcade": "أركيد",
+    "Puzzle": "ألغاز",
+    "Strategy": "ذكاء واستراتيجية",
+    "Casual": "خفيفة وممتعة"
+  },
+  "badges": {
+    "new": "جديد",
+    "difficulty": "مستويات لحد الكابوس"
+  },
+  "playNow": "العب الآن",
+  "empty": {
+    "title": "مفيش ألعاب بالاسم ده 😅",
+    "noMatch": "مفيش نتائج تطابق «{query}»",
+    "noMatchInCategory": "مفيش نتائج تطابق «{query}» في قسم {category}.",
+    "emptyCategory": "مفيش ألعاب في القسم ده لسه.",
+    "resetBtn": "اعرض كل الألعاب"
+  },
+  "error": {
+    "loadFailed": "حصلت مشكلة في تحميل بيانات الألعاب. تأكد إنك فاتح الموقع من سيرفر محلي أو GitHub Pages."
+  }
+}
