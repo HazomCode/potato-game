@@ -2,7 +2,7 @@
   { "title": "لعبة البطاطس", "file": "./games/potato-game.html", "category": "Casual", "color": "#e0a458", "icon": "potato", "desc": "اجمع النجوم والعملات مع البطاطس." },
   { "title": "الشطرنج", "file": "./games/chess.html", "category": "Strategy", "color": "#e5c07b", "icon": "chess", "isNew": true, "desc": "شطرنج كامل ضد ذكاء اصطناعي مع تقييم للحركات." },
   { "title": "سودوكو", "file": "./games/sudoku.html", "category": "Puzzle", "color": "#7dd3fc", "icon": "sudoku", "isNew": true, "desc": "ألغاز بحل واحد مؤكد وتلميحات بتعلّمك الفكرة." },
-  { "title": "الدفاع عن البرج", "file": "./games/tower-defense.html", "category": "Strategy", "color": "#a78bfa", "icon": "tower", "isNew": true, "desc": "30 موجة، 6 أبراج، زعماء، وبعدها مود لا نهائي." },
+  { "title": "الدفاع عن البرج", "file": "./games/tower-defense/index.html", "category": "Strategy", "color": "#a78bfa", "icon": "tower", "isNew": true, "desc": "30 موجة، 6 أبراج، زعماء، وبعدها مود لا نهائي." },
   { "title": "مقاتل الفضاء", "file": "./games/space-shooter.html", "category": "Arcade", "color": "#22d3ee", "icon": "rocket", "isNew": true, "desc": "أعداء متنوعين، صواريخ موجهة، وزعيم كل 5 موجات." },
   { "title": "باك مان", "file": "./games/pac-man.html", "category": "Arcade", "color": "#fde047", "icon": "pacman", "isNew": true, "desc": "متاهة نيون وأربع أشباح كل واحد ليه أسلوبه." },
   { "title": "كونكت 4", "file": "./games/connect-four.html", "category": "Strategy", "color": "#fb923c", "icon": "connect", "isNew": true, "desc": "تحدى الذكاء الاصطناعي وتجنّب الأفخاخ المزدوجة." },
