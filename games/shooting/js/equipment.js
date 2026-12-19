@@ -4,12 +4,12 @@
 // placeholder viewmodel is registered immediately, the optimized model is
 // fetched on first equip (and warmed sequentially while idle), then attached
 // without rebuilding the HUD or weapon state.
-import {THREE as T} from "./assets.js?v=v2-20261219";
-import {loadSurfaces,applySurfaces} from "./surfaces.js?v=v2-20261219";
-import {parseOptimizedModel,V1_VERSION} from "./v1-loader.js?v=v2-20261219";
-import {prepareGlbMap,installGlbMap} from "./map-v1.js?v=v2-20261219";
+import {THREE as T} from "./assets.js?v=town-20261219";
+import {loadSurfaces,applySurfaces,loadTerrain} from "./surfaces.js?v=town-20261219";
+import {parseOptimizedModel,V1_VERSION} from "./v1-loader.js?v=town-20261219";
+import {prepareGlbMap,installGlbMap} from "./map-v1.js?v=town-20261219";
 
-import {disposeMaterials,bakeGeometry} from "./model-assets.js?v=v2-20261219";
+import {disposeMaterials,bakeGeometry} from "./model-assets.js?v=town-20261219";
 export {V1_VERSION};
 const legacyShared=new Set(["m4","ak","drum","tt","operator"]);
 const files=new Map(), bank={};
@@ -299,7 +299,7 @@ function blackSquad(flashTexture,hitGeo,hitMaterial){
 }
 
 export async function installEquipment(A,C,onProgress){
-  const surfaces=loadSurfaces();
+  const surfaces=loadSurfaces(), terrain=loadTerrain(A);
   const essential=["m4","operator","ak","drum","bullpup","blacksquad"];
   let done=0;
   const results=await Promise.allSettled(essential.map(id=>loadModel(id).then(model=>{
@@ -314,6 +314,7 @@ export async function installEquipment(A,C,onProgress){
   clothRef={unit:new T.SphereGeometry(1,14,10),fabric:material(0x756848,.92),
     leather:material(0x484633,.78),dark:material(0x24241f,.72)};
   applySurfaces(A,clothRef,await surfaces);
+  await terrain;
 
   const lazyGroups=new Map(), rifle=A.models.ar;
   const grenade=new T.Mesh(A.cached("grenade-fallback",()=>new T.CylinderGeometry(.037,.037,.12,12)),A.M.oliveBarrel);

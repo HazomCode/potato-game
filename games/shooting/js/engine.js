@@ -1,6 +1,8 @@
+import {createSquad} from "./squad.js?v=town-20261219";
+import {buildRoutes} from "./navigation.js?v=town-20261219";
 // Fixed-step FPS simulation. Distances in metres, angles in radians, time in seconds.
-import {THREE,clamp,lerp,damp,rand,randi,pick,mulberry,TAU,angDiff} from "./assets.js?v=v2-20261219";
-import {Snd} from "./audio.js?v=v2-20261219";
+import {THREE,clamp,lerp,damp,rand,randi,pick,mulberry,TAU,angDiff} from "./assets.js?v=town-20261219";
+import {Snd} from "./audio.js?v=town-20261219";
 
 export function createEngine(C,A,V,ui){
   const {movement:PM,ai:AI,combat:B,player:stats,scoring:score,difficulties:DIFFS,enemies:ENEMY_TYPES}=C;
@@ -37,7 +39,7 @@ export function createEngine(C,A,V,ui){
   function collidesAt(x,z,rad,feet,height,step){
     if(W.terrain?.blocked(x,z,rad,feet+step,height-step))return true;
     for(const c of colliderCandidates(x,z,rad+1)){
-      if(x+rad<=c.minX||x-rad>=c.maxX||z+rad<=c.minZ||z-rad>=c.maxZ) continue;
+      if(c.dead||x+rad<=c.minX||x-rad>=c.maxX||z+rad<=c.minZ||z-rad>=c.maxZ) continue;
       if(feet+step < c.top-.01 && feet+height > c.bottom+.06) return true;
     }
     for(const r of W.ramps){
@@ -47,13 +49,13 @@ export function createEngine(C,A,V,ui){
     }
     return false;
   }
-  /* Axis-separated AABB movement: sliding along walls falls out for free. */
-  function moveCollide(pos,dx,dz,rad,height,step){
-    if(W.terrain)return slideMove(pos,dx,dz,rad,height,step);
-    if(dx && !collidesAt(pos.x+dx,pos.z,rad,pos.y,height,step)) pos.x+=dx;
-    if(dz && !collidesAt(pos.x,pos.z+dz,rad,pos.y,height,step)) pos.z+=dz;
-    pos.x=clamp(pos.x,-W.bounds,W.bounds);
-    pos.z=clamp(pos.z,-W.bounds,W.bounds);
+  // Reject unsupported drops when an actor sidesteps near a ledge.
+  function moveCollide(pos,dx,dz,rad,height){
+    const {x,y,z}=pos;
+    slideMove(pos,dx,dz,rad,height,AI.step);
+    const floor=supportHeight(pos.x,pos.z,rad,y,AI.step);
+    if(Math.abs(y-floor)>AI.step+.01||!headroomAt(pos.x,pos.z,floor,height,rad-.002))pos.set(x,y,z);
+    else pos.y=floor;
   }
   // Axis sweeps clip the displacement to the first solid face. The tangent
   // component survives, so players can skim walls without gaining speed.
@@ -113,7 +115,11 @@ export function createEngine(C,A,V,ui){
                : (pos.x+r<=b.minX+.00001||pos.x-r>=b.maxX-.00001)) continue;
         const plane=isX?(sign>0?b.minX-r:b.maxX+r):(sign>0?b.minZ-r:b.maxZ+r);
         if((plane-at)*sign<-.0001||(limit-plane)*sign<=0) continue;
-        if(b.top<=pos.y+step && headroomAt(isX?limit:pos.x,isX?pos.z:limit,b.top,h,r-.002)) continue;
+        if(b.top<=pos.y+step){
+          const tx=isX?limit:pos.x,tz=isX?pos.z:limit;
+          const floor=supportHeight(tx,tz,r+.002,pos.y,step);
+          if(floor>=b.top-.001&&headroomAt(tx,tz,floor,h,r-.002))continue;
+        }
         limit=plane; face=b;
       }
       const x=isX?limit:pos.x,z=isX?pos.z:limit;
@@ -141,90 +147,18 @@ export function createEngine(C,A,V,ui){
       if(gap<=0) continue;
       const nx=d?dx/d:1, nz=d?dz/d:0;
       slideMove(P.pos,nx*gap*.52,nz*gap*.52,PM.radius,P.crouch?PM.crouchH:PM.stand,0);
-      moveCollide(e.pos,-nx*gap*.48,-nz*gap*.48,AI.radius,AI.height,0);
+      moveCollide(e.pos,-nx*gap*.48,-nz*gap*.48,AI.radius,AI.height);
     }
   }
-  // A walkable grid is rebuilt on deployment and after a barrel disappears.
-  // Each cell stores its neighbours. Diagonal moves require both side cells.
   let nav;
+  const team=createSquad({C,P,G,enemies,A,V,THREE,Snd,rand,damp,clamp,
+    nearest:p=>nav.nearest(p,true).p,pursue,faceToward,hasLOS,obscured,damageEnemy});
+  const {allies}=team;
+  function targetChest(target,out){
+    return target===P?playerChest(out):out.copy(target.pos).setY(target.pos.y+1.34-target.crouch*.34);
+  }
   function buildNavigation(deploying=false){
-    const step=AI.cellSize, half=Math.floor((W.bounds-1)/step), n=2*half+1;
-    const cells=Array(n*n).fill(null), open=[];
-    for(let z=0;z<n;z++) for(let x=0;x<n;x++){
-      const p=new THREE.Vector3((x-half)*step,0,(z-half)*step);
-      if(W.def.extent&&(Math.abs(p.x)>=W.def.extent[0]||Math.abs(p.z)>=W.def.extent[1]))continue;
-      if(!isClear(p.x,p.z,AI.radius+.12)||collidesAt(p.x,p.z,AI.radius+.12,0,AI.height,0)) continue;
-      const id=z*n+x;
-      cells[id]={p,id,adj:[]}; open.push(cells[id]);
-    }
-    for(const v of open) for(const dx of [-1,0,1]) for(const dz of [-1,0,1]){
-      const i=v.id,j=i+dx+dz*n;
-      if(i===j||!cells[j]||Math.abs(i%n-j%n)>1||!cells[i+dx]||!cells[i+dz*n]) continue;
-      const mid=v.p.clone().lerp(cells[j].p,.5);
-      if(!collidesAt(mid.x,mid.z,AI.radius+.03,0,AI.height,0)) v.adj.push(j);
-    }
-    const queue=new Int32Array(n*n), prev=new Int32Array(n*n);
-    function nearest(p,reachable=false){
-      const id=(Math.round(p.z/step)+half)*n+Math.round(p.x/step)+half;
-      if(cells[id]&&(!reachable||cells[id].linked)) return cells[id];
-      let best,d=Infinity;
-      for(const v of open){
-        if(reachable&&!v.linked) continue;
-        const f=v.p.distanceToSquared(p);
-        if(f<d){d=f;best=v;}
-      }
-      return best;
-    }
-    function search(start,goal){
-      prev.fill(-1);
-      let head=0,tail=1;
-      queue[0]=start.id;prev[start.id]=start.id;
-      while(head<tail){
-        const k=queue[head++];
-        if(k===goal?.id) break;
-        for(const next of cells[k].adj) if(prev[next]<0){prev[next]=k;queue[tail++]=next;}
-      }
-    }
-    // Pick the connected component with the most authored floor points.
-    // Large empty areas outside the model would otherwise win by cell count.
-    if(deploying&&W.terrain){
-      const components=[];
-      for(const v of open){
-        if(v.component)continue;
-        const component=[];
-        components.push(component);
-        const stack=[v];v.component=component;
-        while(stack.length){
-          for(const j of stack.pop().adj){
-            if(cells[j].component)continue;
-            cells[j].component=component;stack.push(cells[j]);
-          }
-        }
-      }
-      for(const p of W.waypoints){
-        const cell=nearest(p);
-        if(cell.p.distanceToSquared(p)<1)cell.component.push(p);
-      }
-      const primary=components.sort((a,b)=>b.length-a.length)[0];
-      if(primary?.length&&nearest(P.pos).component!==primary){
-        W.def.spawn=W.selectSpawn(primary);
-        resetPlayer();
-      }
-    }
-    search(nearest(P.pos));
-    for(const v of open) v.linked=prev[v.id]>=0;
-    const reachable=p=>nearest(p,true).p.distanceToSquared(p)<1.12**2;
-    W.waypoints=W.waypoints.filter(reachable);
-    W.covers=W.covers.filter(c=>reachable(c.pos));
-    if(!W.waypoints.length)W.waypoints=open.filter(v=>v.linked).map(v=>v.p);
-    function route(a,b){
-      const from=nearest(a,true),to=nearest(b,true);
-      search(from,to);
-      const path=[];
-      for(let i=to.id;i!==from.id&&i>=0;i=prev[i]) path.push(cells[i].p);
-      return path;
-    }
-    return {route,nearest};
+    return buildRoutes({THREE,W,AI,P,deploying,resetPlayer,headroomAt,colliderCandidates,rampHeightAt,supportHeight});
   }
 
   function pursue(e,goal,speed,dt){
@@ -232,7 +166,7 @@ export function createEngine(C,A,V,ui){
     if(!e.path||e.routeT<=0||e.goal.distanceToSquared(goal)>6){
       e.path=nav.route(e.pos,goal); e.routeT=rand(1.4,2.1); e.goal=goal.clone();
     }
-    while(e.path.length&&e.path.at(-1).distanceToSquared(e.pos)<.43) e.path.pop();
+    while(e.path.length&&e.path.at(-1).distanceToSquared(e.pos)<.0676) e.path.pop();
     const next=e.path.at(-1)||goal;
     return steerMove(e,next.x-e.pos.x,next.z-e.pos.z,speed,dt,true);
   }
@@ -243,7 +177,7 @@ export function createEngine(C,A,V,ui){
     const forward=new THREE.Vector3(-Math.sin(P.yaw),0,-Math.cos(P.yaw));
     for(const p of W.waypoints){
       const d=p.distanceTo(P.pos);
-      if(d<min||enemies.some(e=>!e.dead&&e.pos.distanceToSquared(p)<18)) continue;
+      if(d<min||allies.some(a=>!a.dead&&a.pos.distanceToSquared(p)<64)||enemies.some(e=>!e.dead&&e.pos.distanceToSquared(p)<18)) continue;
       const facing=forward.dot(_v1.subVectors(p,P.pos).normalize());
       const first=G.wave===1&&enemies.length===0;
       const angle=first?facing*24:G.wave===1?facing*14:(facing<.55?7:0);
@@ -314,20 +248,26 @@ export function createEngine(C,A,V,ui){
       e.relayAt=G.time+AI.radioDelay;
       alertEnemy(e,nav.nearest(P.pos.clone().add(_v4.set(rand(-3,3),0,rand(-3,3))),true).p,false);
     }
-    let see=false;
-    if(dist<sightRange && !P.dead){
-      _v3.subVectors(chest,eye).normalize();
-      const facing=Math.atan2(_v3.x,_v3.z);
-      const fov = e.alerted?AI.alertAngle:AI.visionAngle;
-      if(dist<AI.nearVision || Math.abs(angDiff(facing,e.yaw))<fov) see=!obscured(eye,chest)&&hasLOS(eye,chest);
+    let opponent=null,best=sightRange;
+    for(const target of [P,...allies]){
+      if(target.dead)continue;
+      const center=targetChest(target,_v2),range=eye.distanceTo(center);
+      if(range>=sightRange||range-(target===e.opponent?2:0)>=best)continue;
+      const facing=Math.atan2(center.x-eye.x,center.z-eye.z);
+      const fov=e.alerted?AI.alertAngle:AI.visionAngle;
+      if(range>=AI.nearVision&&Math.abs(angDiff(facing,e.yaw))>=fov)continue;
+      if(!obscured(eye,center)&&hasLOS(eye,center)){
+        opponent=target;best=range-(target===e.opponent?2:0);
+      }
     }
-    if(see && !e.see){
+    const see=!!opponent;
+    if(see && e.opponent!==opponent){
       e.reaction=DIFFS[G.diff].reaction*rand(.75,1.3)*(e.alerted?.65:1);
       // the squad hears the contact call
-      for(const o of enemies) if(o!==e&&!o.dead&&o.pos.distanceTo(e.pos)<AI.squadRadio) alertEnemy(o,P.pos,false);
+      for(const o of enemies) if(o!==e&&!o.dead&&o.pos.distanceTo(e.pos)<AI.squadRadio) alertEnemy(o,opponent.pos,false);
     }
-    e.see=see;
-    if(see){ e.lastKnown.copy(P.pos); e.alerted=true;
+    e.see=see;e.opponent=opponent;
+    if(see){ e.lastKnown.copy(opponent.pos); e.alerted=true;
       if(e.state==="patrol"||e.state==="investigate") e.state="combat"; }
   }
 
@@ -337,23 +277,23 @@ export function createEngine(C,A,V,ui){
     dirX/=len; dirZ/=len;
     // probe ahead; if a wall is there, slide around it rather than grinding
     const probe=1.5;
-    if(!routed&&collidesAt(e.pos.x+dirX*probe,e.pos.z+dirZ*probe,AI.radius,0,AI.height,0)){
+    if(!routed&&collidesAt(e.pos.x+dirX*probe,e.pos.z+dirZ*probe,AI.radius,e.pos.y,AI.height,AI.step)){
       const side=e.strafeDir;
       for(const a of [.7*side,-.7*side,1.3*side,-1.3*side,1.9*side]){
         const c=Math.cos(a), s=Math.sin(a);
         const nx=dirX*c-dirZ*s, nz=dirX*s+dirZ*c;
-        if(!collidesAt(e.pos.x+nx*probe,e.pos.z+nz*probe,AI.radius,0,AI.height,0)){ dirX=nx; dirZ=nz; break; }
+        if(!collidesAt(e.pos.x+nx*probe,e.pos.z+nz*probe,AI.radius,e.pos.y,AI.height,AI.step)){ dirX=nx; dirZ=nz; break; }
       }
     }
-    for(const o of enemies){                                  // personal space
-      if(o===e||o.dead) continue;
+    for(const o of [...enemies,...allies]){                     // personal space
+      if(o===e||o.dead||Math.abs(e.pos.y-o.pos.y)>1.5) continue;
       const dx=e.pos.x-o.pos.x, dz=e.pos.z-o.pos.z, d=Math.hypot(dx,dz);
-      if(d>0.01&&d<1.7){ dirX+=dx/d*(1.7-d)*1.1; dirZ+=dz/d*(1.7-d)*1.1; }
+      if(d>0.01&&d<1.25){ dirX+=dx/d*(1.25-d)*.94; dirZ+=dz/d*(1.25-d)*.94; }
     }
     const l2=Math.hypot(dirX,dirZ)||1; dirX/=l2; dirZ/=l2;
     e.speedCur=damp(e.speedCur,speed,5,dt);
     const before=_v4.copy(e.pos);
-    moveCollide(e.pos,dirX*e.speedCur*dt,dirZ*e.speedCur*dt,AI.radius,AI.height,0);
+    moveCollide(e.pos,dirX*e.speedCur*dt,dirZ*e.speedCur*dt,AI.radius,AI.height);
     // if we have been grinding a corner, break off and pick a new angle
     if(before.distanceTo(e.pos)<e.speedCur*dt*.25 && e.speedCur>1){
       e.stuckT+=dt;
@@ -369,14 +309,15 @@ export function createEngine(C,A,V,ui){
   }
 
   function pickCover(e){
+    const target=e.opponent||P;
     let best=null, bestScore=-1e9;
     for(let i=0;i<40;i++){
       const c=pick(W.covers); if(!c) break;
-      const dE=c.pos.distanceTo(e.pos), dP=c.pos.distanceTo(P.pos);
-      if(dE>AI.coverRange||dP<7||enemies.some(o=>o!==e&&o.state==="cover"&&o.coverSpot===c)||
-         hasLOS(playerChest(_v2),_v3.copy(c.pos).setY(.94))) continue;
+      const dE=c.pos.distanceTo(e.pos), dP=c.pos.distanceTo(target.pos);
+      if(Math.abs(c.pos.y-e.pos.y)>1||dE>AI.coverRange||dP<7||enemies.some(o=>o!==e&&o.state==="cover"&&o.coverSpot===c)||
+         hasLOS(targetChest(target,_v2),_v3.copy(c.pos).setY(c.pos.y+.94))) continue;
       // the obstacle should sit between the spot and the player
-      _v1.subVectors(P.pos,c.pos).normalize();
+      _v1.subVectors(target.pos,c.pos).normalize();
       const shield=-(c.nx*_v1.x+c.nz*_v1.z);
       const score=shield*AI.coverRange-dE*1.1+Math.min(dP,26)*.5+rand(0,5);
       if(score>bestScore){ bestScore=score; best=c; }
@@ -387,7 +328,9 @@ export function createEngine(C,A,V,ui){
   function enemyShoot(e){
     const diff=DIFFS[G.diff];
     const from=e.model.muzzle.getWorldPosition(new THREE.Vector3());
-    const chest=playerChest(new THREE.Vector3());
+    const victim=e.opponent;
+    if(!victim||victim.dead)return;
+    const chest=targetChest(victim,new THREE.Vector3());
     const dist=from.distanceTo(chest);
 
     // The last perception sample may be stale. Verify both eyes and muzzle
@@ -408,12 +351,12 @@ export function createEngine(C,A,V,ui){
     e.model.flash.scale.setScalar(rand(.42,.68));
     if(dist<26) flashLight(from,0xffb060,26,15);
     // fairness model: range, your speed, your stance and the threat level
-    const playerSpeed=Math.hypot(P.vel.x,P.vel.z);
+    const playerSpeed=victim===P?Math.hypot(P.vel.x,P.vel.z):victim.speedCur;
     let acc=diff.acc*(e.type==="rusher"?(dist<11?1.25:.4):e.type==="warden"?1.18:1);
     acc*=clamp(1.18-dist/58,.28,1.12);
     acc*=clamp(1-playerSpeed*.075,.42,1);
-    if(P.crouch) acc*=.78;
-    if(!P.grounded) acc*=.7;
+    if(victim.crouch) acc*=.78;
+    if(victim===P&&!P.grounded) acc*=.7;
     if(e.speedCur>2.2) acc*=.72;
     const hit=Math.random()<clamp(acc,.05,.66);
     const target=chest.clone();
@@ -439,13 +382,15 @@ export function createEngine(C,A,V,ui){
     }
     const pan=clamp(_v2.subVectors(e.pos,P.pos).normalize()
       .dot(_v3.set(Math.cos(P.yaw),0,-Math.sin(P.yaw))),-1,1);
-    Snd.shot(e.type==="warden"?"bullpup":e.type==="rusher"?"ar":e.type==="heavy"?"drum":"enemy",clamp(9/(dist+6),.06,.85),pan);
+    Snd.shot(e.type==="warden"?"bullpup":e.type==="rusher"?"ar":e.type==="heavy"?"drum":"enemy",clamp(9/(e.pos.distanceTo(P.pos)+6),.06,.85),pan);
 
     if(hit&&!obstacle){
-      damagePlayer(e.def.dmg*diff.dmg*rand(.8,1.2)*Math.min(1,AI.openingDamage+(G.wave-1)*AI.damageGrowth),e.pos);
+      const damage=e.def.dmg*diff.dmg*rand(.8,1.2)*Math.min(1,AI.openingDamage+(G.wave-1)*AI.damageGrowth);
+      if(victim!==P){team.wound(victim,damage,e.pos);return;}
+      damagePlayer(damage,e.pos);
       if(e.def.push) applyPlayerImpulse(_v1.x*e.def.push,0,_v1.z*e.def.push);
     }
-    else if(dist<22&&Math.random()<.55) Snd.whiz(pan);
+    else if(victim===P&&dist<22&&Math.random()<.55) Snd.whiz(pan);
   }
 
   function updateEnemy(e,dt,t){
@@ -460,7 +405,9 @@ export function createEngine(C,A,V,ui){
     e.stagger=Math.max(0,e.stagger-dt*3.2);
     const diff=DIFFS[G.diff];
     const run=e.def.speed*diff.speed;
-    const dist=e.pos.distanceTo(P.pos);
+    if(e.opponent?.dead){e.see=false;e.opponent=null;e.perceiveT=0;}
+    const focus=e.opponent?.pos||e.lastKnown;
+    const dist=e.pos.distanceTo(focus);
     let moveYaw=null, wantAim=0, wantCrouch=0;
     e.strafeT-=dt;
     if(e.strafeT<=0){ e.strafeT=rand(1.6,4.2); e.strafeDir*=-1; e.flank=rand(-1,1); }
@@ -469,13 +416,13 @@ export function createEngine(C,A,V,ui){
       if(!e.waypoint||e.pos.distanceTo(e.waypoint)<2.2) e.waypoint=pick(W.waypoints);
       if(e.waypoint){
         moveYaw=pursue(e,e.waypoint,run*.42,dt);
-        if(moveYaw!==0) faceToward(e,moveYaw,dt,2.4);
+        if(moveYaw!==null) faceToward(e,moveYaw,dt,2.4);
       }
     } else if(e.state==="investigate"){
       const d=Math.hypot(e.pos.x-e.lastKnown.x,e.pos.z-e.lastKnown.z);
-      if(d>3){
+      if(d>.85||Math.abs(e.pos.y-e.lastKnown.y)>.12){
         moveYaw=pursue(e,e.lastKnown,run*.78,dt);
-        if(moveYaw!==0) faceToward(e,moveYaw,dt,3.2);
+        if(moveYaw!==null) faceToward(e,moveYaw,dt,3.2);
         wantAim=.55;
       } else {
         e.speedCur=damp(e.speedCur,0,7,dt); wantAim=.7;
@@ -487,20 +434,20 @@ export function createEngine(C,A,V,ui){
       if(!e.coverSpot){ e.state="combat"; }
       else if(e.pos.distanceTo(e.coverSpot.pos)>1.3){
         moveYaw=pursue(e,e.coverSpot.pos,run*1.05,dt);
-        if(moveYaw!==0) faceToward(e,moveYaw,dt,4);
+        if(moveYaw!==null) faceToward(e,moveYaw,dt,4);
       } else {
         e.speedCur=damp(e.speedCur,0,9,dt); wantCrouch=1; wantAim=e.see?1:.5;
-        faceToward(e,Math.atan2(P.pos.x-e.pos.x,P.pos.z-e.pos.z),dt,4);
+        faceToward(e,Math.atan2(focus.x-e.pos.x,focus.z-e.pos.z),dt,4);
         e.coverWait-=dt;
         if(e.coverWait<=0||dist<6){ e.state="combat"; e.coverT=rand(...AI.coverCooldown); e.strafeDir*=-1; }
       }
     } else {   /* combat */
       wantAim=e.see?1:.65;
-      const goal=e.see?P.pos:e.lastKnown;
+      const goal=focus;
       const dx=goal.x-e.pos.x, dz=goal.z-e.pos.z, d=Math.hypot(dx,dz)||1;
       const ux=dx/d, uz=dz/d;
       if(e.see){
-        faceToward(e,Math.atan2(P.pos.x-e.pos.x,P.pos.z-e.pos.z),dt,5.2);
+        faceToward(e,Math.atan2(focus.x-e.pos.x,focus.z-e.pos.z),dt,5.2);
         e.coverT-=dt;
         const hurt=e.hp<e.maxHp*.42;
         if(e.type!=="rusher"&&dist>10&&(e.coverT<=0||(hurt&&Math.random()<dt*.35))){
@@ -520,11 +467,12 @@ export function createEngine(C,A,V,ui){
           if(e.type==="heavy") speed*=.5;
         }
         if(e.stagger>.35) speed*=.25;
-        steerMove(e,mx,mz,speed,dt);
+        if(Math.abs(goal.y-e.pos.y)>1.4&&dist>pref)pursue(e,goal,speed,dt);
+        else steerMove(e,mx,mz,speed,dt);
       } else {
-        if(d>3.2){
+        if(d>1.5||Math.abs(e.pos.y-goal.y)>.12){
           moveYaw=pursue(e,goal,run*.94,dt);
-          if(moveYaw!==0) faceToward(e,moveYaw,dt,3.6);
+          if(moveYaw!==null) faceToward(e,moveYaw,dt,3.6);
         } else { e.state="investigate"; e.lookT=0; }
       }
     }
@@ -561,14 +509,16 @@ export function createEngine(C,A,V,ui){
     if(part!=="head"&&e.def.armor) d*=e.def.armor;
     e.hp-=d; e.flashT=1;e.lastWound=G.time;
     e.stagger=Math.min(1,e.stagger+(part==="head"?.75:.42));
-    alertEnemy(e,P.pos,true);
+    alertEnemy(e,opts.ally?.pos||P.pos,true);
     if(e.state==="cover"&&Math.random()<.5) e.coverWait=Math.min(e.coverWait,.4);
     if(e.hp>0) return false;
     e.dead=true; e.deathT=0;
     e.deathDir=opts.blast?(Math.random()<.5?-1:1):1;
     e.deathRoll=rand(-.35,.35);
     e.model.flash.visible=false;
-    G.kills++; G.waveKills++;
+    G.waveKills++;
+    if(opts.ally){G.teamKills++;updateScoreHUD();return true;}
+    G.kills++;
     const head=part==="head";
     if(head) G.headshots++;
     const gained=Math.round((e.def.score+(head?score.headshot:0)+(opts.blast?score.blast:0))*DIFFS[G.diff].score);
@@ -577,6 +527,7 @@ export function createEngine(C,A,V,ui){
     if(Math.random()<((e.type==="heavy"||e.type==="warden")?C.supplies.heavyDropChance:C.supplies.dropChance)){
       const p=pickup(pick((e.type==="heavy"||e.type==="warden")?["health","armor","ammo"]:["health","ammo","ammo"]),
         e.pos.x,e.pos.z);
+      p.pos.y=p.group.position.y=e.pos.y;
       p.once=true;
     }
     return true;
@@ -746,7 +697,7 @@ export function createEngine(C,A,V,ui){
     const noiseTarget=P.slideT>0?PM.slideNoise:P.sprinting?PM.sprintNoise:P.crouch?(hSpeed>.6?PM.crouchNoise:0):(hSpeed>.6?PM.walkNoise:0);
     P.noise=Math.max(noiseTarget,P.noise-dt*30);
 
-    if(G.time-P.lastDamage>stats.regenDelay&&P.hp>0&&P.hp<stats.health) P.hp=Math.min(stats.health,P.hp+stats.regen*dt);
+    if(G.time-P.lastDamage>stats.regenDelay&&P.hp>0&&P.hp<stats.regenCap) P.hp=Math.min(stats.regenCap,P.hp+stats.regen*dt);
 
     /* ---- camera: eye, bob, recoil, shake ---- */
     P.rcPitch=damp(P.rcPitch,0,B.aimRecovery,dt); P.rcYaw=damp(P.rcYaw,0,B.kickRecovery,dt);
@@ -764,7 +715,10 @@ export function createEngine(C,A,V,ui){
     const w=WEAPONS[P.weapon];
     const hipFov=camera.aspect<.8?C.controls.portraitFov:C.controls.hipFov;
     const sprintFov=P.sprinting?hipFov+4.5:P.slideT>0?hipFov+7:hipFov;
-    const targetFov=lerp(sprintFov,w.fov,P.ads);
+    // A factor of six multiplies projected size by six even in portrait mode.
+    const power=w.zoom?.[P.zoomIndex];
+    const adsFov=power?360/Math.PI*Math.atan(Math.tan(hipFov*Math.PI/360)/power):w.fov;
+    const targetFov=lerp(sprintFov,adsFov,P.ads);
     if(Math.abs(camera.fov-targetFov)>.02){
       camera.fov=damp(camera.fov,targetFov,13,dt); camera.updateProjectionMatrix();
     }
@@ -776,7 +730,7 @@ export function createEngine(C,A,V,ui){
     for(const p of W.pickups){
       if(!p.ready) continue;
       const d=Math.hypot(p.pos.x-P.pos.x,p.pos.z-P.pos.z);
-      if(d<C.supplies.radius&&Math.abs(P.pos.y-p.pos.y)<2.2) collectPickup(p);
+      if(d<C.supplies.radius&&Math.abs(P.pos.y-p.pos.y)<1.15) collectPickup(p);
     }
   }
 
@@ -847,6 +801,13 @@ export function createEngine(C,A,V,ui){
     return s;
   }
 
+  function changeZoom(){
+    const zoom=WEAPONS[P.weapon].zoom;
+    if(!zoom||!P.adsHeld||P.switchTimer>0||P.reloadTimer>0)return false;
+    P.zoomIndex=(P.zoomIndex+1)%zoom.length;
+    return true;
+  }
+
   function switchWeapon(n){
     if(!WEAPONS[n]||WEAPONS[n].unavailable||(WEAPONS[n].throwable&&!WEAPONS[n].mag))return;
     if(n===P.weapon||P.switchTimer>0||G.state!=="playing") return;
@@ -885,7 +846,8 @@ export function createEngine(C,A,V,ui){
       clamp(_v1.subVectors(p,P.pos).normalize().dot(_v2.set(Math.cos(P.yaw),0,-Math.sin(P.yaw))),-1,1));
     addShake(clamp(1.5-distP*.06,0,1.1));
 
-    if(b)nav=buildNavigation();
+    // Removing a barrel only opens space. Existing paths remain valid and
+    // live sweeps see the gap immediately without rebuilding the whole level.
     const R=B.blastRadius;
     for(const e of enemies){
       if(e.dead) continue;
@@ -931,7 +893,7 @@ export function createEngine(C,A,V,ui){
   }
 
   function targetAssist(origin,dir){
-    if(!input.touch||!input.assist) return;
+    if(!input.touch||!input.assist||(P.ads>.72&&WEAPONS[P.weapon].scope)) return;
     let best=Math.cos(C.controls.touchAssist*(P.ads>.5?.65:1)),aim;
     for(const e of enemies){
       if(e.dead) continue;
@@ -1001,7 +963,7 @@ export function createEngine(C,A,V,ui){
     velocity.y+=3.6;
     airborne.push({mesh,velocity,life:w.id==="smoke"?1.05:1.72,smoke:w.id==="smoke"});
     w.mag--;P.toss=.52;P.fireTimer=.68;P.adsHeld=false;
-    Snd.swap();refreshWeaponHUD();
+    Snd.shot(w.id);refreshWeaponHUD();
   }
   function obscured(a,b){
     for(const cloud of clouds){
@@ -1190,6 +1152,7 @@ export function createEngine(C,A,V,ui){
 
   function startWave(n){
     G.wave=n; G.waveKills=0;
+    team.assemble();
     G.spawnQueue=waveComposition(n);
     G.waveSize=G.spawnQueue.length;
     G.spawnTimer=rand(...director.spawnGap); G.intermission=0;
@@ -1248,7 +1211,7 @@ export function createEngine(C,A,V,ui){
     P.kickZ=0; P.kickR=0; P.reloadTimer=0; P.switchTimer=0; P.pendingWeapon=-1;
     P.lastDamage=-9; P.fireTimer=0; P.spreadBloom=0;
     WEAPONS.forEach((w,i)=>{ w.mag=w.magSize; w.ammo=w.reserve; w.group.visible=i===0; w.flash.visible=false; });
-    P.weapon=0;
+    P.weapon=0;P.zoomIndex=0;
     input.fire=false; input.keys={};
     camera.fov=C.controls.hipFov; camera.updateProjectionMatrix();
     camera.position.set(P.pos.x,PM.eye,P.pos.z);
@@ -1256,12 +1219,12 @@ export function createEngine(C,A,V,ui){
   }
 
   function clearSession(){
-    clearEnemies();clearThrows();pendingBooms.length=rounds.length=0;
+    team.clear();clearEnemies();clearThrows();pendingBooms.length=rounds.length=0;
     nav=null;G.spawnQueue=[];V.resetFX();
   }
-  function deploy(map,difficulty){
+  function deploy(map,difficulty,squad=true){
     clearSession();
-    Object.assign(G,{map,diff:difficulty,score:0,kills:0,headshots:0,shots:0,hits:0,time:0,wave:0,
+    Object.assign(G,{map,squad,teamKills:0,diff:difficulty,score:0,kills:0,headshots:0,shots:0,hits:0,time:0,wave:0,
       endless:false,intermission:0,shake:0,dmgFlash:0,hitmarkT:0,dmgDirT:0,started:true});
     V.buildMap(C.maps[map]);
     resetPlayer(); resetPlayerPhysics(); hurtT=-1;
@@ -1310,6 +1273,7 @@ export function createEngine(C,A,V,ui){
     advanceRounds(dt);
     updateThrows(dt);
     if(P.dead)return;
+    team.tick(dt);
     for(const e of enemies){
       updateEnemy(e,dt,G.time);
       if(P.dead) return;
@@ -1322,6 +1286,6 @@ export function createEngine(C,A,V,ui){
     }
     updateWaves(dt);
   }
-  return {P,G,input,enemies,WEAPONS,tick,deploy,endless,startReload,switchWeapon,groundHeightAt,clearEnemies,clearSession,
-          W,traceWorld,spawnEnemy,waveComposition,damageEnemy};
+  return {P,G,input,enemies,allies,WEAPONS,tick,deploy,changeZoom,endless,startReload,switchWeapon,groundHeightAt,clearEnemies,clearSession,
+          W,get navigation(){return nav;},traceWorld,spawnEnemy,waveComposition,damageEnemy};
 }

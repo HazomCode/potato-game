@@ -1,8 +1,8 @@
+import {weaponAudio} from "./weapon-audio.js?v=town-20261219";
 // Web Audio lives in one gesture-unlocked context. All times are in seconds.
-import { clamp, rand } from "./assets.js?v=v2-20261219";
+import { clamp, rand } from "./assets.js?v=town-20261219";
 /* ============================== AUDIO SYNTH ============================== */
-/* Every sound is synthesized: layered noise bursts + oscillator thumps for
-   gunfire, filtered clicks for the action, a wind bed from looped noise. */
+// Per-weapon samples with a procedural fallback and ambient effects.
 export const Snd = {
   ctx:null, master:null, noiseBuf:null, enabled:true, volume:.85, windGain:null,
   init(){
@@ -21,6 +21,7 @@ export const Snd = {
     const d = buf.getChannelData(0); let last=0;
     for(let i=0;i<len;i++){ const w=Math.random()*2-1; last=(last+.02*w)/1.02; d[i]=w*.72+last*1.4; }
     this.noiseBuf = buf;
+    this.samples=weaponAudio(this);
     this.startWind();
   },
   setVolume(v){ this.volume=v; if(this.master) this.master.gain.value = this.enabled?v:0; },
@@ -57,6 +58,8 @@ export const Snd = {
   },
   wind(level){ if(this.windGain) this.windGain.gain.setTargetAtTime(level,this.ctx.currentTime,1.2); },
   shot(kind, vol=1, pan=0){
+    if(this.samples?.play(kind,"fire",vol,pan))return;
+    if(kind==="smoke"||kind==="frag"){this.swap();return;}
     if(!this.ctx) return; const t=this.ctx.currentTime;
     if(kind==="tt"||kind==="drum"||kind==="pistol"){
       this.noise(t,.15,{type:"highpass",freq:1350,gain:.76*vol,decay:.044,pan});
@@ -90,6 +93,7 @@ export const Snd = {
   click(t,freq=1900,g=.4){ if(!this.ctx)return; this.noise(t,.06,{type:"bandpass",freq,q:4,gain:g,decay:.05});
     this.tone(t,{type:"square",from:freq*.4,to:freq*.3,gain:g*.18,decay:.04}); },
   reload(kind){
+    if(this.samples?.play(kind,"reload"))return;
     if(!this.ctx) return; const t=this.ctx.currentTime;
     if(kind==="psg1"){ this.click(t+.1,1100,.45); this.click(t+.5,760,.4);
       this.click(t+1.15,980,.5); this.click(t+1.7,640,.55); this.click(t+1.95,1600,.65); }

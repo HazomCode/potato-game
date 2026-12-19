@@ -3,9 +3,9 @@
 // GitHub snapshot publishing is text-only, so optimized GLBs ship as base64
 // text. Only the requested model/map is fetched; in-flight fetches are shared. Parsed
 // equipment is cached separately. HTTP caching handles repeat deployments.
-import {THREE as T} from "./assets.js?v=v2-20261219";
+import {THREE as T} from "./assets.js?v=town-20261219";
 
-import {finishModel,disposeSource} from "./model-assets.js?v=v2-20261219";
+import {finishModel,disposeSource} from "./model-assets.js?v=town-20261219";
 
 export const V1_VERSION = "v2-20261219";
 const buffers = new Map();

@@ -1,6 +1,6 @@
 import {canvasPreview} from "./preview-canvas.js";
-import {THREE as T} from "./assets.js?v=v2-20261219";
-import {loadModel} from "./equipment.js?v=v2-20261219";
+import {THREE as T} from "./assets.js?v=town-20261219";
+import {loadModel} from "./equipment.js?v=town-20261219";
 
 const $=id=>document.getElementById(id);
 let ar=true;

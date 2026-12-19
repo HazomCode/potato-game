@@ -1,9 +1,9 @@
 // All imported maps use one world transform, one owner and one set of
 // surfaces for rendering, movement, navigation and line of sight.
-import {THREE as T} from "./assets.js?v=v2-20261219";
-import {parseOptimizedModel} from "./v1-loader.js?v=v2-20261219";
-import {bakeGeometry,disposeSource} from "./model-assets.js?v=v2-20261219";
-import {terrainIndex} from "./terrain.js?v=v2-20261219";
+import {THREE as T} from "./assets.js?v=town-20261219";
+import {parseOptimizedModel} from "./v1-loader.js?v=town-20261219";
+import {bakeGeometry,disposeSource} from "./model-assets.js?v=town-20261219";
+import {terrainIndex} from "./terrain.js?v=town-20261219";
 
 let prepared=null;
 export async function prepareGlbMap(def,onProgress){

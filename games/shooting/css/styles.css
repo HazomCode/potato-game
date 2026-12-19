@@ -117,12 +117,10 @@
   #scope .ring{position:absolute;left:50%;top:50%;width:min(92vh,92vw);height:min(92vh,92vw);
     transform:translate(-50%,-50%);border-radius:50%;
     box-shadow:0 0 0 200vmax rgba(1,3,4,.985),inset 0 0 60px rgba(0,0,0,.85),inset 0 0 6px rgba(0,0,0,.9)}
-  #scope .h,#scope .v{position:absolute;background:rgba(8,12,12,.92)}
-  #scope .h{left:0;right:0;top:50%;height:1.5px;margin-top:-.75px}
-  #scope .v{top:0;bottom:0;left:50%;width:1.5px;margin-left:-.75px}
-  #scope .mil{position:absolute;left:50%;top:50%;width:0;height:0}
-  #scope .mil i{position:absolute;background:rgba(8,12,12,.9)}
-
+  #scope svg{width:100%;height:100%;display:block;filter:drop-shadow(0 0 1px #ffffff36)}
+  #zoomLevel{position:absolute;bottom:8%;left:50%;transform:translateX(-50%);font:700 15px var(--mono);
+    padding:10px 19px;border:1px solid #fff6;border-radius:5px;color:#e8f6ec;background:#0a1315ed;pointer-events:auto;touch-action:manipulation}
+  #scope .ring{width:min(92dvh,92vw);height:min(92dvh,92vw)}
   #banner{position:absolute;left:0;right:0;top:24%;text-align:center;opacity:0;pointer-events:none}
   #bannerSub{font-family:var(--mono);font-size:11px;letter-spacing:.5em;color:var(--accent);text-shadow:0 1px 6px #000}
   #bannerMain{font-family:var(--cond);font-size:clamp(40px,8vw,74px);font-weight:700;letter-spacing:.14em;line-height:1;
@@ -469,7 +467,7 @@ body.touch #hpNumRow{gap:6px}
 #armoryBtn:hover{text-decoration:underline}
 @media(max-width:410px){#armoryBtn i{display:none}.foot>*{gap:4px}}
 
-/* BLACKLINE V1: seven sectors, ten equipment slots, real loading progress. */
+/* BLACKLINE: eight sectors, ten equipment slots, real loading progress. */
 #mapList{grid-template-columns:repeat(4,minmax(0,1fr))}
 #mapList .mapCard{height:clamp(62px,9.5dvh,104px)}
 #diffRow{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -495,4 +493,33 @@ body.touch #hpNumRow{gap:6px}
   #mapList{gap:4px}
   #mapList .mapCard{height:8dvh}
   .mapCard b{font-size:9px;inset-inline:2px}
+}
+
+
+#mapList .mapCard:last-child{order:-1}
+#radar{pointer-events:auto;cursor:zoom-in;touch-action:manipulation}
+#radar.expanded{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,78dvh);height:min(88vw,78dvh);background:#141717;border:1px solid #dcc79d;box-shadow:0 15px 50px #000a;cursor:zoom-out;z-index:10}
+#radarTag[hidden]{display:none}
+@media(max-width:960px){#mapList .mapCard b{font-size:clamp(10px,2.6vw,13px);inset-inline:2px;text-align:center;text-transform:none}}
+
+#teamMode{display:flex;align-items:center;justify-content:center;gap:6px;font:inherit;color:#eceeed;background:#18232c;border:1px solid #ffffff45;border-radius:5px;padding:5px 8px}
+#teamMode[aria-pressed=true]{color:#8fe3ed;border-color:#8fe3ed80}
+#teamMode:hover{border-color:#fff}
+@media(max-width:550px),(max-height:560px){.meta{gap:7px}#teamMode{padding:4px 6px;gap:4px}#teamMode i:first-child{display:none}}
+.damageBar.friend{height:4px;width:31px;background:#082434}
+.damageBar.friend i{background:#66ecff}
+.damageBar.friend:after{content:"";display:block;margin:3px auto;width:0;border:5px solid transparent;border-top:6px solid #66ecff;filter:drop-shadow(0 1px 2px #001522)}
+
+.sectorLine{display:flex;gap:12px;align-items:center;margin:var(--gap) 0 9px}
+.sectorLine h2{flex:1;margin:0}
+#teamMode{font-size:13px;min-height:32px;letter-spacing:0}
+#teamMode svg{width:15px;height:15px}
+@media(max-height:740px){.sectorLine{margin:6px 0}}
+@media(max-height:610px) and (orientation:landscape),(max-height:570px) and (orientation:portrait){
+  .mission{position:relative}
+  .sectorLine{display:contents}
+  #teamMode{position:absolute;inset-inline-end:0;top:4px;z-index:2;font-size:12px;min-height:30px}
+  #wordmark{max-width:calc(100% - 104px)}
+  .mission h1{text-align:start}
+  .mission h2{margin:var(--gap) 0 4px}
 }

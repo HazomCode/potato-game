@@ -48,13 +48,14 @@
     "crouchNoise": 2.5
   },
   "player": {
-    "health": 100,
-    "armor": 50,
-    "maxArmor": 100,
-    "absorb": 0.62,
-    "regenDelay": 7,
-    "regen": 5.5,
-    "lowHealth": 32
+    "health": 80,
+    "armor": 15,
+    "maxArmor": 50,
+    "absorb": 0.46,
+    "regenDelay": 10,
+    "regen": 1.6,
+    "lowHealth": 26,
+    "regenCap": 34
   },
   "controls": {
     "mouse": 0.0021,
@@ -91,8 +92,8 @@
   },
   "ai": {
     "cellSize": 1,
-    "openingDamage": 0.68,
-    "damageGrowth": 0.08,
+    "openingDamage": 0.88,
+    "damageGrowth": 0.035,
     "radius": 0.36,
     "height": 1.8,
     "visionAngle": 1.25,
@@ -120,7 +121,8 @@
       2.6
     ],
     "maxPursuit": 9,
-    "contactDistance": 28
+    "contactDistance": 28,
+    "step": 0.49
   },
   "scoring": {
     "headshot": 75,
@@ -370,7 +372,7 @@
       "recoil": 0.0095,
       "kick": 0.024,
       "fov": 58,
-      "sightY": 0.204,
+      "sightY": 0.222,
       "pellets": 1,
       "muzzleZ": -0.422,
       "muzzleY": 0.086,
@@ -525,7 +527,11 @@
           -0.72,
           0
         ]
-      }
+      },
+      "zoom": [
+        3,
+        6
+      ]
     },
     {
       "id": "pistol",
@@ -708,10 +714,10 @@
   ],
   "enemies": {
     "rifleman": {
-      "hp": 100,
+      "hp": 80,
       "speed": 3.55,
       "range": 19,
-      "dmg": 7.5,
+      "dmg": 17,
       "burst": [
         3,
         5
@@ -725,10 +731,10 @@
       "scale": 1
     },
     "rusher": {
-      "hp": 82,
+      "hp": 64,
       "speed": 5.5,
       "range": 7.5,
-      "dmg": 6,
+      "dmg": 13,
       "burst": [
         2,
         3
@@ -742,10 +748,10 @@
       "scale": 0.97
     },
     "heavy": {
-      "hp": 340,
+      "hp": 155,
       "speed": 2.25,
       "range": 15,
-      "dmg": 6.2,
+      "dmg": 13,
       "burst": [
         8,
         13
@@ -761,10 +767,10 @@
       "armor": 0.72
     },
     "warden": {
-      "hp": 520,
+      "hp": 210,
       "speed": 3.18,
       "range": 24,
-      "dmg": 9,
+      "dmg": 19,
       "burst": [
         4,
         6
@@ -1334,6 +1340,64 @@
           -8
         ]
       ]
+    },
+    {
+      "id": "town",
+      "accent": "#e9a13b",
+      "ground": "sand",
+      "surface": "asphalt",
+      "spawn": [
+        0,
+        74,
+        0
+      ],
+      "fog": [
+        14993578,
+        0.0062
+      ],
+      "hemi": [
+        14281466,
+        10847593,
+        1.25
+      ],
+      "sun": [
+        16771792,
+        3.1,
+        [
+          -0.79,
+          0.84,
+          0.46
+        ]
+      ],
+      "sky": {
+        "top": 3171986,
+        "mid": 10209759,
+        "low": 16242611,
+        "sun": 16774106,
+        "pow": 420,
+        "haze": 0.6
+      },
+      "exposure": 1.1,
+      "particles": {
+        "n": 520,
+        "color": 15257502,
+        "size": 0.14,
+        "op": 0.5,
+        "fall": 0.25,
+        "drift": 1.5
+      },
+      "wind": 0.05,
+      "sight": 66,
+      "palette": [
+        "#305574",
+        "#ee9061",
+        "#ffce87",
+        "#fff1c1",
+        "#c66a43",
+        "#673934",
+        "#221f27"
+      ],
+      "bounds": 82
     }
   ],
   "graphics": {
@@ -1446,7 +1510,8 @@
         "Breakwater",
         "Arsenal",
         "Cabin Ridge",
-        "Town Hospital"
+        "Town Hospital",
+        "Old Town"
       ],
       "mapSub": [
         "Desert outpost",
@@ -1455,7 +1520,8 @@
         "Cargo terminal",
         "Weapons depot",
         "Forest compound",
-        "Abandoned hospital"
+        "Abandoned hospital",
+        "Market district"
       ],
       "mapTime": [
         "16:40",
@@ -1464,7 +1530,8 @@
         "06:15",
         "15:20",
         "17:05",
-        "19:40"
+        "19:40",
+        "15:35"
       ],
       "diff": [
         "Recruit",
@@ -1554,6 +1621,14 @@
         [
           "M",
           "Mute"
+        ],
+        [
+          "TAB",
+          "Toggle full map"
+        ],
+        [
+          "Z",
+          "Change scope zoom"
         ]
       ],
       "touchKeys": [
@@ -1584,6 +1659,10 @@
         [
           "swap",
           "Cycle weapons and grenades. Use fire to throw."
+        ],
+        [
+          "waves",
+          "Tap radar for full map"
         ]
       ],
       "touchControls": "Touch controls",
@@ -1594,7 +1673,11 @@
       "yes": "Yes",
       "no": "No",
       "armory": "Armory",
-      "warden": "Black Squad Warden"
+      "warden": "Black Squad Warden",
+      "plan": "Full map",
+      "squad": "Squad of 3",
+      "changeTeam": "Switch between squad and solo",
+      "zoom": "Change zoom"
     },
     "ar": {
       "hub": "العودة للألعاب",
@@ -1681,7 +1764,8 @@
         "كاسر الأمواج",
         "الترسانة",
         "كوخ الغابة",
-        "مستشفى المدينة"
+        "مستشفى المدينة",
+        "البلدة"
       ],
       "mapSub": [
         "المعسكر الصحراوي",
@@ -1690,7 +1774,8 @@
         "ميناء الشحن",
         "مخزن أسلحة",
         "مجمع الغابة",
-        "مستشفى مهجور"
+        "مستشفى مهجور",
+        "السوق والحي القديم"
       ],
       "mapTime": [
         "16:40",
@@ -1699,7 +1784,8 @@
         "06:15",
         "15:20",
         "17:05",
-        "19:40"
+        "19:40",
+        "15:35"
       ],
       "diff": [
         "مبتدئ",
@@ -1789,6 +1875,14 @@
         [
           "M",
           "كتم الصوت"
+        ],
+        [
+          "TAB",
+          "فتح وإغلاق الخريطة"
+        ],
+        [
+          "Z",
+          "تغيير تكبير المنظار"
         ]
       ],
       "touchKeys": [
@@ -1819,6 +1913,10 @@
         [
           "swap",
           "بدّل بين الأسلحة والقنابل. اضغط زر الإطلاق لرمي القنبلة."
+        ],
+        [
+          "waves",
+          "اضغط على الرادار لعرض الخريطة"
         ]
       ],
       "touchControls": "أزرار اللمس",
@@ -1829,7 +1927,19 @@
       "yes": "نعم",
       "no": "لا",
       "armory": "معرض العتاد",
-      "warden": "حارس الفرقة السوداء"
+      "warden": "حارس الفرقة السوداء",
+      "plan": "الخريطة الكاملة",
+      "squad": "فريق من ٣",
+      "changeTeam": "تبديل اللعب الجماعي والفردي",
+      "zoom": "تغيير التكبير"
     }
+  },
+  "squad": {
+    "size": 2,
+    "health": 85,
+    "damage": 15,
+    "range": 37,
+    "spread": 0.54,
+    "follow": 6
   }
 }

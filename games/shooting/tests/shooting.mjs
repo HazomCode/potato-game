@@ -2,11 +2,11 @@
 import {$} from "./canvas.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
-import {createAssets,THREE as T,mulberry} from "../js/assets.js?v=v2-20261219";
-import {installEquipment,loadModel} from "../js/equipment.js?v=v2-20261219";
-import {createRenderer} from "../js/renderer.js?v=v2-20261219";
-import {createEngine} from "../js/engine.js?v=v2-20261219";
-import {terrainIndex} from "../js/terrain.js?v=v2-20261219";
+import {createAssets,THREE as T,mulberry} from "../js/assets.js?v=town-20261219";
+import {installEquipment,loadModel} from "../js/equipment.js?v=town-20261219";
+import {createRenderer} from "../js/renderer.js?v=town-20261219";
+import {createEngine} from "../js/engine.js?v=town-20261219";
+import {terrainIndex} from "../js/terrain.js?v=town-20261219";
 
 Math.random=mulberry(123);
 const C=JSON.parse(fs.readFileSync(new URL("../data/config.json",import.meta.url)));
@@ -38,7 +38,7 @@ for(const sign of [-1,1]){
   assert.ok(Math.abs(hit.limit-(.31-sign*.38))<1e-6);
   p.z=1.39;assert.equal(test.sweep(p,true,sign*2,.38,1.82,0).face,null);
 }
-for(const i of [0,1,2,3,4,5,6,4]){
+for(const i of [0,1,2,3,4,5,6,7,4]){
   const def=C.maps[i];
   if(def.glb)await A.prepareMap(def);
   game.deploy(i,1);
@@ -86,7 +86,7 @@ for(const i of [0,1,2,3,4,5,6,4]){
      const p=P.pos;
      assert.ok(Math.abs(p.x)<=ex-.379&&Math.abs(p.z)<=ez-.379&&p.y>=-.001);
      if(!P.mantle&&W.terrain.blocked(p.x,p.z,.372,p.y+.03,1.77))clips++;
-     for(const e of game.enemies)if(!e.dead&&W.terrain.blocked(e.pos.x,e.pos.z,.35,e.pos.y+.01,1.78))ec++;
+     for(const e of [...game.enemies,...game.allies])if(!e.dead&&W.terrain.blocked(e.pos.x,e.pos.z,.35,e.pos.y+.01,1.78))ec++;
   }
   assert.equal(shots,64);assert.equal(clips,0);assert.equal(ec,0);
   console.log({shots,clips,ec,barrels:W.barrels.length,covers:W.covers.length,pickups:W.pickups.length});

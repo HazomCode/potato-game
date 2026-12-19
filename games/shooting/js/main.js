@@ -1,16 +1,16 @@
 // Potato Arcade | BLACKLINE
-import {icon,drawTitle,drawSector,createAssets,clamp} from "./assets.js?v=v2-20261219";
-import {createRenderer} from "./renderer.js?v=v2-20261219";
-import {createEngine} from "./engine.js?v=v2-20261219";
-import {installEquipment} from "./equipment.js?v=v2-20261219";
-import {Snd} from "./audio.js?v=v2-20261219";
+import {icon,drawTitle,drawSector,createAssets,clamp} from "./assets.js?v=town-20261219";
+import {createRenderer} from "./renderer.js?v=town-20261219";
+import {createEngine} from "./engine.js?v=town-20261219";
+import {installEquipment} from "./equipment.js?v=town-20261219";
+import {Snd} from "./audio.js?v=town-20261219";
 
 const $=id=>document.getElementById(id);
 const show=(id,visible)=>$(id).classList.toggle("hidden",!visible);
 const read=(key,fallback)=>{try{return localStorage.getItem(key)??fallback;}catch{return fallback;}};
 const save=(key,value)=>{try{localStorage.setItem(key,String(value));}catch{}};
 let lang=read("hub_lang","ar")==="en"?"en":"ar";
-const C=await fetch(new URL("../data/config.json?v=v2-20261219",import.meta.url)).then(r=>{if(!r.ok)throw Error(r.status);return r.json();});
+const C=await fetch(new URL("../data/config.json?v=town-20261219",import.meta.url)).then(r=>{if(!r.ok)throw Error(r.status);return r.json();});
 const text=()=>C.strings[lang];
 const touch=matchMedia("(pointer:coarse)").matches||navigator.maxTouchPoints>0;
 const pref="blackline.";
@@ -18,7 +18,8 @@ let quality=read(pref+"graphics",touch?"low":"balanced");
 if(!Object.hasOwn(C.graphics,quality)) quality="balanced";
 let sensitivity=clamp(+read(pref+"sensitivity",100),40,220);
 let best=+read(pref+"best",0);
-let map=0,difficulty=C.simulation.defaultDifficulty;
+let squad=read(pref+"squad","on")!=="off";
+let map=C.maps.findIndex(m=>m.id==="town"),difficulty=C.simulation.defaultDifficulty;
 let game,V,P,G,input,WEAPONS,A;
 let locked=false,loading=false,dragging=false,accumulator=0,last=0,activeTouch=touch;
 const touches=new Map();
@@ -56,7 +57,7 @@ function localize(){
   $("langBtn").textContent=lang==="ar"?"EN":"ع";
   $("range").textContent=C.hud.radarRange+" "+l.unit;
   $("controlsGrid").innerHTML=l[activeTouch?"touchKeys":"keys"].map(([k,v])=>
-    '<div class="ctl">'+(touch?icon(k):'<kbd>'+k+'</kbd>')+'<span>'+v+'</span></div>').join("");
+    '<div class="ctl">'+(activeTouch?icon(k):'<kbd>'+k+'</kbd>')+'<span>'+v+'</span></div>').join("");
   updateTools();refreshMenu();
 }
 function updateTools(){
@@ -69,8 +70,11 @@ function updateTools(){
   $("sensRange").value=sensitivity;
   $("volOut").value=$("volRange").value=Math.round(Snd.volume*100);
 }
+$("teamMode").onclick=()=>{squad=!squad;save(pref+"squad",squad?"on":"off");refreshMenu();};
 let lastMap=-1;
 function refreshMenu(){
+  $("teamMode").querySelector("b").textContent=squad?text().squad:text().solo;
+  $("teamMode").setAttribute("aria-pressed",String(squad));
   const l=text();
   if(map!==lastMap){drawSector($("poster"),C.maps[map],map);lastMap=map;}
   [...$("mapList").children].forEach((el,i)=>{
@@ -223,18 +227,7 @@ function updateHUD(dt){
   if(G.toastT>0){ G.toastT-=dt; $("toast").style.opacity=clamp(G.toastT/.4,0,1); }
   else $("toast").style.opacity=0;
 }
-/* scope mil-dots */
-(function(){
-  const m=$("scopeMil");
-  for(let i=-6;i<=6;i++){ if(!i) continue;
-    const h=document.createElement("i");
-    h.style.cssText="left:"+(i*52-1)+"px;top:-"+(i%2?5:9)+"px;width:2px;height:"+(i%2?10:18)+"px";
-    m.appendChild(h);
-    const v=document.createElement("i");
-    v.style.cssText="top:"+(i*52-1)+"px;left:-"+(i%2?5:9)+"px;height:2px;width:"+(i%2?10:18)+"px";
-    m.appendChild(v);
-  }
-})();
+$("zoomLevel").onclick=()=>{if(playing())game.changeZoom();};
 
 // Input is cleared at each state transition, including interrupted gestures.
 function clearInput(){
@@ -246,6 +239,7 @@ function clearInput(){
   document.querySelectorAll(".tBtn").forEach(b=>b.classList.remove("down"));
 }
 function enter(state){
+  expandPlan(false);
   clearInput();
   document.body.dataset.state=state;
   if(G)G.state=state;
@@ -292,7 +286,8 @@ document.addEventListener("pointerlockchange",()=>{
   if(was&&!locked)pauseGame();
 });
 function look(dx,dy,scale){
-  const f=scale*sensitivity/100*clamp(V.camera.fov/C.controls.hipFov,.24,1.1);
+  const base=V.camera.aspect<.8?C.controls.portraitFov:C.controls.hipFov;
+  const f=scale*sensitivity/100*clamp(Math.tan(V.camera.fov*Math.PI/360)/Math.tan(base*Math.PI/360),.12,1.14);
   P.yaw-=dx*f; P.pitch=clamp(P.pitch-dy*f,-C.controls.maxPitch,C.controls.maxPitch);
   P.swayX=clamp(P.swayX-dx*.00006,-.035,.035);
   P.swayY=clamp(P.swayY+dy*.00005,-.028,.028);
@@ -320,9 +315,25 @@ document.addEventListener("mouseup",e=>{
   if(e.button===2)P.adsHeld=false;
 });
 document.addEventListener("contextmenu",e=>{if(playing())e.preventDefault();});
-document.addEventListener("wheel",e=>{if(playing())cycle(Math.sign(e.deltaY));},{passive:true});
+let nextZoom=0;
+document.addEventListener("wheel",e=>{
+  if(!playing()||!e.deltaY)return;
+  if(WEAPONS[P.weapon].scope&&P.adsHeld){
+    if(performance.now()>=nextZoom&&game.changeZoom())nextZoom=performance.now()+220;
+  }else cycle(Math.sign(e.deltaY));
+},{passive:true});
+function expandPlan(open){
+  const canvas=$("radar");
+  if(canvas.classList.contains("expanded")===open)return;
+  canvas.classList.toggle("expanded",open);canvas.setAttribute("aria-pressed",String(open));
+  canvas.width=canvas.height=open?900:296;
+  $("radarTag").hidden=open;
+}
+const togglePlan=()=>{if(playing())expandPlan(!$("radar").classList.contains("expanded"));};
+$("radar").onclick=togglePlan;
 document.addEventListener("keydown",e=>{
   if(loading||$("dialog").open||e.repeat)return;
+  if(e.code==="Tab"&&playing()){e.preventDefault();togglePlan();return;}
   if(e.code==="KeyM"){
     $("soundBtn").click();
     if(playing()) toast(text().volumeLabel+" "+(Snd.enabled?"✓":"×"));
@@ -338,6 +349,7 @@ document.addEventListener("keydown",e=>{
   switch(e.code){
     case "Digit1":case "Digit2":case "Digit3":case "Digit4":case "Digit5":case "Digit6":case "Digit7":case "Digit8":case "Digit9":case "Digit0": game.switchWeapon((+e.code.slice(-1)+9)%10);break;
     case "KeyQ":cycle();break;
+    case "KeyZ":game.changeZoom();break;
     case "KeyF":press();break;
     case "KeyE":P.adsHeld=true;break;
     case "KeyR":game.startReload();break;
@@ -438,7 +450,7 @@ async function startGame(event){
     setLoading(.97);
     input.touch=activeTouch;input.assist=assist==="yes";
     $("killfeed").replaceChildren();
-    game.deploy(map,difficulty);
+    game.deploy(map,difficulty,squad);
     enter("playing");
     toast(activeTouch?text().touchHint:locked?text().hint:text().drag);
     A.preloadArsenal?.();

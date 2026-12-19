@@ -23,7 +23,10 @@ export function terrainIndex(){
     const minX=Math.min(p.x,q.x,r.x),minZ=Math.min(p.z,q.z,r.z),bottom=Math.min(p.y,q.y,r.y);
     const maxX=Math.max(p.x,q.x,r.x),maxZ=Math.max(p.z,q.z,r.z),top=Math.max(p.y,q.y,r.y);
     if(top<-.05)return;
-    const face={minX,maxX,minZ,maxZ,bottom,top,stamp:0,
+    const ax=q.x-p.x,ay=q.y-p.y,az=q.z-p.z,bx=r.x-p.x,by=r.y-p.y,bz=r.z-p.z;
+    const ny=az*bx-ax*bz;
+    const walkable=Math.abs(ny)>.54*Math.hypot(ay*bz-az*by,ny,ax*by-ay*bx);
+    const face={walkable,minX,maxX,minZ,maxZ,bottom,top,stamp:0,
       points:[p.x,p.y,p.z,q.x,q.y,q.z,r.x,r.y,r.z]};
     for(let x=Math.floor(minX/cell);x<=Math.floor(maxX/cell);x++)
       for(let z=Math.floor(minZ/cell);z<=Math.floor(maxZ/cell);z++){

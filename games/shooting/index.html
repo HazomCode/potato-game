@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a0e13">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="css/styles.css?v=v2-20261219">
+  <link rel="stylesheet" href="css/styles.css?v=town-20261219">
   <title>BLACKLINE | Potato Arcade</title>
 </head>
 <body data-state="menu">
@@ -16,7 +16,22 @@
 <div id="lowHp"></div>
 
 <div id="scope" class="hidden">
-  <div class="h"></div><div class="v"></div><div class="mil" id="scopeMil"></div><div class="ring"></div>
+  <div class="ring" dir="ltr">
+    <svg aria-hidden="true" viewBox="-250 -250 500 500" fill="none" stroke="#0d1212">
+      <defs>
+        <g id="post">
+          <path d="M6 0H245 M20 -4v8 M40 -7v14 M60 -4v8 M80 -7v14 M100 -4v8 M120 -7v14 M140 -4v8 M160 -7v14" stroke-width="1.25"/>
+          <path fill="#0d1212" d="M170 0l12 -3h68v6h-68Z"/>
+        </g>
+      </defs>
+      <circle r="248" stroke-width="4"/><circle r="240" stroke-width="1" opacity=".65"/>
+      <use href="#post"/><use href="#post" transform="rotate(180)"/>
+      <use href="#post" transform="rotate(-90)"/><use href="#post" transform="rotate(90)"/>
+      <path d="M-18 40H18 M-26 80H26 M-34 120H34 M-42 160H42"/>
+      <circle r="2.25" fill="#ff4a2b" stroke-width=".75"/>
+    </svg>
+    <button type="button" id="zoomLevel" data-label="zoom">3×</button>
+  </div>
 </div>
 
 <div id="hud" dir="ltr" class="hidden">
@@ -34,7 +49,7 @@
   </div>
 
   <div id="radarWrap">
-    <canvas id="radar" width="296" height="296"></canvas>
+    <canvas id="radar" role="button" aria-pressed="false" data-label="plan" width="296" height="296"></canvas>
     <div id="radarTag"><span data-t="radar"></span><span id="range"></span></div>
   </div>
   <button id="pauseBtn" data-icon="pause" data-label="pause"></button>
@@ -90,12 +105,11 @@
   </div>
   <section class="mission">
     <div class="meta"><span><i data-icon="aim"></i><b data-t="mode"></b></span>
-      <span><i data-icon="solo"></i><b data-t="solo"></b></span>
       <span><i data-icon="waves"></i><b data-t="waves"></b></span></div>
     <h1><canvas id="wordmark" aria-label="BLACKLINE">BLACKLINE</canvas></h1>
     <p data-t="brief" id="brief"></p>
     <div class="options">
-      <h2 data-t="select"></h2>
+      <div class="sectorLine"><h2 data-t="select"></h2><button id="teamMode" data-label="changeTeam"><i data-icon="solo"></i><b></b><i>⇄</i></button></div>
       <div id="mapList"></div>
       <h2 data-t="difficulty"></h2>
       <div id="diffRow"></div>
@@ -103,7 +117,7 @@
     </div>
     <div class="foot">
       <button id="controlsBtn"><i data-icon="keyboard"></i><span data-t="controls"></span></button>
-      <a id="armoryBtn" href="armory.html?v=v2-20261219"><i data-icon="waves"></i><span data-t="armory"></span></a>
+      <a id="armoryBtn" href="armory.html?v=town-20261219"><i data-icon="waves"></i><span data-t="armory"></span></a>
       <div class="best"><i data-icon="trophy"></i><span data-t="best"></span><b id="best">0</b></div>
     </div>
   </section>
@@ -157,6 +171,6 @@
   <div class="s" data-t="loading"></div>
 </div></div>
 <div id="errBox" role="alert"></div>
-<script type="module" src="js/main.js?v=v2-20261219"></script>
+<script type="module" src="js/main.js?v=town-20261219"></script>
 </body>
 </html>

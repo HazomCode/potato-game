@@ -18,7 +18,7 @@ Object.assign(globalThis,{
   document:{
     documentElement:{style:{setProperty:noop}},
     createElement(){
-      const canvas=createCanvas(32,32),context=canvas.getContext.bind(canvas);
+      const canvas=Object.assign(createCanvas(32,32),{style:{},appendChild:noop}),context=canvas.getContext.bind(canvas);
       canvas.getContext=k=>k==="2d"?context(k):null;
       return canvas;
     }

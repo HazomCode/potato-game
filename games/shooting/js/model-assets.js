@@ -1,5 +1,5 @@
 // Materials, transforms and lifetime shared by the armory and the FPS.
-import {THREE as T} from "./assets.js?v=v2-20261219";
+import {THREE as T} from "./assets.js?v=town-20261219";
 
 export function finishModel(root,id){
   const level=id.startsWith("map-"), seen=new Set();

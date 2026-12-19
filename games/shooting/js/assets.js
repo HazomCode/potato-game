@@ -1,3 +1,5 @@
+import {settlement} from "./settlement.js";
+import {crown,sack,ridge} from "./vegetation.js";
 // BLACKLINE | Procedural art, geometry and shared math.
 // The self-contained Three.js distribution is kept at the end of this file.
 export const THREE = bundledThree();
@@ -159,6 +161,20 @@ export function drawSector(canvas,map,index,thumb=false){
       const x=R()*1200,h=R()*162+40;
       for(let j=0;j<4;j++)path('M'+x+' '+(706-h-j*h*.16)+'l'+h*.18+' '+h*.58+'h-'+h*.36+'Z',p[6]);
     }
+  }else if(map.id==="town"){
+    for(let i=0;i<13;i++){
+      const x=i*98,y=454+R()*138;
+      rect(x,y,104,310,p[5]);rect(x-3,y-6,111,9,p[6]);
+      for(let j=0;j<3;j++)for(let k=0;k<3;k++)rect(x+12+j*29,y+20+k*46,14,25,p[6]);
+    }
+    const x=thumb?680:854;
+    rect(x-32,316,64,314,p[6]);rect(x-42,299,84,22,p[6]);disc(x,298,31,p[6]);
+    line(x,239,x,294,4,p[6]);disc(x,250,7,p[6]);
+    for(let i=0;i<3;i++)rect(x-22+i*18,344,9,31,p[2]);
+    for(const x of [455,953]){
+      line(x+30,700,x,415,19,p[6]);
+      for(let i=-6;i<=6;i++)path('M'+x+' 415q'+i*17+' -96 '+i*22+' 20q'+(-i*8)+' -62 '+(-i*22)+' -20',p[6]);
+    }
   }else{
     crane(thumb?530:542,674,thumb?1.68:.86,p[5]);crane(940,668,1.21,p[5]);
     for(let i=0;i<12;i++)rect(335+i*62,620-R()*57,61,98,p[6]+'cc');
@@ -236,8 +252,7 @@ export function drawSector(canvas,map,index,thumb=false){
 // A single asset bank is shared by all sectors and rounds.
 export function createAssets(C) {
   /* ========================= PROCEDURAL PBR TEXTURES ========================= */
-  /* Diffuse + bump + roughness are painted together on canvas, so the game
-     ships with zero image files and can never hit a broken asset link. */
+  // Generated fallback materials are available while the terrain loads.
   function cnv(w,h){ const c=document.createElement("canvas"); c.width=w; c.height=h||w; return c; }
   function toTex(canvas,srgb){
     const t=new THREE.CanvasTexture(canvas);
@@ -905,33 +920,35 @@ export function createAssets(C) {
     if(axis==="z") g.rotation.y=Math.PI/2;
     W.group.add(g);
     const mat=o.snow?M.sandbagSnow:M.sandbag;
-    const geo=cached("bag",()=>new THREE.CapsuleGeometry(.165,.4,3,9));
+    const geo=cached("sack",()=>sack(THREE));
     const R=mulberry(Math.floor(x*13+z*7+500));
-    const rows=o.rows||4, bags=[];
+    const rows=o.rows||4,bags=[];
     for(let r=0;r<rows;r++){
-      const inset=r*.09, n=Math.max(2,Math.round((length-inset*2)/.7));
-      for(let i=0;i<n;i++) for(let depth=0;depth<(r<2?2:1);depth++)
-        bags.push({
-          p:[-length/2+inset+(i+.5)*(length-inset*2)/n+(R()-.5)*.05,
-             .15+r*.245, (depth-.5)*(r<2?.34:0)+(R()-.5)*.05],
-          e:[(R()-.5)*.16,(R()-.5)*.22,Math.PI/2+(R()-.5)*.1] });
+      const width=length-r*.065,n=Math.max(2,Math.round(width/.77)),pitch=width/n;
+      for(let i=0;i<n+r%2;i++){
+        const lo=Math.max(0,i-(r%2)/2),hi=Math.min(n,i+1-(r%2)/2);
+        for(const side of r<2?[-1,1]:[0]){
+          bags.push({p:[-width/2+(lo+hi)*pitch*.5,.129+r*.246+(R()-.5)*.021,side*.191+(R()-.5)*.064],
+            e:[(R()-.5)*.11,(R()-.5)*.17,(R()-.5)*.095],w:(hi-lo)*pitch+.036});
+        }
+      }
     }
     const inst=new THREE.InstancedMesh(geo,mat,bags.length);
     const m4=new THREE.Matrix4(), q=new THREE.Quaternion(),
-          eu=new THREE.Euler(), sc=new THREE.Vector3(1,.82,1.12);
+          eu=new THREE.Euler(), sc=new THREE.Vector3();
     bags.forEach((b,i)=>{
-      q.setFromEuler(eu.set(...b.e));
+      q.setFromEuler(eu.set(...b.e));sc.set(b.w,.97+R()*.09,Math.abs(b.p[2])<.1?1.25:1);
       m4.compose(new THREE.Vector3(...b.p),q,sc);
       inst.setMatrixAt(i,m4);
     });
     inst.castShadow=true; inst.receiveShadow=true; g.add(inst);
     // one invisible box stops bullets for the whole barricade
-    const shield=addBox(g,0,(.12+rows*.245)/2,0,length,.12+rows*.245,.8,
+    const shield=addBox(g,0,(.03+rows*.245)/2,0,length,.03+rows*.245,.8,
       cached("invisible",()=>new THREE.MeshBasicMaterial({visible:false})),
       {cast:false,recv:false,occlude:true});
     shield.material.userData.kind="dust"; shield.userData.snow=!!o.snow;
-    if(o.snow) addBox(g,0,.15+rows*.245+.02,0,length-.3,.09,.5,M.snowCap,{cast:false});
-    addCollider(x,z, axis==="x"?length:.85, axis==="x"?.85:length, .12+rows*.245, 0,"sandbag");
+    if(o.snow) addBox(g,0,.018+rows*.245,0,length-.3,.074,.39,M.snowCap,{cast:false});
+    addCollider(x,z, axis==="x"?length:.85, axis==="x"?.85:length, .03+rows*.245, 0,"sandbag");
   }
 
   function windowRow(x,y,z,dx,dz,length,lit,R,nx,nz){
@@ -961,8 +978,7 @@ export function createAssets(C) {
 
   function building(x,z,w,d,h,mat,o={}){
     const g=W.group, R=mulberry(Math.floor(x*31+z*17+900));
-    block(x,z,w,h,d,mat,{tag:"building"});
-    addBox(g,x,.32,z,w+.14,.64,d+.14,M.concreteDark);                  // plinth
+    shell(x,z,w,d,h,mat,o);
     const roofMat=o.snow?M.snowCap:(o.roof||M.roofTar);
     addBox(g,x,h+.09,z,w+.3,.18,d+.3,roofMat);
     if(o.parapet!==false){
@@ -984,32 +1000,12 @@ export function createAssets(C) {
       beam(g,ax,h,az,ax,h+3.4+R()*2,az,.05,M.darkSteel,{round:true});
       beam(g,ax-.7,h+2.6,az,ax+.7,h+2.6,az,.035,M.darkSteel,{round:true}); }
     const floors=Math.max(1,Math.floor((h-.6)/2.9));
-    for(let f=0;f<floors;f++){
+    for(let f=1;f<floors;f++){
       const y=1.95+f*2.9; if(y>h-.7) break;
       windowRow(x,y,z-d/2-.035,1,0,w,o.lit,R,0,-1);
       windowRow(x,y,z+d/2+.035,1,0,w,o.lit,R,0,1);
       if(d>7){ windowRow(x-w/2-.035,y,z,0,1,d,o.lit,R,-1,0);
                windowRow(x+w/2+.035,y,z,0,1,d,o.lit,R,1,0); }
-    }
-    // door + step on the face that looks at the middle of the map
-    const faceZ = Math.abs(z)>=Math.abs(x);
-    const door=new THREE.Mesh(cached("door",()=>new THREE.PlaneGeometry(1.25,2.5)),M.door);
-    if(faceZ){ const s=z>0?-1:1; door.position.set(x+(R()-.5)*w*.4,1.25,z+s*(d/2+.04));
-      door.rotation.y=s>0?0:Math.PI;
-      addBox(g,door.position.x,.09,z+s*(d/2+.55),2,.18,1.1,M.concreteDark);
-      addBox(g,door.position.x,2.72,z+s*(d/2+.35),1.9,.1,.8,M.metalDark);
-    } else { const s=x>0?-1:1; door.position.set(x+s*(w/2+.04),1.25,z+(R()-.5)*d*.4);
-      door.rotation.y=s>0?Math.PI/2:-Math.PI/2;
-      addBox(g,x+s*(w/2+.55),.09,door.position.z,1.1,.18,2,M.concreteDark);
-      addBox(g,x+s*(w/2+.35),2.72,door.position.z,.8,.1,1.9,M.metalDark);
-    }
-    g.add(door);
-    if(o.roller){                                                        // warehouse shutter
-      const s=z>0?-1:1, rw=Math.min(7,w*.45);
-      const sh=addBox(g,x-w*.18,2.2,z+s*(d/2+.07),rw,4.4,.14,M.container.grey,{occlude:true});
-      sh.castShadow=false;
-      addBox(g,x-w*.18,4.62,z+s*(d/2+.16),rw+.5,.42,.34,M.metalDark);
-      addBox(g,x-w*.18,.24,z+s*(d/2+.14),rw,.48,.1,M.hazard,{cast:false});
     }
     // downpipe
     cyl(g,x+w/2-.5,h/2,z+d/2+.13,.07,.07,h,M.metalDark,{seg:8});
@@ -1048,7 +1044,7 @@ export function createAssets(C) {
     roof.rotation.z=.055; W.occluders.push(roof);
     addCollider(x,z,E*2+1.1,E*2+1.1,H+2.76,H+2.55,"roof");
     crate(x-E+.75,z-E+.75,.85,{y:H});
-    stairs(x, z+dirZ*(E+3.25), 0,-dirZ, 1.7, H, 7.2, o.steel?M.metalDark:M.wood,{open:true});
+    stairs(x, z+dirZ*(E+3.68), 0,-dirZ, 1.7, H, 7.2, o.steel?M.metalDark:M.wood,{open:true});
     if(o.lamp) floodHead(x,H+2.35,z-dirZ*E,0,-dirZ,0xffd9a8,26);
   }
 
@@ -1101,21 +1097,17 @@ export function createAssets(C) {
     return m;
   }
 
+  M.foliage=plain(0xffffff,.9,0,{side:THREE.DoubleSide,vertexColors:true});
   function pine(x,z,s=1,o={}){
-    const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rand(0,TAU); W.group.add(g);
-    cyl(g,0,1.1*s,0,.09*s,.16*s,2.2*s,M.trunk,{seg:8,cast:!o.simple});
-    const R=mulberry(Math.floor(x*7+z*13+60));
-    const layers=o.simple?3:5;
-    for(let i=0;i<layers;i++){
-      const t=i/5*(5/layers), r=(1.75-t*1.25)*s, y=(1.7+i*(5.6/layers))*s, h=(o.simple?3.2:2.3)*s;
-      const cone=new THREE.Mesh(cached("cone",()=>new THREE.ConeGeometry(1,1,11)),o.snow?M.pineSnow:M.pine);
-      cone.position.set((R()-.5)*.14,y+h/2-.4,(R()-.5)*.14);
-      cone.scale.set(r,h,r); cone.castShadow=!o.simple; cone.receiveShadow=true; g.add(cone);
-      if(o.snow&&!o.simple){ const cap=new THREE.Mesh(cached("cone",()=>new THREE.ConeGeometry(1,1,11)),M.snowCap);
-        cap.position.copy(cone.position); cap.position.y+=.16*s;
-        cap.scale.set(r*.82,h*.86,r*.82); cap.receiveShadow=true; g.add(cap); }
-    }
-    if(o.collide!==false) addCollider(x,z,.42,.42,3,0,"tree");
+    const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);
+    g.rotation.y=(x+z*3.1)*.42;W.group.add(g);
+    const palm=!!o.palm;
+    cyl(g,0,3.45,0,palm?.18:.063,palm?.31:.22,6.9,M.trunk,{seg:9,cast:!o.simple,occlude:!o.simple});
+    const key=palm?"fronds":o.simple?"fir-far":"fir";
+    const top=new THREE.Mesh(cached(key,()=>crown(THREE,mulberry,palm,o.simple)),M.foliage);
+    top.castShadow=!o.simple;top.receiveShadow=true;g.add(top);
+    if(palm)for(let i=0;i<10;i++)cyl(g,0,6.6-i*.23,0,.32-i*.009,.21,.22,M.wood,{seg:8});
+    if(o.collide!==false)addCollider(x,z,.48*s,.48*s,6.9*s,0,"tree");
   }
 
   function utilityPole(x,z,ry=0){
@@ -1327,19 +1319,8 @@ export function createAssets(C) {
 
   function bunker(x,z,w,d,h,o={}){
     const g=W.group;
-    block(x,z,w,h+.28,d,M.concrete,{tag:"bunker"});
-    addBox(g,x,h+.14,z,w+.5,.28,d+.5,o.snow?M.snowCap:M.concreteDark);
-    addBox(g,x,.5,z,w+.35,1.0,d+.35,M.concreteDark);                    // blast skirt
-    const s=o.face||1;                                                   // face toward +z or -z
-    const door=new THREE.Mesh(cached("door",()=>new THREE.PlaneGeometry(1.25,2.5)),M.door);
-    door.position.set(x-w*.28,1.25,z+s*(d/2+.19)); door.rotation.y=s>0?0:Math.PI; g.add(door);
-    addBox(g,x-w*.28,2.85,z+s*(d/2+.55),2.3,.16,1.2,M.concreteDark);
-    [-.05,.22,.42].forEach(t=>{                                          // firing slits
-      const slit=new THREE.Mesh(cached("slit",()=>new THREE.PlaneGeometry(1.15,.34)),
-        o.lit?M.glassLit:M.glassDark);
-      slit.position.set(x+w*t,h-.85,z+s*(d/2+.04)); slit.rotation.y=s>0?0:Math.PI; g.add(slit);
-      addBox(g,x+w*t,h-.55,z+s*(d/2+.1),1.4,.12,.24,M.concreteDark);
-    });
+    shell(x,z,w,d,h+.28,M.concrete,{bunker:true});
+    addBox(g,x,h+.27,z,w+.5,.1,d+.5,o.snow?M.snowCap:M.concreteDark);
     cyl(g,x+w*.36,h+.75,z-d*.25,.22,.26,1.1,M.metalDark,{seg:12});
     cyl(g,x+w*.36,h+1.36,z-d*.25,.4,.24,.24,M.metalDark,{seg:12});
     if(o.roofAccess){
@@ -1349,7 +1330,7 @@ export function createAssets(C) {
       par(x,z-E+.16,w,.32); par(x-w/2+.16,z,.32,d); par(x+w/2-.16,z,.32,d);
       const leftW=(gapX-1.25)-(x-w/2), rightW=(x+w/2)-(gapX+1.25);
       par(x-w/2+leftW/2,z+E-.16,leftW,.32); par(gapX+1.25+rightW/2,z+E-.16,rightW,.32);
-      stairs(gapX, z+E+3.1, 0,-1, 2.3, h+.28, 7.0, M.concreteDark);
+      stairs(gapX, z+E+3.5, 0,-1, 2.3, h+.28, 7.0, M.concreteDark);
       crate(x-w*.36,z-d*.22,.95,{y:h+.28});
       barrel(x-w*.36+1.2,z-d*.22,false,{y:h+.28});
     }
@@ -1372,8 +1353,8 @@ export function createAssets(C) {
     // south rail in runs, with two drop gaps so you are never trapped up there
     const seg=(length-7)/3;
     [-1,0,1].forEach(i=>railing(x+i*(seg+3.5),z+1.28,1,0,seg,h));
-    stairs(x-length/2-3.2,z,1,0,2.2,h,7.2,M.metalDark,{open:true});
-    stairs(x+length/2+3.2,z,-1,0,2.2,h,7.2,M.metalDark,{open:true});
+    stairs(x-length/2-3.6,z,1,0,2.2,h,7.2,M.metalDark,{open:true});
+    stairs(x+length/2+3.6,z,-1,0,2.2,h,7.2,M.metalDark,{open:true});
     crate(x-6,z-.5,.9,{y:h}); crate(x+8,z+.4,.9,{y:h});
   }
 
@@ -1484,16 +1465,9 @@ export function createAssets(C) {
   }
 
   function distantMountains(){
-    const R=mulberry(77), rockM=plain(0x39434f,1,0), snowM=plain(0xaebfd2,1,0);
-    for(let i=0;i<30;i++){
-      const a=i/30*TAU+R()*.14, r=190+R()*150, h=46+R()*64, w=58+R()*54;
-      const m=new THREE.Mesh(cached("peak",()=>new THREE.ConeGeometry(1,1,7)),rockM);
-      m.position.set(Math.cos(a)*r,h/2-4,Math.sin(a)*r);
-      m.scale.set(w,h,w*.8); m.rotation.y=R()*TAU; W.group.add(m);
-      const cap=new THREE.Mesh(cached("peak",()=>new THREE.ConeGeometry(1,1,7)),snowM);
-      cap.position.set(m.position.x,h-4-h*.19,m.position.z);
-      cap.scale.set(w*.4,h*.42,w*.32); cap.rotation.y=m.rotation.y; W.group.add(cap);
-    }
+    const R=mulberry(77);
+    const range=new THREE.Mesh(cached("ridge",()=>ridge(THREE,mulberry)),M.foliage);
+    W.group.add(range);
     // stars
     const n=900, pos=new Float32Array(n*3);
     for(let i=0;i<n;i++){ const a=R()*TAU, e=Math.asin(R()*.96+.04), r=700;
@@ -1557,7 +1531,7 @@ export function createAssets(C) {
   /* ---------------- 1 · DUSTLINE OUTPOST — desert compound ---------------- */
   function buildDustline(){
     distantDunes(); perimeter("wall");
-    const road=overlayMat(M.asphalt); road.color=new THREE.Color(2.7,2.35,1.95);
+    const road=overlayMat(M.asphalt); road.color=new THREE.Color(1.22,1.12,.97);
     flat(0,0,9.5,116,road,{y:.02});
     flat(0,-6,116,8.5,road,{y:.03});
     flat(0,-6,32,24,overlayMat(M.concrete),{y:.05});                    // courtyard slab
@@ -1585,7 +1559,7 @@ export function createAssets(C) {
     truck(15.5,7,-.07,{cargo:"olive"});
     truck(-26,-26,Math.PI/2+.05,{cargo:"rust",color:0x6e6250});
 
-    sandbags(0,3,"x",7.5); sandbags(-6.5,-9,"z",6.5); sandbags(7,-21,"x",6.5);
+    sandbags(0,3,"x",7.5); sandbags(-6.5,-9,"z",6.5); sandbags(9,-21,"x",6.5);
     sandbags(-19,34,"x",6.5); sandbags(23,44,"x",6); sandbags(-3,27,"z",6);
     sandbags(24,-19,"z",6); sandbags(-33,13,"z",6.5); sandbags(35,24,"x",6);
     tWall(6,13,"z"); tWall(-11,-2,"x"); tWall(18,-26,"x"); tWall(-22,8,"z");
@@ -1594,7 +1568,7 @@ export function createAssets(C) {
     crateStack(-5,9,0); crateStack(10,-4,1); crateStack(-20,-19,2); crateStack(22,10,3);
     crateStack(-12,33,1); crateStack(18,44,0); crateStack(33,-24,2); crateStack(-34,-8,3);
     crateStack(4,-14,3); crateStack(-27,17,0); crateStack(27,26,1);
-    [[10.5,-11],[-10,15.5],[24.5,30.5],[-23,-22.5],[5.5,-24.5],[-16,40],[32,10.5],[-4,-17],[20,17]]
+    [[10.5,-11],[-10,15.5],[24.5,30.5],[-23,-22.5],[8.7,-24.5],[-16,40],[32,10.5],[-4,-17],[23,17]]
       .forEach(([x,z])=>{ barrel(x,z,true); barrel(x+.75,z+.3,Math.random()<.5); });
     [[-19,22],[26,-12],[-30,36],[14,42]].forEach(([x,z])=>{ barrel(x,z,false); barrel(x+.7,z-.2,false); barrel(x+.3,z+.7,false); });
 
@@ -1655,10 +1629,10 @@ export function createAssets(C) {
     watchtower(-36,24,1,{steel:true,h:5.4,lamp:true});
 
     // loading dock against the north warehouse
-    block(-27,-32.6,20,1.25,4.6,M.concrete,{tag:"dock"});
+    for(const dx of [-6,6])block(-27+dx,-32.6,8,1.25,4.6,M.concrete,{tag:"dock"});
     stairs(-15.2,-32.6,-1,0,2.4,1.25,3.6,M.concreteDark);
     crateStack(-31,-32.5,2); crate(-22,-32.8,1.15,{y:1.25}); barrel(-35,-32.4,true,{y:1.25});
-    addBox(W.group,-27,1.32,-30.4,20,.14,.3,M.hazard,{cast:false});
+    for(const dx of [-6,6])addBox(W.group,-27+dx,1.32,-30.4,8,.14,.3,M.hazard,{cast:false});
 
     sandbags(0,22,"x",7); sandbags(-20,-14,"x",6); sandbags(16,18,"z",6);
     tWall(8,-2,"z",{h:2.5}); tWall(-6,16,"x",{h:2.5}); tWall(26,16,"x"); tWall(-24,20,"z");
@@ -1674,7 +1648,7 @@ export function createAssets(C) {
       .forEach(([x,z,a],i)=>lampPost(x,z,{angle:a,color:i%3?0xffa14e:0xffd2a0,light:i<6,intensity:40}));
     [[-27,-34.6],[29,-34.6],[-38.6,-2],[38.6,4]].forEach(([x,z],i)=>
       floodHead(x,5.6,z, i<2?0:(i===2?1:-1), i<2?1:0, 0xff9a44, 30));
-    const poles=[[38,48],[38,26],[38,4]].map(([x,z])=>utilityPole(x,z,Math.PI/2));
+    const poles=[[38,48],[38,26],[38,7]].map(([x,z])=>utilityPole(x,z,Math.PI/2));
     for(let i=0;i<poles.length-1;i++) wires(poles[i],poles[i+1]);
     pickup("health",-16,12); pickup("ammo",10,20); pickup("armor",0,-19);
     pickup("health",30,30); pickup("ammo",-30,26); pickup("armor",-36,17);
@@ -1682,15 +1656,24 @@ export function createAssets(C) {
   /* ---------------- 3 · FROSTBITE RIDGE — night alpine base ---------------- */
   function buildFrostbite(){
     distantMountains(); perimeter("fence");
-    const ice=overlayMat(M.asphalt); ice.color=new THREE.Color(1.15,1.3,1.5); ice.roughness=.55;
+    const ice=overlayMat(M.snow); ice.color.setHex(0x848d9b);ice.roughness=.52;
+    const slush=overlayMat(ice);slush.color.setHex(0x647083);
     flat(0,2,10,112,ice,{y:.02});                                        // ploughed service road
     flat(0,-14,80,8,ice,{y:.03});
     flat(0,-30,30,20,overlayMat(M.concreteDark),{y:.04});
     for(let z=-48;z<=50;z+=7) groundMark(0,z,.2,2.8,0xdfe9f2,.35,.06);
-    // snow berms along the road
-    for(let z=-50;z<=52;z+=4.2){ [-6.2,6.2].forEach(x=>{
-      if(Math.abs(z+14)<6) return;
-      rock(x+rand(-.4,.4),z+rand(-1,1),rand(1.0,1.7),{mat:M.snowCap,collide:false,tall:.42}); }); }
+    // Irregular windrows and compacted tracks along the cleared road.
+    const snowRand=mulberry(852);
+    for(const sign of [-1,1]){
+      for(let z=-53;z<=54;z+=1.46){
+        if(Math.abs(z+14)<5)continue;
+        const drift=new THREE.Mesh(cached("drift",()=>new THREE.SphereGeometry(1,10,6)),M.snowCap);
+        drift.scale.set(.56+snowRand()*.78,.13+snowRand()*.48,1.7+snowRand()*.8);
+        drift.position.set(sign*(5.54+snowRand()*.51),-.07,z);drift.receiveShadow=true;W.group.add(drift);
+      }
+      for(const dx of [-.83,.83])flat(sign*2.45+dx,0,.36,110,slush,{y:.036});
+    }
+    [[-9,32],[8,33],[-11,41],[13,45],[-24,14],[23,5],[12,-33],[-7,-25]].forEach(([x,z])=>pine(x,z,.85+snowRand()*.56,{snow:true}));
     [[-10,18,5],[14,-6,6],[4,34,4]].forEach(([x,z,r])=>scorchPatch(x,z,r,.5));
 
     radarTower(0,-38);
@@ -1728,7 +1711,7 @@ export function createAssets(C) {
     [[11,-14.5],[-10.5,9],[23,28.5],[-24,-18],[6,-28],[-16,42],[33,6],[-4,-16.5],[17,16]]
       .forEach(([x,z])=>{ barrel(x,z,true); barrel(x+.75,z+.3,Math.random()<.5); });
     // rock formations and the pine line pressing in on the perimeter
-    [[-47,-24,3.2],[48,-30,3.8],[-49,26,2.8],[49,30,3.2],[-24,50,2.0],[30,-49,2.4],
+    [[-47,-24,3.2],[48,-30,3.8],[-49,26,2.8],[49,30,3.2],[-24,50,2.0],[28,-49,2.4],
      [-48,-46,3.4],[50,48,2.8],[-16,-48,1.8],[46,-6,2.0]]
       .forEach(([x,z,s])=>{ rock(x,z,s,{snow:true,tall:1.15}); rock(x+3,z+1.6,s*.55,{snow:true}); });
     const R=mulberry(1234);
@@ -1770,10 +1753,10 @@ export function createAssets(C) {
       gantryCrane(19*side,30*side,18,12);
       truck(-30*side,34*side,.02,{cargo:"teal",lights:true});
       for(const [x,z,axis,color] of [[7,29,"z","teal"],[11,34,"x","rust"],[-9,24,"x","slate"],
-          [-14,28,"z","white"],[25,8,"x","maroon"],[-12,3,"z","rust"],[29,19,"z","sand"],
-          [-30,2,"z","olive"],[6,4,"z","teal"],[23,42,"x","slate"]]){
+          [-14,28,"z","white"],[25,8,"x","maroon"],[-15,3,"z","rust"],[29,19,"z","sand"],
+          [-26,2,"z","olive"],[6,4,"z","teal"],[23,42,"x","slate"]]){
         container(x*side,z*side,axis,color);
-        if(x===-12||x===7||x===29) container(x*side,z*side,axis,"white",{y:2.62});
+        if(x===-15||x===7||x===29) container(x*side,z*side,axis,"white",{y:2.62});
       }
       for(const [x,z] of [[4,35],[-7,11],[17,22],[28,32],[-22,7],[-18,40],[41,-13]]){
         crateStack(x*side,z*side,0);
@@ -1790,7 +1773,7 @@ export function createAssets(C) {
     }
     bunker(0,-42,19,9,4,{lit:true,roofAccess:true});
     // Service hatch: crouch or slide through, with stairs onto the deck.
-    for(const x of [-3.5,3.5]) block(x,0,4.6,2.2,3.6,M.concrete);
+    for(const x of [-3.5,3.5]) block(x,0,4.6,2.2,3.6,M.concrete,{tag:"deck"});
     block(0,0,2.4,.82,3.6,M.metal,{y:1.38,tag:"hatch"});
     addBox(g,0,1.53,1.82,2.4,.26,.04,M.hazard);
     stairs(8.3,0,-1,0,2.8,2.2,5.4,M.metal);
@@ -2080,7 +2063,9 @@ export function createAssets(C) {
    ...Object.values(M.container)].forEach(m=>m.userData.kind="metal");
   [M.wood,M.crate,M.trunk].forEach(m=>m.userData.kind="wood");
 
-  const layouts={dustline:buildDustline,sector9:buildSector9,frostbite:buildFrostbite,harbor:buildHarbor};
+  const {shell,town}=settlement({T:THREE,W,M,block,addBox,flat,plain,cyl,addCollider,beam,stairs,crate,crateStack,
+    barrel,truck,pickup,sandbags,windowRow,random:mulberry,utilityPole,wires,groundMark,lampPost,tree:pine,paintedTex,cached});
+  const layouts={town,dustline:buildDustline,sector9:buildSector9,frostbite:buildFrostbite,harbor:buildHarbor};
   const models={ar:buildAR};
   const sharedMaterials=new Set([...Object.values(M),...Object.values(M.container),...Object.values(GM)]);
   const sharedTextures=new Set();
@@ -2090,6 +2075,7 @@ export function createAssets(C) {
   }
   // Only scene-owned resources are disposed on sector change. Do not release the material bank.
   function release(group){
+    for(const mat of sharedMaterials)for(const value of Object.values(mat))if(value?.isTexture)sharedTextures.add(value);
     const keep=new Set(geoCache.values()), seen=new Set();
     group.traverse(o=>{
       if(o.isInstancedMesh) o.dispose();

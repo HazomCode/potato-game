@@ -1,7 +1,9 @@
+import {groundShade,shadePixels} from "./shade.js?v=town-20261219";
+import {planOf,drawPlan} from "./plan.js?v=town-20261219";
 // World rendering, lighting, effects pools, animation and HUD canvases.
-import {THREE, clamp, lerp, damp, rand, pick, TAU, mulberry} from "./assets.js?v=v2-20261219";
-import {reachWeapon} from "./equipment.js?v=v2-20261219";
-import {Snd} from "./audio.js?v=v2-20261219";
+import {THREE, clamp, lerp, damp, rand, pick, TAU, mulberry} from "./assets.js?v=town-20261219";
+import {reachWeapon} from "./equipment.js?v=town-20261219";
+import {Snd} from "./audio.js?v=town-20261219";
 
 export function createRenderer(C, A, $, quality, text) {
   const {W, M, TEX, cached, flat, glowSprite, layouts, models, finalizeWindows, release}=A;
@@ -83,6 +85,7 @@ export function createRenderer(C, A, $, quality, text) {
     const preset=C.graphics[level];
     renderer.setPixelRatio(Math.min(devicePixelRatio,preset.dpr,SOFT_GL?.58:2));
     const size=preset.shadow;
+    if(W.shade?.material)W.shade.material.opacity=(size&&!SOFT_GL) ? .12 : .4;
     renderer.shadowMap.enabled=!!size&&!SOFT_GL;
     if(size&&sun.shadow.mapSize.x!==size){
       sun.shadow.mapSize.set(size,size);
@@ -141,6 +144,7 @@ export function createRenderer(C, A, $, quality, text) {
       release(W.group);
       for(const image of images)image.close();
     }
+    W.shade=null;W.plan=null;W.rooms=[];W.roads=[];
     W.radarEdges=null;W.selectSpawn=null;W.terrain=null;W.groundMesh=null;W.def=null;scene.fog=null;
     W.group=null; W.colliders=[]; W.ramps=[]; W.occluders=[]; W.barrels=[]; W.pickups=[];
     W.waypoints=[]; W.covers=[]; W.animated=[]; W.windowXf={lit:[],dark:[]};
@@ -169,6 +173,8 @@ export function createRenderer(C, A, $, quality, text) {
     const ground=flat(0,0,groundSize,groundSize,gmat,{y:def.glb?-.025:0});
     ground.name="ground"; W.groundMesh=ground;
     layouts[def.id]();
+    if(!def.glb)W.shade=groundShade(THREE,W,renderer.shadowMap.enabled,renderer.cpu);
+    W.plan=planOf(W);radarT=0;
     A.buildColliderIndex?.();
     const shadowExtent=def.glb?38:Math.min(78,Math.max(50,W.bounds+8));
     Object.assign(sun.shadow.camera,{left:-shadowExtent,right:shadowExtent,top:shadowExtent,bottom:-shadowExtent,near:1,far:260});
@@ -294,7 +300,7 @@ export function createRenderer(C, A, $, quality, text) {
         pick(colors),o);
     }
   }
-  const DUST_TONE = { dustline:[0xc7a878,0xa8895c,0xe0c491], sector9:[0x6a6e72,0x4c5054,0x8a8578],
+  const DUST_TONE = { town:[0xbda080,0xedc696,0xb29278], dustline:[0xc7a878,0xa8895c,0xe0c491], sector9:[0x6a6e72,0x4c5054,0x8a8578],
                       harbor:[0x74888d,0xe9ab72,0xafa59a],frostbite:[0xd6e4f2,0xaec2d6,0x8fa4ba],
                       arsenal:[0xb8a88e,0x8a7a62,0xd8c49c],cabin:[0x8a9a72,0x667552,0xb4c496],
                       hospital:[0xa8a29a,0x7d766e,0xc8beb2] };
@@ -462,7 +468,7 @@ export function createRenderer(C, A, $, quality, text) {
       if(e.deathT>3.4){
         const o=clamp(1-(e.deathT-3.4)/1.1,0,1);
         m.mats.forEach(mt=>{ mt.transparent=true; mt.opacity=o; });
-        m.root.position.y=-(1-o)*.35;
+        m.body.position.y-=(1-o)*.35;
       }
       return;
     }
@@ -470,20 +476,34 @@ export function createRenderer(C, A, $, quality, text) {
     /* ---- animation: gait, aim blend, crouch, stagger ---- */
     e.aim=damp(e.aim,wantAim,6,dt);
     e.crouch=damp(e.crouch,wantCrouch,7,dt);
-    const sp=e.speedCur, gait=clamp(sp/3.4,0,1.5);
-    e.phase+=dt*(2.2+sp*2.5);
+    // Advance the stride by ground contact distance, including strafing and stairs.
+    const prev=e.footOrigin??=e.pos.clone();
+    const dx=e.pos.x-prev.x,dz=e.pos.z-prev.z,dy=e.pos.y-prev.y;
+    const travel=Math.min(Math.hypot(dx,dz),dt*9);
+    prev.copy(e.pos);
+    const sp=e.gaitSpeed=damp(e.gaitSpeed||0,dt?travel/dt:0,14,dt);
+    const gait=clamp(sp/3.8,0,1.16);
+    const side=(dx*Math.cos(e.yaw)-dz*Math.sin(e.yaw))/Math.max(.0001,travel);
+    e.strafe=damp(e.strafe||0,clamp(side,-1,1),14,dt);
+    e.climb=damp(e.climb||0,dt?clamp(Math.abs(dy)/dt,0,1):0,10,dt);
+    const forward=dx*Math.sin(e.yaw)+dz*Math.cos(e.yaw);
+    e.phase+=travel*3.65*(forward< -travel*.45?-1:1);
     const s=Math.sin(e.phase), c=Math.cos(e.phase);
     m.root.rotation.y=e.yaw;
     m.body.position.y=Math.abs(c)*.055*gait-e.crouch*.34;
     m.body.rotation.x=clamp(sp*.045,0,.2)+e.crouch*.22-e.stagger*.3;
     m.body.rotation.z=s*.035*gait+e.stagger*.14;
-    m.legs[0].hip.rotation.x=s*.72*gait-e.crouch*.9;
-    m.legs[1].hip.rotation.x=-s*.72*gait-e.crouch*.55;
-    m.legs[0].shin.rotation.x=Math.max(0,-c)*.95*gait+e.crouch*1.5;
-    m.legs[1].shin.rotation.x=Math.max(0,c)*.95*gait+e.crouch*1.1;
+    m.legs[0].hip.rotation.x=s*.68*gait*(1-.62*Math.abs(e.strafe))-e.crouch*.9-Math.max(0,-c)*e.climb*.35;
+    m.legs[1].hip.rotation.x=-s*.68*gait*(1-.62*Math.abs(e.strafe))-e.crouch*.55-Math.max(0,c)*e.climb*.35;
+    m.legs[0].shin.rotation.x=Math.max(0,-c)*(.84*gait+.48*e.climb)+e.crouch*1.5;
+    m.legs[1].shin.rotation.x=Math.max(0,c)*(.84*gait+.48*e.climb)+e.crouch*1.1;
+    m.legs[0].hip.rotation.z=-.075+s*.47*e.strafe*gait;
+    m.legs[1].hip.rotation.z=.075-s*.47*e.strafe*gait;
     const A=e.aim;
+    const incline=e.lastKnown?Math.atan2(e.pos.y-e.lastKnown.y,Math.max(1,Math.hypot(e.pos.x-e.lastKnown.x,e.pos.z-e.lastKnown.z))):0;
+    e.elevation=damp(e.elevation||0,clamp(incline,-.56,.56)*A,10,dt);
     m.torso.rotation.y=lerp(s*.07*gait,-.16,A);
-    m.torso.rotation.x=lerp(0,.1,A)+e.stagger*.35;
+    m.torso.rotation.x=lerp(0,.1,A)+e.stagger*.35+e.elevation-m.body.rotation.x*A;
     m.headG.rotation.y=lerp(Math.sin(t*.6+e.phase*.2)*.24,.14,A);
     m.headG.rotation.x=lerp(0,.08,A)-e.stagger*.4;
     if(m.staticElite){
@@ -496,7 +516,7 @@ export function createRenderer(C, A, $, quality, text) {
       m.body.rotation.x=A*.035-e.stagger*.08;
       m.torso.rotation.y=lerp(s*.05*gait,-.12,A);
       m.headG.rotation.y=lerp(Math.sin(t*.55+e.phase*.2)*.18,.08,A);
-      m.gun.rotation.x=lerp(.34,-.04,A)+e.stagger*.28;
+      m.gun.rotation.x=lerp(.34,-.04,A)+e.stagger*.28+e.elevation;
       m.gun.rotation.y=.08*A;
       m.gun.position.y=lerp(1.22,1.32,A);
       m.gun.position.z=lerp(.34,.4,A)-(e.muzzleT>0?.045:0);
@@ -542,12 +562,12 @@ export function createRenderer(C, A, $, quality, text) {
     const a=P.ads*P.ads*(3-2*P.ads);
     let px=lerp(hip.x,0,a), py=lerp(hip.y,-cur.sightY,a), pz=lerp(hip.z,-adsZ,a);
     let rx=0, ry=lerp(.035,0,a), rz=0;
-    const bobA=P.bobAmp*(1-a*.88);
+    const bobA=P.bobAmp*(1-a);
     px+=Math.sin(P.bobPhase)*.013*bobA;
     py+=Math.abs(Math.cos(P.bobPhase))*.011*bobA+Math.sin(t*1.6)*.0016*(1-a);
     rz+=Math.sin(P.bobPhase)*.012*bobA;
     P.swayX=damp(P.swayX,0,7,dt); P.swayY=damp(P.swayY,0,7,dt);
-    px+=P.swayX*(1-a*.8); py+=P.swayY*(1-a*.8);
+    px+=P.swayX*(1-a); py+=P.swayY*(1-a);
     ry+=P.swayX*1.4*(1-a); rx+=-P.swayY*1.2*(1-a);
     if(cur.melee&&P.meleeT>0){
       const swing=1-P.meleeT/.42, arc=Math.sin(clamp(swing,0,1)*Math.PI);
@@ -580,11 +600,15 @@ export function createRenderer(C, A, $, quality, text) {
     kick.position.z=P.kickZ*.4;
 
     // scope overlay swallows the viewmodel at full magnification
-    const scoped=!!cur.scope&&P.ads>.72;
+    const scoped=!!cur.scope&&P.ads>.72&&P.reloadTimer<=0&&P.switchTimer<=0;
     cur.group.visible=!scoped&&(!cur.throwable||(cur.mag>0&&P.toss<.33));
     const scope=$("scope");
     scope.classList.toggle("hidden",!scoped);
-    if(scoped) scope.style.opacity=clamp((P.ads-.72)/.2,0,1);
+    if(scoped){
+      scope.style.opacity=clamp((P.ads-.72)/.2,0,1);
+      const button=$("zoomLevel"),label=cur.zoom[P.zoomIndex]+"×";
+      if(button.textContent!==label)button.textContent=label;
+    }
     $("cross").style.opacity=scoped?0:1;
     $("cross").classList.toggle("sighted",P.ads>.82);
     const gap=6+spread*900*(portrait?.7:1);
@@ -615,26 +639,27 @@ export function createRenderer(C, A, $, quality, text) {
       }finally{renderer.autoClear=auto;}
     }
     drawCompass(P,G,enemies);
-    drawWounds(enemies);
+    drawWounds(enemies,game.allies);
     radarT-=dt;
-    if(radarT<=0){ radarT=C.hud.radarInterval; drawRadar(P,G,enemies); }
+    if(radarT<=0){ radarT=C.hud.radarInterval; drawRadar(P,G,enemies,game.allies); }
   }
-  const markers=Array.from({length:C.director.maxActive},()=>{
+  const markers=Array.from({length:C.director.maxActive+C.squad.size},()=>{
     const bar=document.createElement("div");
-    bar.className="damageBar";bar.innerHTML="<i></i>";$("targets").appendChild(bar);
+    bar.className="damageBar";bar.meter=document.createElement("i");bar.appendChild(bar.meter);$("targets").appendChild(bar);
     return bar;
   });
   const projected=new THREE.Vector3();
-  function drawWounds(enemies){
+  function drawWounds(enemies,allies=[]){
     let index=0;
-    for(const e of enemies){
+    for(const e of [...allies,...enemies]){
       if(e.dead||!e.marked||index===markers.length)continue;
       projected.copy(e.pos);projected.y+=2.22*e.def.scale-e.crouch*.34;projected.project(camera);
       if(Math.abs(projected.z)>1||Math.abs(projected.x)>1||Math.abs(projected.y)>1)continue;
       const bar=markers[index++];
       bar.hidden=false;
       bar.style.left=(50+50*projected.x)+"%";bar.style.top=(50-50*projected.y)+"%";
-      bar.firstChild.style.transform="scaleX("+Math.max(0,e.hp/e.maxHp)+")";
+      bar.className=e.friend?"damageBar friend":"damageBar";
+      bar.meter.style.transform="scaleX("+Math.max(0,e.hp/e.maxHp)+")";
     }
     while(index<markers.length)markers[index++].hidden=true;
   }
@@ -678,8 +703,9 @@ export function createRenderer(C, A, $, quality, text) {
     x.fillRect(W2/2-1,8,2,10);
   }
 
-  function drawRadar(P,G,enemies){
+  function drawRadar(P,G,enemies,allies=[]){
     const c=$("radar"), x=c.getContext("2d"), S=c.width, C=S/2, range=radarRange, k=(S/2-8)/range;
+    if(c.classList.contains?.("expanded")){drawPlan(x,S,W,P,enemies,range,allies);return;}
     x.clearRect(0,0,S,S);
     x.fillStyle="rgba(7,13,15,.88)"; x.fillRect(0,0,S,S);
     x.strokeStyle="rgba(140,180,188,.13)"; x.lineWidth=1;
@@ -706,6 +732,7 @@ export function createRenderer(C, A, $, quality, text) {
       const pts=[[b.minX,b.minZ],[b.maxX,b.minZ],[b.maxX,b.maxZ],[b.minX,b.maxZ]].map(([a,bb])=>proj(a,bb));
       x.beginPath(); pts.forEach(([px,py],i)=>i?x.lineTo(px,py):x.moveTo(px,py));
       x.closePath(); x.fill();
+      if(b.tag==="wall"){x.lineWidth=1.55;x.strokeStyle="#d6cead";x.stroke();}
     }
     for(const p of W.pickups){
       if(!p.ready) continue;
@@ -728,6 +755,11 @@ export function createRenderer(C, A, $, quality, text) {
       x.fillStyle=e.type==="warden"?"#ff1744":e.type==="heavy"?"#ff2c1e":e.alerted?"#ff5a44":"rgba(255,120,95,.75)";
       x.beginPath(); x.arc(px,py,(e.type==="warden"?7:e.type==="heavy"?6.5:4.6)*pulse,0,TAU); x.fill();
       x.strokeStyle="rgba(255,200,190,.8)"; x.lineWidth=1.4; x.stroke();
+    }
+    for(const a of allies)if(!a.dead){
+      const [px,py]=proj(a.pos.x,a.pos.z);
+      x.fillStyle="#51e5ff";x.strokeStyle="#092747";x.lineWidth=1.8;
+      x.beginPath();x.arc(px,py,5.5,0,TAU);x.fill();x.stroke();
     }
     // view cone + player arrow
     const grad=x.createRadialGradient(C,C,0,C,C,S/2);
@@ -896,8 +928,8 @@ function canvasRenderer(world,materials,quality){
       if(o.isSprite){sprites.push(o);return;}
       if(!o.isMesh||o.material.isShaderMaterial||o.material.opacity<.15||o.material.blending===THREE.AdditiveBlending)return;
       if(!frustum.intersectsObject(o))return;
-      if(o.isInstancedMesh&&o.geometry.type==="CapsuleGeometry")return;
-      const mat=o.material.visible?o.material:o.userData.snow?materials.sandbagSnow:materials.sandbag;
+      if(!o.material.visible)return;
+      const mat=o.material;
       if(!mat.color)return;
       if(o.isInstancedMesh){
         for(let i=0;i<o.count;i++){
@@ -916,6 +948,7 @@ function canvasRenderer(world,materials,quality){
       matrix.multiplyMatrices(camera.matrixWorldInverse,o.matrixWorld);
       raster(o.geometry,o.material,matrix.elements);
     }
+    if(world.shade)shadePixels(world.shade,camera,w,h,focus,pixels,depth);
     const worldDepth=depth;
     depth=weaponDepth;depth.fill(0);
     camera.traverseVisible(drawObject);

@@ -1,6 +1,6 @@
 // Each runtime sheet contains 3 x 2 tiles in the order below. Crop once so
 // Three can repeat the tiles independently without sampling adjacent surfaces.
-import {THREE as T} from "./assets.js?v=v2-20261219";
+import {THREE as T} from "./assets.js?v=town-20261219";
 
 const tiles=["gunmetal","walnut","olive-paint","desert-fabric","rubber","concrete"];
 async function sheet(channel){
@@ -11,12 +11,12 @@ async function sheet(channel){
   return createImageBitmap(await response.blob(),{colorSpaceConversion:"none"});
 }
 
-function crop(source,index,color){
-  const size=source.width/3;
+function crop(source,index,color,columns=3){
+  const size=source.width/columns;
   const canvas=document.createElement("canvas");
   canvas.width=canvas.height=size;
   const ctx=canvas.getContext("2d");
-  ctx.drawImage(source,(index%3)*size,Math.floor(index/3)*size,size,size,0,0,size,size);
+  ctx.drawImage(source,(index%columns)*size,Math.floor(index/columns)*size,size,size,0,0,size,size);
   const map=new T.CanvasTexture(canvas);
   map.wrapS=map.wrapT=T.RepeatWrapping;
   map.anisotropy=4;
@@ -75,5 +75,31 @@ export function applySurfaces({M,GM},cloth,surfaces){
     finish(GM.sleeve,"desert-fabric",0x717f79);
     finish(GM.tan,"desert-fabric",0xbeb8b3);
     finish(GM.olive,"olive-paint");
+  }
+}
+
+// Four environmental finishes are packed separately from the equipment atlas.
+export async function loadTerrain({M}){
+  const result=await Promise.allSettled(["terrain","terrain-n"].map(sheet));
+  try{
+    if(result.some(r=>!r.value||r.value.width!==1024||r.value.height!==1024)){
+      console.warn("BLACKLINE using built-in terrain");
+      return;
+    }
+    for(const [index,names] of [["asphalt","roofTar"],["snow","snowCap"],["plaster"],["sandbag","sandbagSnow"]].entries()){
+      const [map,normalMap]=result.map(({value},i)=>crop(value,index,!i,2));
+      for(const name of names){
+        const m=M[name];
+        Object.assign(m,{map,normalMap,bumpMap:null});
+        m.normalScale.setScalar(index===1?1.4:.82);
+        if(index===3)m.vertexColors=true;
+        m.needsUpdate=true;
+      }
+    }
+    M.snow.userData.texScale=4.2;
+    M.asphalt.userData.texScale=4.8;
+    M.plaster.userData.texScale=3.8;
+  }finally{
+    for(const r of result)r.value?.close?.();
   }
 }
