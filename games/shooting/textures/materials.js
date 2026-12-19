@@ -7,7 +7,7 @@ async function load(THREE, directory, files, { gltf = false, repeat = [1, 1] } =
   const loader = new THREE.TextureLoader();
   const pending = files.map(async (file, i) => {
     const texture = await loader.loadAsync(new URL(directory + '/' + file, import.meta.url).href);
-    texture.colorSpace = i === 0 ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    texture.colorSpace = i === 0 ? THREE.SRGBColorSpace : THREE.LinearSRGBColorSpace;
     texture.flipY = !gltf;
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.repeat.set(...repeat);
@@ -46,7 +46,7 @@ export async function createAtlas(THREE, modelId) {
     name: 'BLACKLINE ' + modelId, map, normalMap,
     normalScale: new THREE.Vector2(0.78, 0.78), aoMap: mr, aoMapIntensity: 0.72,
     roughnessMap: mr, metalnessMap: mr, vertexColors: true,
-    roughness: 1, metalness: 0.71, envMapIntensity: 1.25
+    roughness: 1, metalness: 0.71, envMapIntensity: .85
   });
 }
 

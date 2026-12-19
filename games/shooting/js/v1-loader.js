@@ -1,13 +1,14 @@
 // BLACKLINE V1 optimized-model loader.
 //
 // GitHub snapshot publishing is text-only, so optimized GLBs ship as base64
-// text. Only the requested model/map is fetched; decoded bytes are cached for
-// the session while each map deploy parses a fresh scene that can be disposed.
-import {THREE as T} from "./assets.js";
+// text. Only the requested model/map is fetched; in-flight fetches are shared. Parsed
+// equipment is cached separately. HTTP caching handles repeat deployments.
+import {THREE as T} from "./assets.js?v=v2-20261219";
 
-export const V1_VERSION = "v1-20261219";
+import {finishModel,disposeSource} from "./model-assets.js?v=v2-20261219";
+
+export const V1_VERSION = "v2-20261219";
 const buffers = new Map();
-const loader = new T.GLTFLoader();
 
 export function optimizedModelUrl(id){
   return new URL("../models/optimized/"+id+".glb.b64?v="+V1_VERSION,import.meta.url).href;
@@ -24,7 +25,7 @@ function decodeBase64(text){
 export function loadModelBuffer(id,onProgress){
   if(!buffers.has(id)){
     const request=(async()=>{
-      const response=await fetch(optimizedModelUrl(id));
+      const response=await fetch(optimizedModelUrl(id),{signal:globalThis.AbortSignal?.timeout?.(30000)});
       if(!response.ok) throw new Error("BLACKLINE model "+id+" unavailable ("+response.status+")");
       const total=Number(response.headers.get("content-length"))||0;
       let text="";
@@ -53,9 +54,25 @@ export function loadModelBuffer(id,onProgress){
 }
 
 export async function parseOptimizedModel(id,onProgress){
-  const buffer=await loadModelBuffer(id,onProgress);
-  const gltf=await loader.parseAsync(buffer.slice(0),"");
-  return gltf.scene;
+  const request=loadModelBuffer(id,onProgress);
+  let scene;
+  try{
+    const buffer=await request;
+    const header=new DataView(buffer);
+    if(buffer.byteLength<20||header.getUint32(0,true)!==0x46546c67||
+       header.getUint32(4,true)!==2||header.getUint32(8,true)!==buffer.byteLength)
+      throw new Error("Invalid or truncated GLB");
+    const manager=new T.LoadingManager();
+    manager.onError=()=>console.warn("BLACKLINE texture failed in",id);
+    const loader=new T.GLTFLoader(manager);
+    ({scene}=await loader.parseAsync(buffer,new URL("../models/optimized/",import.meta.url).href));
+    return finishModel(scene,id);
+  }catch(error){
+    if(scene)disposeSource(scene);
+    throw new Error("Cannot load "+id+" ("+error.message+")",{cause:error});
+  }finally{
+    if(buffers.get(id)===request)buffers.delete(id);
+  }
 }
 
 export function hasModelBuffer(id){ return buffers.has(id); }
