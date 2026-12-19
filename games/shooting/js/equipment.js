@@ -4,12 +4,12 @@
 // placeholder viewmodel is registered immediately, the optimized model is
 // fetched on first equip (and warmed sequentially while idle), then attached
 // without rebuilding the HUD or weapon state.
-import {THREE as T} from "./assets.js?v=town-20261219";
-import {loadSurfaces,applySurfaces,loadTerrain} from "./surfaces.js?v=town-20261219";
-import {parseOptimizedModel,V1_VERSION} from "./v1-loader.js?v=town-20261219";
-import {prepareGlbMap,installGlbMap} from "./map-v1.js?v=town-20261219";
+import {THREE as T} from "./assets.js?v=patrol-20261219";
+import {loadSurfaces,applySurfaces,loadTerrain} from "./surfaces.js?v=patrol-20261219";
+import {parseOptimizedModel,V1_VERSION} from "./v1-loader.js?v=patrol-20261219";
+import {prepareGlbMap,installGlbMap} from "./map-v1.js?v=patrol-20261219";
 
-import {disposeMaterials,bakeGeometry} from "./model-assets.js?v=town-20261219";
+import {disposeMaterials,bakeGeometry} from "./model-assets.js?v=patrol-20261219";
 export {V1_VERSION};
 const legacyShared=new Set(["m4","ak","drum","tt","operator"]);
 const files=new Map(), bank={};

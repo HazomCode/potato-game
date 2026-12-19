@@ -1,4 +1,5 @@
-import {settlement} from "./settlement.js";
+import {dressStreet} from "./streets.js?v=patrol-20261219";
+import {settlement} from "./settlement.js?v=patrol-20261219";
 import {crown,sack,ridge} from "./vegetation.js";
 // BLACKLINE | Procedural art, geometry and shared math.
 // The self-contained Three.js distribution is kept at the end of this file.
@@ -161,6 +162,51 @@ export function drawSector(canvas,map,index,thumb=false){
       const x=R()*1200,h=R()*162+40;
       for(let j=0;j<4;j++)path('M'+x+' '+(706-h-j*h*.16)+'l'+h*.18+' '+h*.58+'h-'+h*.36+'Z',p[6]);
     }
+  }else if(map.id==="arsenal"){
+    for(const [x,y,s] of [[160,526,.65],[962,477,.83],[thumb?615:706,thumb?359:426,1]]){
+      g.save();g.translate(x,y);g.scale(s,s);
+      path("M-239 342V110Q0 -97 239 110V342Z",p[5]);
+      path("M-253 117Q0 -116 253 117V103Q0 -140 -253 103Z",p[6]);
+      rect(-236,106,474,13,p[6]);rect(-185,130,370,215,p[6]);
+      for(let j=-5;j<=5;j++)rect(j*29-12,68,24,28,p[2]);
+      for(let j=-4;j<=4;j++)rect(j*39-15,136,29,134,p[5]);
+      for(let j=0;j<6;j++)rect(-179,148+j*21,359,4,p[6]);
+      g.restore();
+    }
+    for(const x of [180,370,903,1105])for(let j=0;j<3;j++){
+      const y=641-j*49;
+      rect(x,y,76,46,p[6]);line(x+6,y+4,x+70,y+42,4,p[5]);
+    }
+  }else if(map.id==="cabin"){
+    path("M0 542L250 285 482 528 676 422 918 262 1200 507V843H0Z",p[4]);
+    path("M785 350L918 262 1048 374 914 317 883 353 900 313Z",p[3]);
+    for(const [x,y,s] of [[288,531,.68],[951,493,.88],[thumb?611:700,thumb?406:468,1]]){
+      g.save();g.translate(x,y);g.scale(s,s);
+      rect(89,-62,34,139,p[6]);rect(85,-67,42,12,p[6]);
+      path("M-184 274V98L0 -52 184 98V274Z",p[5]);
+      path("M-216 110L0 -84 216 110V134L0 -47 -216 134Z",p[6]);
+      for(let j=0;j<13;j++)rect(-184,103+j*13,368,4,p[6]);
+      rect(-36,119,72,171,p[6]);disc(0,38,19,p[2]);
+      for(const a of [-135,105])for(const b of [0,23])for(const c of [0,32])rect(a+b,124+c,19,28,p[3]);
+      g.restore();
+    }
+    for(const x of [80,165,239,362,908,1042,1156]){
+      const h=R()*204+134;
+      for(let n=0;n<5;n++)path('M'+x+' '+(716-h+n*h*.14)+'l'+h*.18+' '+h*.41+'h-'+h*.36+'Z',p[6]);
+    }
+  }else if(map.id==="hospital"){
+    const center=thumb?610:756,y=thumb?325:437;
+    for(const [x,level] of [[center-471,y+139],[center+158,y+113],[center-155,y]]){
+      rect(x,level,314,441,p[5]);rect(x-8,level-8,330,17,p[6]);
+      for(let i=0;i<6;i++)for(let j=0;j<6;j++){
+        const u=x+17+i*48,v=level+25+j*48;
+        rect(u,v,30,35,p[6]);rect(u+2,v+3,26,22,R()<.46?p[3]:p[4]);
+      }
+    }
+    rect(center-70,y-97,140,106,p[6]);
+    rect(center-12,y-83,24,79,"#dcfff2");rect(center-40,y-56,80,24,"#dcfff2");
+    rect(center-125,602,250,121,p[6]);rect(center-153,590,306,23,p[4]);
+    for(let j=-2;j<=2;j++)rect(center+j*33-14,620,28,82,p[2]);
   }else if(map.id==="town"){
     for(let i=0;i<13;i++){
       const x=i*98,y=454+R()*138;
@@ -2065,7 +2111,8 @@ export function createAssets(C) {
 
   const {shell,town}=settlement({T:THREE,W,M,block,addBox,flat,plain,cyl,addCollider,beam,stairs,crate,crateStack,
     barrel,truck,pickup,sandbags,windowRow,random:mulberry,utilityPole,wires,groundMark,lampPost,tree:pine,paintedTex,cached});
-  const layouts={town,dustline:buildDustline,sector9:buildSector9,frostbite:buildFrostbite,harbor:buildHarbor};
+  const dress=build=>dressStreet(build,{T:THREE,W,M,cached,addBox,block,plain,beam,pine,flat,groundMark});
+  const layouts={town,dustline:dress(buildDustline),sector9:dress(buildSector9),frostbite:dress(buildFrostbite),harbor:dress(buildHarbor)};
   const models={ar:buildAR};
   const sharedMaterials=new Set([...Object.values(M),...Object.values(M.container),...Object.values(GM)]);
   const sharedTextures=new Set();

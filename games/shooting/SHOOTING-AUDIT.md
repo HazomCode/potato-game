@@ -21,20 +21,26 @@ The runtime still requests relative URLs. All FPS imports now resolve the bundle
 | Map | Main floor in source units | Uniform scale | Inner perimeter in metres | Specific changes |
 | --- | ---: | ---: | --- | --- |
 | Arsenal | 0.17 | 0.69 | x ±35, z ±61 | Centered the long warehouse. Removed 144 helper triangles, retained both indoor atlases and adjusted the warm sun and haze. |
-| Cabin Ridge | −1.91 | 0.88 | x ±42, z ±41 | Aligned the grated floor and retained Debris and wall UVs. Removed 103 helper triangles. Selected a connected interior patrol area and added timber boundaries. |
+| Cabin Ridge | −1.91 | 0.88 | x ±42, z ±41 | Aligned the grated floor and retained the Debris atlas. Removed 103 helper triangles. Selected a connected interior patrol area and added timber boundaries. |
 | Town Hospital | 0 | 0.86 | x ±54, z ±47 | Removed 19 oversized helper triangles. Applied the authored offset and 2.1 × 2.4 atlas scale in Canvas. Added cool fill lights and concrete boundaries. |
 
-For all three maps, decode quantized attributes before scaling. Snap sub-18 mm floor discrepancies to zero, reject degenerate and repeated index triangles and lower the safety floor 25 mm below the authored floor. Keep authored UV islands intact. Scale added box UVs by each face's physical dimensions and wrap barrel sides twice. Group indexed geometry by material, region and orientation for culling. Only open wall batches receive double-sided shading.
+For all three maps, decode quantized attributes before scaling. Snap sub-18 mm floor discrepancies to zero, reject degenerate and repeated index triangles and lower the safety floor 25 mm below the authored floor. Preserve prop UVs and project new finishes onto selected architectural faces. Scale added box UVs by each face's physical dimensions and wrap barrel sides twice. Group indexed geometry by material, region and orientation for culling. Open walls and new two-sided architectural surfaces receive double-sided shading.
 
 A 2 m spatial index finds nearby faces. The movement sweep clips actual triangles against the actor's other two axes. Floor and ceiling queries use the same faces. The earlier 1.6 m cell-centre approximation is gone. Shots and line of sight test the rendered meshes. Perimeter boxes meet at the corners without overlapping lengths. The four 0.6 m thick, 8 m high walls and each crate and lid derive their collision dimensions from the same values as their geometry. Barrels use a 0.7 m wide bounding box for movement and the cylinder for shots.
 
 Each layout has six alternating cover positions, five supplies and five barrels on clear ground. Navigation filters disconnected patrol points and cover, and spawn scoring checks clear sightlines. Radar lines come from wall intersections at 1 m. Lighting uses map-specific fog, sunlight, hemisphere fill and quality-limited interior lights.
 
+## Sector artwork
+
+- `js/sector-art.js` contains the paint, trim and bilingual signs. It projects new finishes onto architectural faces in Arsenal, Cabin Ridge and Town Hospital while preserving their collision meshes. Signs sample the wall behind the panel and ceiling fixtures use face heights.
+- `js/streets.js` dresses the roads and gates in Dustline, Sector 9, Frostbite and Harbor. `js/settlement.js` applies the matching facade treatment. `js/shade.js` builds a ground mask from cover and wall sections. `drawSector` in `js/assets.js` renders the eight menu illustrations.
+
 ## Movement and gameplay
 
 - `js/settlement.js` builds hollow ground floors and Old Town's 164 m square layout. The four roof staircases lead to terraces. Tall facades above the ground floor remain scenery. The imported layouts keep their original meshes and openings.
 - `js/navigation.js` builds a graph of floor samples at multiple heights. Both sides share step, clearance and line-of-sight checks. An open doorway must be wide and tall enough for a standing character.
-- `js/squad.js` controls the two computer teammates. They regroup each wave. Their kills advance the wave and are tracked separately from player kills. Select Solo to disable them.
+- `js/patrol.js` samples connected routes independently for each side and favors different directions for nearby teammates. Sight requires an opponent in the view cone and within range, with clear sight through the scene and no intervening smoke. A failed sight check ends combat. Shooting rechecks sight and muzzle clearance.
+- `js/squad.js` controls two computer teammates. Each starts with 85 HP. Injuries and deaths persist through waves until a new deployment. The HUD shows both teammates even when they leave the player’s field of view. Their kills advance the wave and are tracked separately from player kills. Select Solo to disable them.
 - `data/config.json` holds health, limits, weapon definitions and scope powers. Use right click or E to aim, then Z, the wheel or the on-screen magnification button for PSG1. Tab or the radar opens the map.
 - [Audio replacement instructions](audio/weapons/README.md) cover the clip manifest and procedural fallback. The ten included WAV clips are original synthesized effects.
 
@@ -46,10 +52,11 @@ From this directory, run the checks with Node 24. Only the headless rendering te
 node tests/paths.mjs
 node tests/audio.mjs
 node tests/motion.mjs
+node tests/patrol.mjs
 node tests/shooting.mjs
 MISSING=1 node tests/shooting.mjs
 ```
 
-The tests render all eight maps through Canvas, revisit Arsenal, check model color spaces, exercise a thin wall and doorway, cast rays from both sides of sampled GLB walls and check 64 crate, lid and perimeter rays per GLB map. They simulate 960 movement ticks per deployment, check enemy and player overlap and verify teardown. Forced 404s deliberately log warnings.
+The patrol checks cover separation, target acquisition, occlusion, friendly damage, death and wave transitions. The motion checks verify gates, finishes, signs and traversable stairs. The tests render all eight maps through Canvas, revisit Arsenal, check model color spaces, exercise a thin wall and doorway, cast rays from both sides of sampled GLB walls and check 64 crate, lid and perimeter rays per GLB map. They simulate 960 movement ticks per deployment, check enemy and player overlap and verify teardown. Forced 404s deliberately log warnings.
 
-**Manual verification** remains for browser WebGL 2 lighting, shadow quality, close-wall aiming, pointer lock and frame time on integrated graphics. No asset replacement is required. The comparison branch must be merged into the Pages source branch to publish the changes.
+**Manual verification** remains for browser WebGL 2 lighting, shadow quality, close-wall aiming, pointer lock and frame time on integrated graphics. No asset replacement is required.

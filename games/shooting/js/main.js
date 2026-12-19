@@ -1,16 +1,16 @@
 // Potato Arcade | BLACKLINE
-import {icon,drawTitle,drawSector,createAssets,clamp} from "./assets.js?v=town-20261219";
-import {createRenderer} from "./renderer.js?v=town-20261219";
-import {createEngine} from "./engine.js?v=town-20261219";
-import {installEquipment} from "./equipment.js?v=town-20261219";
-import {Snd} from "./audio.js?v=town-20261219";
+import {icon,drawTitle,drawSector,createAssets,clamp} from "./assets.js?v=patrol-20261219";
+import {createRenderer} from "./renderer.js?v=patrol-20261219";
+import {createEngine} from "./engine.js?v=patrol-20261219";
+import {installEquipment} from "./equipment.js?v=patrol-20261219";
+import {Snd} from "./audio.js?v=patrol-20261219";
 
 const $=id=>document.getElementById(id);
 const show=(id,visible)=>$(id).classList.toggle("hidden",!visible);
 const read=(key,fallback)=>{try{return localStorage.getItem(key)??fallback;}catch{return fallback;}};
 const save=(key,value)=>{try{localStorage.setItem(key,String(value));}catch{}};
 let lang=read("hub_lang","ar")==="en"?"en":"ar";
-const C=await fetch(new URL("../data/config.json?v=town-20261219",import.meta.url)).then(r=>{if(!r.ok)throw Error(r.status);return r.json();});
+const C=await fetch(new URL("../data/config.json?v=patrol-20261219",import.meta.url)).then(r=>{if(!r.ok)throw Error(r.status);return r.json();});
 const text=()=>C.strings[lang];
 const touch=matchMedia("(pointer:coarse)").matches||navigator.maxTouchPoints>0;
 const pref="blackline.";
@@ -163,6 +163,27 @@ function showHitmark(head,kill){
   h.className=kill?"kill":head?"head":"";
   G.hitmarkT=kill?.34:.18;
 }
+const roster=Array.from({length:C.squad.size},()=>{
+  const row=document.createElement("div");
+  row.innerHTML="<b></b><span><i></i></span><strong></strong>";
+  $("squadVitals").appendChild(row);
+  return row;
+});
+function updateRoster(){
+  const l=text();
+  $("squadVitals").hidden=!G.squad;
+  if(!G.squad)return;
+  roster.forEach((row,i)=>{
+    const unit=game.allies[i];
+    if(!unit)return;
+    const hp=Math.ceil(unit.hp),state=lang+hp;
+    if(row.dataset.state===state)return;
+    row.dataset.state=state;row.classList.toggle("fallen",unit.dead);
+    row.firstChild.textContent=l.teamNames[i]||"A"+(i+1);
+    row.querySelector("i").style.transform="scaleX("+hp/unit.maxHp+")";
+    row.lastChild.textContent=unit.dead?l.fallen:hp;
+  });
+}
 function updateScoreHUD(){
   $("waveNum").innerHTML=G.wave+"<small>"+(G.endless?" ∞":" / "+G.totalWaves)+"</small>";
   $("scoreNum").textContent=G.score.toLocaleString("en-US");
@@ -194,6 +215,7 @@ function refreshWeaponHUD(full){
 }
 let lastObjective="";
 function updateHUD(dt){
+  updateRoster();
   $("hpNum").textContent=Math.ceil(P.hp);
   $("hpNum").className=P.hp<C.player.lowHealth?"low":"";
   $("hpBar").className="bar"+(P.hp<C.player.lowHealth?" low":"");

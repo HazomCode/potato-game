@@ -2,11 +2,11 @@
 import {$} from "./canvas.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
-import {createAssets,THREE as T,mulberry} from "../js/assets.js?v=town-20261219";
-import {installEquipment,loadModel} from "../js/equipment.js?v=town-20261219";
-import {createRenderer} from "../js/renderer.js?v=town-20261219";
-import {createEngine} from "../js/engine.js?v=town-20261219";
-import {terrainIndex} from "../js/terrain.js?v=town-20261219";
+import {createAssets,THREE as T,mulberry} from "../js/assets.js?v=patrol-20261219";
+import {installEquipment,loadModel} from "../js/equipment.js?v=patrol-20261219";
+import {createRenderer} from "../js/renderer.js?v=patrol-20261219";
+import {createEngine} from "../js/engine.js?v=patrol-20261219";
+import {terrainIndex} from "../js/terrain.js?v=patrol-20261219";
 
 Math.random=mulberry(123);
 const C=JSON.parse(fs.readFileSync(new URL("../data/config.json",import.meta.url)));

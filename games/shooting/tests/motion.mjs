@@ -2,10 +2,10 @@
 import {$} from "./canvas.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
-import {createAssets,THREE as T,mulberry} from "../js/assets.js?v=town-20261219";
-import {installEquipment} from "../js/equipment.js?v=town-20261219";
-import {createRenderer} from "../js/renderer.js?v=town-20261219";
-import {createEngine} from "../js/engine.js?v=town-20261219";
+import {createAssets,THREE as T,mulberry} from "../js/assets.js?v=patrol-20261219";
+import {installEquipment} from "../js/equipment.js?v=patrol-20261219";
+import {createRenderer} from "../js/renderer.js?v=patrol-20261219";
+import {createEngine} from "../js/engine.js?v=patrol-20261219";
 
 Math.random=mulberry(123);
 const C=JSON.parse(fs.readFileSync(new URL("../data/config.json",import.meta.url)));
@@ -21,10 +21,24 @@ for(const i of [7,0,1,2,3,4,5,6]){
   game.deploy(i,1,false);
   assert.equal(allies.length,0);
   const nav=game.navigation;
+  assert.ok(W.shade?.data,"contact shade "+m.id);
+  if(m.glb){
+    for(const kind of ["floor","wall","roof"]){
+      assert.ok(W.occluders.some(o=>o.material.name==="district-"+kind),m.id+" "+kind);
+    }
+    assert.ok(W.group.children.filter(o=>o.name==="district-sign").length>=3,m.id+" signs");
+  }else if(m.id!=="town"){
+    const piers=W.colliders.filter(c=>c.tag==="pier");
+    assert.equal(piers.length,2);
+    for(const c of piers){
+      const overlap=W.colliders.find(q=>q!==c&&q.bottom<1.9&&q.maxX>c.minX&&q.minX<c.maxX&&q.maxZ>c.minZ&&q.minZ<c.maxZ);
+      assert.ok(!overlap,m.id+" gate overlaps "+overlap?.tag);
+    }
+  }
   game.clearEnemies();G.spawnQueue=[];P.hp=10000;
   // Leave the wave active while testing the player's controller.
   const guard=game.spawnEnemy("rifleman");
-  guard.perceiveT=999;guard.state="investigate";guard.lastKnown.copy(guard.pos);
+  guard.perceiveT=999;
   let entries=0;
   for(const {x,z,w,d} of W.rooms){
     const center=new T.Vector3(x,0,z);
@@ -47,11 +61,12 @@ for(const i of [7,0,1,2,3,4,5,6]){
     const bottom=new T.Vector3(cx-dx*(l+1),0,cz-dz*(l+1));
     const top=new T.Vector3(cx+dx*(l+1.45),r.height,cz+dz*(l+1.45));
     const e=game.spawnEnemy("rifleman");
-    e.perceiveT=999;e.pos.copy(bottom);e.lastKnown.copy(top);
+    e.perceiveT=999;e.pos.copy(bottom);e.waypoint=top;
     assert.ok(nav.route(bottom,top).length>0);
-    tick(240);
+    for(let t=0;t<370&&e.pos.y<r.height-.01;t++)tick(1);
     assert.ok(Math.abs(e.pos.y-r.height)<.08,m.id+" NPC climb "+e.pos.toArray());
-    e.state="investigate";e.lastKnown.copy(bottom);e.routeT=0;tick(240);
+    e.waypoint=bottom;e.routeT=0;
+    for(let t=0;t<370&&e.pos.y>.08;t++)tick(1);
     assert.ok(e.pos.y<.12,m.id+" NPC descent "+e.pos.toArray());
     P.pos.copy(bottom);P.yaw=Math.atan2(-dx,-dz);P.vel.set(0,0,0);
     P.grounded=true;P.vy=0;input.keys.KeyW=true;tick(Math.round((2*l+2.45)*60/C.movement.walk));input.keys.KeyW=false;
@@ -67,8 +82,8 @@ for(const i of [7,0,1,2,3,4,5,6]){
       const start=path.find(p=>p.y<.15);
       if(!start||start.distanceTo(P.pos)<2||start.distanceTo(cell.p)>9||count>=15)continue;
       const e=game.spawnEnemy("rifleman");
-      e.perceiveT=999;e.pos.copy(start);e.lastKnown.copy(cell.p);count++;
-      tick(240);
+      e.perceiveT=999;e.pos.copy(start);e.waypoint=cell.p;count++;
+      for(let t=0;t<480&&e.waypoint===cell.p&&e.pos.y<1.01;t++)tick(1);
       if(e.pos.y>1)climbed++;
       game.clearEnemies();
     }

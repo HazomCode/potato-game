@@ -1,9 +1,9 @@
-import {groundShade,shadePixels} from "./shade.js?v=town-20261219";
-import {planOf,drawPlan} from "./plan.js?v=town-20261219";
+import {groundShade,shadePixels} from "./shade.js?v=patrol-20261219";
+import {planOf,drawPlan} from "./plan.js?v=patrol-20261219";
 // World rendering, lighting, effects pools, animation and HUD canvases.
-import {THREE, clamp, lerp, damp, rand, pick, TAU, mulberry} from "./assets.js?v=town-20261219";
-import {reachWeapon} from "./equipment.js?v=town-20261219";
-import {Snd} from "./audio.js?v=town-20261219";
+import {THREE, clamp, lerp, damp, rand, pick, TAU, mulberry} from "./assets.js?v=patrol-20261219";
+import {reachWeapon} from "./equipment.js?v=patrol-20261219";
+import {Snd} from "./audio.js?v=patrol-20261219";
 
 export function createRenderer(C, A, $, quality, text) {
   const {W, M, TEX, cached, flat, glowSprite, layouts, models, finalizeWindows, release}=A;
@@ -147,7 +147,7 @@ export function createRenderer(C, A, $, quality, text) {
     W.shade=null;W.plan=null;W.rooms=[];W.roads=[];
     W.radarEdges=null;W.selectSpawn=null;W.terrain=null;W.groundMesh=null;W.def=null;scene.fog=null;
     W.group=null; W.colliders=[]; W.ramps=[]; W.occluders=[]; W.barrels=[]; W.pickups=[];
-    W.waypoints=[]; W.covers=[]; W.animated=[]; W.windowXf={lit:[],dark:[]};
+    W.waypoints=[]; W.patrolPoints=[]; W.covers=[]; W.animated=[]; W.windowXf={lit:[],dark:[]};
     W.colliderGrid=null; W.glbStats=null; W.particles=null;
   }
   function buildMap(def){
@@ -173,7 +173,7 @@ export function createRenderer(C, A, $, quality, text) {
     const ground=flat(0,0,groundSize,groundSize,gmat,{y:def.glb?-.025:0});
     ground.name="ground"; W.groundMesh=ground;
     layouts[def.id]();
-    if(!def.glb)W.shade=groundShade(THREE,W,renderer.shadowMap.enabled,renderer.cpu);
+    W.shade=groundShade(THREE,W,renderer.shadowMap.enabled,renderer.cpu);
     W.plan=planOf(W);radarT=0;
     A.buildColliderIndex?.();
     const shadowExtent=def.glb?38:Math.min(78,Math.max(50,W.bounds+8));

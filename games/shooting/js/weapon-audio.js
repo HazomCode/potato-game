@@ -1,4 +1,4 @@
-import {clips} from "../audio/weapons/manifest.js?v=town-20261219";
+import {clips} from "../audio/weapons/manifest.js?v=patrol-20261219";
 
 export function weaponAudio(sound){
   const cache=new Map(),ctx=sound.ctx;

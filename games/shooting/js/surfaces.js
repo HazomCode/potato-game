@@ -1,6 +1,6 @@
 // Each runtime sheet contains 3 x 2 tiles in the order below. Crop once so
 // Three can repeat the tiles independently without sampling adjacent surfaces.
-import {THREE as T} from "./assets.js?v=town-20261219";
+import {THREE as T} from "./assets.js?v=patrol-20261219";
 
 const tiles=["gunmetal","walnut","olive-paint","desert-fabric","rubber","concrete"];
 async function sheet(channel){

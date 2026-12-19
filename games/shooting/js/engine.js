@@ -1,8 +1,9 @@
-import {createSquad} from "./squad.js?v=town-20261219";
-import {buildRoutes} from "./navigation.js?v=town-20261219";
+import {createPatrol} from "./patrol.js?v=patrol-20261219";
+import {createSquad} from "./squad.js?v=patrol-20261219";
+import {buildRoutes} from "./navigation.js?v=patrol-20261219";
 // Fixed-step FPS simulation. Distances in metres, angles in radians, time in seconds.
-import {THREE,clamp,lerp,damp,rand,randi,pick,mulberry,TAU,angDiff} from "./assets.js?v=town-20261219";
-import {Snd} from "./audio.js?v=town-20261219";
+import {THREE,clamp,lerp,damp,rand,randi,pick,mulberry,TAU,angDiff} from "./assets.js?v=patrol-20261219";
+import {Snd} from "./audio.js?v=patrol-20261219";
 
 export function createEngine(C,A,V,ui){
   const {movement:PM,ai:AI,combat:B,player:stats,scoring:score,difficulties:DIFFS,enemies:ENEMY_TYPES}=C;
@@ -151,8 +152,10 @@ export function createEngine(C,A,V,ui){
     }
   }
   let nav;
+  const nearest=p=>nav.nearest(p,true).p;
+  const patrol=createPatrol({C,W,G,rand,pick,pursue,faceToward,nearest,hasLOS,obscured});
   const team=createSquad({C,P,G,enemies,A,V,THREE,Snd,rand,damp,clamp,
-    nearest:p=>nav.nearest(p,true).p,pursue,faceToward,hasLOS,obscured,damageEnemy});
+    nearest,patrol,steerMove,faceToward,hasLOS,damageEnemy});
   const {allies}=team;
   function targetChest(target,out){
     return target===P?playerChest(out):out.copy(target.pos).setY(target.pos.y+1.34-target.crouch*.34);
@@ -172,25 +175,20 @@ export function createEngine(C,A,V,ui){
   }
 
   function findSpawn(){
-    const [min,max]=AI.spawnDistance;
+    const min=AI.minSpawnDistance;
     let best=null,score=-Infinity;
-    const forward=new THREE.Vector3(-Math.sin(P.yaw),0,-Math.cos(P.yaw));
     for(const p of W.waypoints){
       const d=p.distanceTo(P.pos);
       if(d<min||allies.some(a=>!a.dead&&a.pos.distanceToSquared(p)<64)||enemies.some(e=>!e.dead&&e.pos.distanceToSquared(p)<18)) continue;
-      const facing=forward.dot(_v1.subVectors(p,P.pos).normalize());
-      const first=G.wave===1&&enemies.length===0;
-      const angle=first?facing*24:G.wave===1?facing*14:(facing<.55?7:0);
-      let s=angle-Math.abs(d-(first?AI.contactDistance:(min+max)/2))+rand(0,10);
-      if(first&&facing>.65&&hasLOS(playerChest(_v2),_v3.copy(p).setY(1.4))) s+=40;
+      // Spread the new wave around the map, without aiming spawns at the camera.
+      let s=rand(0,16);
+      for(const e of enemies)if(!e.dead&&e.pos.distanceToSquared(p)<225)s-=12;
       if(s>score){score=s; best=p;}
     }
     return best||W.waypoints.reduce((a,b)=>a.distanceTo(P.pos)>b.distanceTo(P.pos)?a:b);
   }
   /* ============================ ENEMIES: TACTICAL AI ============================ */
-  /* A finite state machine — PATROL → INVESTIGATE → COMBAT ⇄ COVER — with
-     field-of-view raycast perception, hearing, flanking, cover breaks,
-     burst discipline and squad alerting. */
+  // PATROL -> COMBAT <-> COVER. Losing the target restores independent patrol.
   function spawnEnemy(type){
     const def=ENEMY_TYPES[type], diff=DIFFS[G.diff];
     const model=buildSoldier(type);
@@ -201,17 +199,13 @@ export function createEngine(C,A,V,ui){
     scene.add(model.root);
     const e={ type, def, model, pos:model.root.position, yaw:rand(0,TAU),
       hp:def.hp*diff.hp, maxHp:def.hp*diff.hp, state:"patrol",
-      waypoint:pick(W.waypoints), lastKnown:best.clone(), see:false, alerted:false,
+      waypoint:null, lastKnown:best.clone(), see:false, alerted:false,
       perceiveT:rand(0,.15), reaction:0, burstLeft:0, fireT:0, burstT:rand(.3,1),
       strafeDir:Math.random()<.5?-1:1, strafeT:rand(1.5,4), flank:rand(-1,1),
       coverT:rand(5,11), coverSpot:null, coverWait:0, lookT:0, phase:rand(0,TAU),
       speedCur:0, aim:0, crouch:0, flashT:0, stagger:0, dead:false, deathT:0,
-      muzzleT:0, stuckT:0, lastPos:best.clone(), distToPlayer:99 };
-    e.routeT=0; e.searchT=0;
-    e.yaw=Math.atan2(P.pos.x-best.x,P.pos.z-best.z);
-    e.state="investigate";
-    e.lastKnown.copy(P.pos);
-    e.relayAt=G.time+AI.radioDelay;
+      muzzleT:0, stuckT:0, opponent:null };
+    e.routeT=0;
     model.hit.forEach(m=>m.userData.enemy=e);
     enemies.push(e);
     return e;
@@ -222,53 +216,25 @@ export function createEngine(C,A,V,ui){
     enemies.length=0;
   }
 
-  function alertEnemy(e,where,hard){
-    e.lastKnown.copy(where); e.alerted=true;
-    if(e.state==="patrol") e.state=hard?"combat":"investigate";
-    if(hard&&e.state==="investigate") e.state="combat";
-  }
-
-  function alertByNoise(pos,radius){
-    for(const e of enemies){
-      if(e.dead) continue;
-      if(e.pos.distanceTo(pos)<radius) alertEnemy(e,pos,e.pos.distanceTo(pos)<radius*.55);
-    }
-  }
-
   function perceive(e){
-    const eye=_v1.set(e.pos.x,e.pos.y+1.66*e.def.scale,e.pos.z);
-    const chest=playerChest(_v2);
-    const dist=eye.distanceTo(chest);
-    e.distToPlayer=dist;
-
-    const sightRange=W.def.sight;
-    if(P.noise>dist&&!e.see) alertEnemy(e,P.pos,false);
-    // In a wave, periodic coarse sector orders bring stragglers back into play.
-    if(!e.see&&G.time>=e.relayAt){
-      e.relayAt=G.time+AI.radioDelay;
-      alertEnemy(e,nav.nearest(P.pos.clone().add(_v4.set(rand(-3,3),0,rand(-3,3))),true).p,false);
-    }
-    let opponent=null,best=sightRange;
+    const eye=_v1.copy(e.pos).setY(e.pos.y+1.62*e.def.scale-e.crouch*.34);
+    let opponent=null,best=Infinity;
     for(const target of [P,...allies]){
       if(target.dead)continue;
-      const center=targetChest(target,_v2),range=eye.distanceTo(center);
-      if(range>=sightRange||range-(target===e.opponent?2:0)>=best)continue;
-      const facing=Math.atan2(center.x-eye.x,center.z-eye.z);
-      const fov=e.alerted?AI.alertAngle:AI.visionAngle;
-      if(range>=AI.nearVision&&Math.abs(angDiff(facing,e.yaw))>=fov)continue;
-      if(!obscured(eye,center)&&hasLOS(eye,center)){
-        opponent=target;best=range-(target===e.opponent?2:0);
-      }
+      const center=targetChest(target,_v2),priority=eye.distanceTo(center)-(target===e.opponent?2:0);
+      if(priority>=best||!patrol.visible(e,eye,center,W.def.sight))continue;
+      opponent=target;best=priority;
     }
-    const see=!!opponent;
-    if(see && e.opponent!==opponent){
-      e.reaction=DIFFS[G.diff].reaction*rand(.75,1.3)*(e.alerted?.65:1);
-      // the squad hears the contact call
-      for(const o of enemies) if(o!==e&&!o.dead&&o.pos.distanceTo(e.pos)<AI.squadRadio) alertEnemy(o,opponent.pos,false);
+    if(!opponent){
+      if(e.state!=="patrol")patrol.reset(e);
+      return;
     }
-    e.see=see;e.opponent=opponent;
-    if(see){ e.lastKnown.copy(opponent.pos); e.alerted=true;
-      if(e.state==="patrol"||e.state==="investigate") e.state="combat"; }
+    if(e.opponent!==opponent){
+      e.reaction=DIFFS[G.diff].reaction*rand(.75,1.3);
+      e.burstLeft=0;e.state="combat";e.coverSpot=null;e.path=null;
+    }
+    e.see=e.alerted=true;e.opponent=opponent;
+    e.lastKnown.copy(opponent.pos);
   }
 
   function steerMove(e,dirX,dirZ,speed,dt,routed=false){
@@ -298,7 +264,7 @@ export function createEngine(C,A,V,ui){
     if(before.distanceTo(e.pos)<e.speedCur*dt*.25 && e.speedCur>1){
       e.stuckT+=dt;
       if(e.stuckT>.7){ e.routeT=0; e.stuckT=0; e.strafeDir*=-1; e.flank=rand(-1.3,1.3);
-        if(e.state==="patrol") e.waypoint=pick(W.waypoints); }
+        if(e.state==="patrol")e.waypoint=null; }
     } else e.stuckT=0;
     return Math.atan2(dirX,dirZ);
   }
@@ -336,7 +302,8 @@ export function createEngine(C,A,V,ui){
     // The last perception sample may be stale. Verify both eyes and muzzle
     // at the instant of the shot, including when the muzzle clips through cover.
     const eye=e.pos.clone().setY(e.pos.y+1.6*e.def.scale-e.crouch*.34);
-    if(obscured(eye,chest)||!hasLOS(eye,chest)||!hasLOS(eye,from)||!hasLOS(from,chest)){
+    if(!patrol.visible(e,eye,chest,Math.min(AI.fireRange,W.def.sight))||!hasLOS(eye,from)||!hasLOS(from,chest)||
+       Math.cos(e.yaw-Math.atan2(chest.x-eye.x,chest.z-eye.z))<.976){
       e.burstLeft=0; e.strafeT=0;return;
     }
     if(enemies.some(o=>{
@@ -386,7 +353,7 @@ export function createEngine(C,A,V,ui){
 
     if(hit&&!obstacle){
       const damage=e.def.dmg*diff.dmg*rand(.8,1.2)*Math.min(1,AI.openingDamage+(G.wave-1)*AI.damageGrowth);
-      if(victim!==P){team.wound(victim,damage,e.pos);return;}
+      if(victim!==P){team.wound(victim,damage);return;}
       damagePlayer(damage,e.pos);
       if(e.def.push) applyPlayerImpulse(_v1.x*e.def.push,0,_v1.z*e.def.push);
     }
@@ -397,7 +364,7 @@ export function createEngine(C,A,V,ui){
     const m=e.model;
 
     if(e.dead){ V.animateSoldier(e,dt,t,0,0);return; }
-    if(e.state==="cover"&&G.time>e.coverDeadline){e.state="investigate";e.coverSpot=null;}
+    if(e.state==="cover"&&G.time>e.coverDeadline){e.state="combat";e.coverSpot=null;}
     e.perceiveT-=dt;
     if(e.perceiveT<=0){ e.perceiveT=rand(...AI.perception); perceive(e); }
     if(e.muzzleT>0){ e.muzzleT-=dt; if(e.muzzleT<=0) m.flash.visible=false; }
@@ -405,30 +372,16 @@ export function createEngine(C,A,V,ui){
     e.stagger=Math.max(0,e.stagger-dt*3.2);
     const diff=DIFFS[G.diff];
     const run=e.def.speed*diff.speed;
-    if(e.opponent?.dead){e.see=false;e.opponent=null;e.perceiveT=0;}
-    const focus=e.opponent?.pos||e.lastKnown;
+    if(e.opponent?.dead){patrol.reset(e);e.perceiveT=0;}
+    const focus=e.lastKnown;
     const dist=e.pos.distanceTo(focus);
     let moveYaw=null, wantAim=0, wantCrouch=0;
     e.strafeT-=dt;
     if(e.strafeT<=0){ e.strafeT=rand(1.6,4.2); e.strafeDir*=-1; e.flank=rand(-1,1); }
 
     if(e.state==="patrol"){
-      if(!e.waypoint||e.pos.distanceTo(e.waypoint)<2.2) e.waypoint=pick(W.waypoints);
-      if(e.waypoint){
-        moveYaw=pursue(e,e.waypoint,run*.42,dt);
-        if(moveYaw!==null) faceToward(e,moveYaw,dt,2.4);
-      }
-    } else if(e.state==="investigate"){
-      const d=Math.hypot(e.pos.x-e.lastKnown.x,e.pos.z-e.lastKnown.z);
-      if(d>.85||Math.abs(e.pos.y-e.lastKnown.y)>.12){
-        moveYaw=pursue(e,e.lastKnown,run*.78,dt);
-        if(moveYaw!==null) faceToward(e,moveYaw,dt,3.2);
-        wantAim=.55;
-      } else {
-        e.speedCur=damp(e.speedCur,0,7,dt); wantAim=.7;
-        e.lookT+=dt; faceToward(e,e.yaw+Math.sin(e.lookT*1.5)*1.4,dt,1.6);
-        if(e.lookT>AI.searchTime){ e.lookT=0; e.state="patrol"; e.alerted=false; }
-      }
+      patrol.roam(e,enemies,run*.74,dt);
+      wantAim=.24;
     } else if(e.state==="cover"){
       wantAim=.35;
       if(!e.coverSpot){ e.state="combat"; }
@@ -469,11 +422,6 @@ export function createEngine(C,A,V,ui){
         if(e.stagger>.35) speed*=.25;
         if(Math.abs(goal.y-e.pos.y)>1.4&&dist>pref)pursue(e,goal,speed,dt);
         else steerMove(e,mx,mz,speed,dt);
-      } else {
-        if(d>1.5||Math.abs(e.pos.y-goal.y)>.12){
-          moveYaw=pursue(e,goal,run*.94,dt);
-          if(moveYaw!==null) faceToward(e,moveYaw,dt,3.6);
-        } else { e.state="investigate"; e.lookT=0; }
       }
     }
 
@@ -509,7 +457,7 @@ export function createEngine(C,A,V,ui){
     if(part!=="head"&&e.def.armor) d*=e.def.armor;
     e.hp-=d; e.flashT=1;e.lastWound=G.time;
     e.stagger=Math.min(1,e.stagger+(part==="head"?.75:.42));
-    alertEnemy(e,opts.ally?.pos||P.pos,true);
+    e.perceiveT=0;
     if(e.state==="cover"&&Math.random()<.5) e.coverWait=Math.min(e.coverWait,.4);
     if(e.hp>0) return false;
     e.dead=true; e.deathT=0;
@@ -535,10 +483,10 @@ export function createEngine(C,A,V,ui){
 
   // Player controller: acceleration, jump buffer, ledges, step and eye smoothing.
   Object.assign(P,{ slideT:0, slideX:0, slideZ:0, coyote:0, jumpBuf:0, jumpHold:0, jumping:false,
-    stepOff:0, mantle:null, mantleCool:0, crouchPrev:false, noise:0, rcPitch:0, rcYaw:0, tilt:0, airT:0 });
+    stepOff:0, mantle:null, mantleCool:0, crouchPrev:false, rcPitch:0, rcYaw:0, tilt:0, airT:0 });
   function resetPlayerPhysics(){
     Object.assign(P,{ slideT:0, coyote:0, jumpBuf:0, jumpHold:0, jumping:false, stepOff:0, mantle:null,
-      mantleCool:0, crouchPrev:false, noise:0, rcPitch:0, rcYaw:0, tilt:0, airT:0 });
+      mantleCool:0, crouchPrev:false, rcPitch:0, rcYaw:0, tilt:0, airT:0 });
   }
 
   function applyPlayerImpulse(ix,iy,iz){
@@ -665,7 +613,7 @@ export function createEngine(C,A,V,ui){
             const impact=-P.vy;
             ny=sup; P.grounded=true; P.vy=0; P.jumping=false;
             P.landDip=Math.min(.26,impact*.021);
-            if(impact>3.5){ Snd.land(); P.noise=Math.max(P.noise,impact>8?15:9); }
+            if(impact>3.5) Snd.land();
             if(impact>PM.fallThreshold) damagePlayer((impact-PM.fallThreshold)*(P.crouch?5:7),null);
             addShake(Math.min(.25,impact*.014));
             if(impact>7&&crouchHeld&&hSpeed0>4){ P.vel.x*=1.08; P.vel.z*=1.08; }    // roll out of it
@@ -692,10 +640,6 @@ export function createEngine(C,A,V,ui){
       P.stepAcc+=hSpeed*dt;
       if(P.stepAcc>(P.sprinting?3.4:2.7)){ P.stepAcc=0; Snd.step(P.sprinting,W.def.surface); }
     } else P.bobAmp=damp(P.bobAmp,0,6,dt);
-
-    // how loud are we? (the AI listens)
-    const noiseTarget=P.slideT>0?PM.slideNoise:P.sprinting?PM.sprintNoise:P.crouch?(hSpeed>.6?PM.crouchNoise:0):(hSpeed>.6?PM.walkNoise:0);
-    P.noise=Math.max(noiseTarget,P.noise-dt*30);
 
     if(G.time-P.lastDamage>stats.regenDelay&&P.hp>0&&P.hp<stats.regenCap) P.hp=Math.min(stats.regenCap,P.hp+stats.regen*dt);
 
@@ -854,6 +798,11 @@ export function createEngine(C,A,V,ui){
       const d=e.pos.distanceTo(p);
       if(d<R&&hasLOS(p,_v1.copy(e.pos).setY(e.pos.y+1))) damageEnemy(e,lerp(190,26,d/R),"body",p,null,{blast:true});
     }
+    for(const a of allies){
+      if(a.dead)continue;
+      const d=a.pos.distanceTo(p);
+      if(d<R&&hasLOS(p,targetChest(a,_v2)))team.wound(a,lerp(B.blastDamage,6,d/R));
+    }
     if(distP<R&&hasLOS(p,playerChest(_v2))){
       const force=B.blastForce*(1-distP/R), v=_v1.subVectors(P.pos,p).setY(0).normalize();
       applyPlayerImpulse(v.x*force,force*.48,v.z*force);
@@ -862,7 +811,6 @@ export function createEngine(C,A,V,ui){
     for(const o of W.barrels)
       if(o!==b&&o.alive&&o.explosive&&o.pos.distanceTo(p)<B.chainRadius)
         pendingBooms.push({barrel:o,t:rand(.09,.3)});
-    alertByNoise(p,60);
   }
   // Ballistics. Sweep each frame's full flight segment, including short final
   // segments. A bullet keeps the stats of the weapon which fired it.
@@ -1027,7 +975,6 @@ export function createEngine(C,A,V,ui){
           if(hit.object!==W.groundMesh) spawnDecal(hit.point,normal,.12);
         }
       }
-      alertByNoise(P.pos,w.noise);
       refreshWeaponHUD();
       return;
     }
@@ -1084,7 +1031,6 @@ export function createEngine(C,A,V,ui){
     P.kickR=Math.min(.16,P.kickR+w.kick*1.5);
     addShake(w.shake??.28);
 
-    alertByNoise(P.pos,w.noise);
     if(!w.mag) P.autoReload=B.reloadDelay;
     refreshWeaponHUD();
   }
@@ -1152,7 +1098,6 @@ export function createEngine(C,A,V,ui){
 
   function startWave(n){
     G.wave=n; G.waveKills=0;
-    team.assemble();
     G.spawnQueue=waveComposition(n);
     G.waveSize=G.spawnQueue.length;
     G.spawnTimer=rand(...director.spawnGap); G.intermission=0;
@@ -1254,6 +1199,7 @@ export function createEngine(C,A,V,ui){
     nav=buildNavigation(true);
     G.state="playing"; V.rig.visible=true;
     V.poseWeapon(P,0,0,currentSpread());
+    team.assemble();
     startWave(1);
     refreshWeaponHUD(true);
   }

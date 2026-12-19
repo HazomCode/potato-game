@@ -523,3 +523,16 @@ body.touch #hpNumRow{gap:6px}
   .mission h1{text-align:start}
   .mission h2{margin:var(--gap) 0 4px}
 }
+#squadVitals:not([hidden]){display:grid;gap:4px;border-top:1px solid var(--line);margin-top:5px;padding:6px 0 1px}
+#squadVitals>div{display:grid;align-items:center;grid-template-columns:auto 1fr auto;gap:7px;color:#82e7f8;font:600 12px/1.2 var(--sans);letter-spacing:0}
+#squadVitals b{min-width:3em}
+#squadVitals span{height:4px;background:#83e6ff38}
+#squadVitals i{display:block;height:100%;background:currentColor;transform-origin:left}
+#squadVitals strong{font-variant-numeric:tabular-nums}
+#squadVitals .fallen{color:#ec927d}
+@media(max-width:960px),(max-height:590px){
+  #squadVitals:not([hidden]){padding-top:3px;gap:3px;margin-top:3px}
+  #squadVitals>div{font-size:10px;gap:4px}
+  #squadVitals span{min-width:23px;height:3px}
+}
+@media(max-width:610px) and (orientation:portrait){body:has(#squadVitals:not([hidden])) #objective{top:calc(env(safe-area-inset-top) + 142px)}}

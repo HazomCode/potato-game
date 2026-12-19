@@ -7,7 +7,16 @@ export function groundShade(T,W,hardware,cpu){
   const [a,b,c]=W.def.sun[2],dx=-a/Math.max(.45,b),dz=-c/Math.max(.45,b);
   g.translate(size/2,size/2);g.scale(k,k);
   g.fillStyle="#131c2c";
+  // The imported sectors are indoors. Short contact shadows around the
+  // actual wall cross sections preserve doorways in the floor mask.
+  if(W.def.glb&&W.radarEdges){
+    g.strokeStyle="#131c2c";g.lineCap="round";g.beginPath();
+    for(const [x,z,u,v] of W.radarEdges){g.moveTo(x,z);g.lineTo(u,v);}
+    g.globalAlpha=.34;g.lineWidth=1.32;g.stroke();
+    g.globalAlpha=.82;g.lineWidth=.47;g.stroke();g.globalAlpha=1;
+  }
   function cast(x,z,w,d,h){
+    if(W.def.glb)h=Math.min(.45,h*.19);
     const u=dx*h,v=dz*h;
     if(u<0){x+=w;w=-w;}if(v<0){z+=d;d=-d;}
     g.beginPath();g.moveTo(x,z);g.lineTo(x+w,z);g.lineTo(x+w+u,z+v);
@@ -31,7 +40,7 @@ export function groundShade(T,W,hardware,cpu){
   const map=new T.CanvasTexture(out);map.colorSpace=T.SRGBColorSpace;
   const mat=new T.MeshBasicMaterial({transparent:true,map,opacity:hardware?.12:.4,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
   const plane=new T.Mesh(new T.PlaneGeometry(extent,extent),mat);
-  plane.position.y=.078;plane.rotation.x=-Math.PI/2;plane.renderOrder=2;W.group.add(plane);
+  plane.position.y=W.def.glb?.016:.078;plane.rotation.x=-Math.PI/2;plane.renderOrder=2;W.group.add(plane);
   return plane;
 }
 

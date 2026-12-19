@@ -41,11 +41,7 @@
     "slideStop": 3.1,
     "ledgeGrabTime": 0.26,
     "ledgeGrabRise": 0.16,
-    "ledgeCooldown": 0.5,
-    "sprintNoise": 17,
-    "walkNoise": 8,
-    "slideNoise": 13,
-    "crouchNoise": 2.5
+    "ledgeCooldown": 0.5
   },
   "player": {
     "health": 80,
@@ -97,19 +93,10 @@
     "radius": 0.36,
     "height": 1.8,
     "visionAngle": 1.25,
-    "alertAngle": 2.5,
-    "nearVision": 6.5,
-    "squadRadio": 17,
     "perception": [
       0.12,
       0.19
     ],
-    "spawnDistance": [
-      21,
-      43
-    ],
-    "searchTime": 3.4,
-    "radioDelay": 12,
     "fireRange": 52,
     "coverRange": 22,
     "coverCooldown": [
@@ -121,8 +108,8 @@
       2.6
     ],
     "maxPursuit": 9,
-    "contactDistance": 28,
-    "step": 0.49
+    "step": 0.49,
+    "minSpawnDistance": 21
   },
   "scoring": {
     "headshot": 75,
@@ -1677,7 +1664,12 @@
       "plan": "Full map",
       "squad": "Squad of 3",
       "changeTeam": "Switch between squad and solo",
-      "zoom": "Change zoom"
+      "zoom": "Change zoom",
+      "teamNames": [
+        "Faris",
+        "Salim"
+      ],
+      "fallen": "KIA"
     },
     "ar": {
       "hub": "العودة للألعاب",
@@ -1931,7 +1923,12 @@
       "plan": "الخريطة الكاملة",
       "squad": "فريق من ٣",
       "changeTeam": "تبديل اللعب الجماعي والفردي",
-      "zoom": "تغيير التكبير"
+      "zoom": "تغيير التكبير",
+      "teamNames": [
+        "فارس",
+        "سليم"
+      ],
+      "fallen": "سقط"
     }
   },
   "squad": {
@@ -1940,6 +1937,6 @@
     "damage": 15,
     "range": 37,
     "spread": 0.54,
-    "follow": 6
+    "patrolSpeed": 3.1
   }
 }

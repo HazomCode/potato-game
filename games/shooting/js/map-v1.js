@@ -1,9 +1,10 @@
+import {interiorKit,fitInterior} from "./sector-art.js?v=patrol-20261219";
 // All imported maps use one world transform, one owner and one set of
 // surfaces for rendering, movement, navigation and line of sight.
-import {THREE as T} from "./assets.js?v=town-20261219";
-import {parseOptimizedModel} from "./v1-loader.js?v=town-20261219";
-import {bakeGeometry,disposeSource} from "./model-assets.js?v=town-20261219";
-import {terrainIndex} from "./terrain.js?v=town-20261219";
+import {THREE as T} from "./assets.js?v=patrol-20261219";
+import {parseOptimizedModel} from "./v1-loader.js?v=patrol-20261219";
+import {bakeGeometry,disposeSource} from "./model-assets.js?v=patrol-20261219";
+import {terrainIndex} from "./terrain.js?v=patrol-20261219";
 
 let prepared=null;
 export async function prepareGlbMap(def,onProgress){
@@ -48,7 +49,7 @@ function recordRadarEdge(W,p,q,r){
 }
 
 function installGeometry(A,def,scene){
-  const {W}=A,retained=new Set();
+  const {W}=A,retained=new Set(),kit=interiorKit(T,A,def);
   scene.updateMatrixWorld(true);
   const bounds=new T.Box3().setFromObject(scene,true),center=bounds.getCenter(new T.Vector3());
   const scale=def.mapScale;
@@ -80,20 +81,22 @@ function installGeometry(A,def,scene){
       const wall=!decal&&Math.abs(normal.y)<.75;
       if(!decal)W.terrain.add(p,q,r);
       if(wall)recordRadarEdge(W,p,q,r);
-      const region=[Math.floor((p.x+q.x+r.x)/72),Math.floor((p.z+q.z+r.z)/72),wall].join(",");
-      if(!groups.has(region))groups.set(region,{wall,indices:[]});
+      const finish=decal?"":kit.classify(m.name,p,q,r,normal);
+      const region=[finish,Math.floor((p.x+q.x+r.x)/72),Math.floor((p.z+q.z+r.z)/72),wall].join(",");
+      if(!groups.has(region))groups.set(region,{wall,finish,indices:[]});
       groups.get(region).indices.push(u,v,w);
       W.glbStats.triangles++;
     }
     // The environment contains open wall sheets. Only their bucket needs
     // two-sided shading. Solid box props keep ordinary front-face winding.
     let wallMat;
-    for(const {wall,indices} of groups.values()){
-      const material=wall?(wallMat??=m.clone()):m;
+    for(const {wall,finish,indices} of groups.values()){
+      const material=finish?kit.mats[finish]:wall?(wallMat??=m.clone()):m;
       if(wall)material.side=T.DoubleSide;
       material.userData.kind="concrete";
       retained.add(material);
       const geometry=chunk(g,indices),mesh=new T.Mesh(geometry,material);
+      if(finish)kit.project(geometry,finish);
       mesh.userData.decal=decal;
       mesh.name=def.id+"-"+(wall?"wall":decal?"decal":"surface");
       mesh.castShadow=!decal&&(wall||geometry.boundingBox.max.y>.15);mesh.receiveShadow=true;
@@ -219,7 +222,7 @@ function placeObjects(A,def){
     const p=reserve(x,z,1.65);
     if(!p)continue;
     const [w,d]=i%2?[1.12,1.8]:[1.8,1.12],h=i%3===1?1.86:1.08;
-    box(A,p.x,p.z,w,h,d,A.M.wood,"crate");
+    box(A,p.x,p.z,w,h,d,A.M.crate,"crate");
     box(A,p.x,p.z,w,.09,d,A.M.metalDark,"cap",h);
     // Recessed straps remain inside the collision footprint.
     for(const side of [-1,1]){
@@ -271,5 +274,6 @@ export function installGlbMap(A,def){
   perimeter(A,def);
   A.buildColliderIndex();
   placeObjects(A,def);
+  if(scene)fitInterior(T,W);
   return W.glbStats;
 }

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
-import {clips} from "../audio/weapons/manifest.js?v=town-20261219";
-import {weaponAudio} from "../js/weapon-audio.js?v=town-20261219";
+import {clips} from "../audio/weapons/manifest.js?v=patrol-20261219";
+import {weaponAudio} from "../js/weapon-audio.js?v=patrol-20261219";
 const config=JSON.parse(fs.readFileSync(new URL("../data/config.json",import.meta.url)));
 let started=0;
 const ctx={

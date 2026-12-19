@@ -29,7 +29,9 @@ export function settlement(api){
   // and their sills/lintels are submitted to collisions and weapon raycasts.
   function shell(x,z,w,d,h,mat,o={}){
     const urban=!!o.trim,low=o.terrace,ceil=Math.min(h-.25,3.36);
-    const frame=o.trim||M.metalDark,lintel=o.bunker?2.24:2.62;
+    const street=W.street,lot=W.rooms.length;
+    if(street)mat=street.finishes[lot%4];
+    const frame=o.trim||(street?(lot%3===1?street.accent:street.trim):M.metalDark),lintel=o.bunker?2.24:2.62;
     const wall=(x,z,w,d,y,top,m=mat,tag="wall")=>{
       if(w>.001&&d>.001&&top>y)block(x,z,w,top-y,d,m,{y,tag});
     };
@@ -56,7 +58,7 @@ export function settlement(api){
           side(gap,u-r,0,lintel);side(u+r,edge,0,lintel);
           side(u-r,u+r,0,1.03);
           detail(dir*u,1.03,-.13,r*2+.14,.11,.56,M.concrete);
-          if(urban&&(across||Math.abs(x)<24)){
+          if((urban||street)&&(across||street||Math.abs(x)<24)){
             for(const j of [-1,1])detail(dir*u+j*(r+.27),1.83,.065,.5,1.55,.12,frame);
           }
         }else side(gap,edge,0,lintel);
@@ -64,6 +66,26 @@ export function settlement(api){
       }
       span(-edge,edge,lintel,ceil);
       detail(0,lintel+.07,-.15,gap*2+.32,.16,.5,frame);
+      if(street){
+        detail(0,ceil-.1,.035,len,.19,.17,frame);
+        for(const dir of [-1,1]){
+          detail(dir*(edge+gap)/2,.19,.015,edge-gap,.38,.07,frame);
+          detail(dir*(edge+gap)/2,.43,.018,edge-gap,.053,.085,street.ivory);
+        }
+        if((across?s*z:s*x)<0&&h>3.8){
+          const width=o.roller?5.25:3.6;
+          if(!(o.bunker&&across)){
+            detail(0,lintel+.22,.72,width,.14,1.6,frame);
+            detail(0,lintel+.085,1.51,width,.23,.09,frame);
+            for(let j=-3;j<=3;j++)detail(j*width/7,lintel+.08,1.56,width/15,.24,.028,street.ivory);
+            if(o.snow)detail(0,lintel+.32,.72,width,.1,1.6,M.snowCap);
+          }
+          const panel=new T.Mesh(cached("street-panel",()=>new T.PlaneGeometry(1,.25)),street.signs[lot%3]);
+          panel.scale.setScalar(o.bunker?2.9:3.7);
+          panel.position.set(x+(across?0:s*(w/2+.065)),o.bunker?2.86:3.49,z+(across?s*(d/2+.065):0));
+          panel.rotation.y=across?(s>0?0:Math.PI):s*Math.PI/2;W.group.add(panel);
+        }
+      }
       if(urban){
         detail(0,ceil-.11,.035,len,.18,.19,M.concrete);
         if(!across&&s*x<0&&h>5&&Math.abs(x)<27){

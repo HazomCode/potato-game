@@ -1,6 +1,6 @@
-import {weaponAudio} from "./weapon-audio.js?v=town-20261219";
+import {weaponAudio} from "./weapon-audio.js?v=patrol-20261219";
 // Web Audio lives in one gesture-unlocked context. All times are in seconds.
-import { clamp, rand } from "./assets.js?v=town-20261219";
+import { clamp, rand } from "./assets.js?v=patrol-20261219";
 /* ============================== AUDIO SYNTH ============================== */
 // Per-weapon samples with a procedural fallback and ambient effects.
 export const Snd = {

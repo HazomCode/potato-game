@@ -98,6 +98,19 @@ export function buildRoutes({THREE,W,AI,P,deploying,resetPlayer,headroomAt,colli
   W.waypoints=W.waypoints.filter(reachable);
   W.covers=W.covers.filter(c=>reachable(c.pos));
   if(!W.waypoints.length)W.waypoints=cells.filter(v=>v.linked).map(v=>v.p);
+  // A few connected upper landings and interiors supplement authored spawn points.
+  // Keep spawn and cover selection on their original, verified floor samples.
+  W.patrolPoints=[...W.waypoints];
+  for(const room of W.rooms){
+    const p=new THREE.Vector3(room.x,0,room.z),v=nearest(p,true);
+    if(v.p.distanceToSquared(p)<2)W.patrolPoints.push(v.p);
+  }
+  const landings=[];
+  for(const v of cells){
+    if(!v.linked||v.p.y<1.1||v.adj.length<6||landings.length>=24)continue;
+    if(landings.every(p=>p.distanceToSquared(v.p)>81))landings.push(v.p);
+  }
+  W.patrolPoints.push(...landings);
   function route(a,b){
     const from=nearest(a,true),to=nearest(b,true);
     search(from,to);
