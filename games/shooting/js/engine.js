@@ -1,5 +1,6 @@
-import {createPatrol} from "./patrol.js?v=patrol-20261219";
-import {createSquad} from "./squad.js?v=patrol-20261219";
+import {tickWeapon,recordNpcShot,hitReaction} from "./npc-motion.js?v=npc1";
+import {createPatrol} from "./patrol.js?v=npc1";
+import {createSquad} from "./squad.js?v=npc1";
 import {buildRoutes} from "./navigation.js?v=patrol-20261219";
 // Fixed-step FPS simulation. Distances in metres, angles in radians, time in seconds.
 import {THREE,clamp,lerp,damp,rand,randi,pick,mulberry,TAU,angDiff} from "./assets.js?v=patrol-20261219";
@@ -207,6 +208,7 @@ export function createEngine(C,A,V,ui){
       muzzleT:0, stuckT:0, opponent:null };
     e.routeT=0;
     model.hit.forEach(m=>m.userData.enemy=e);
+    V.animateSoldier(e,0,G.time,0,0);
     enemies.push(e);
     return e;
   }
@@ -226,12 +228,16 @@ export function createEngine(C,A,V,ui){
       opponent=target;best=priority;
     }
     if(!opponent){
-      if(e.state!=="patrol")patrol.reset(e);
+      // Stay down briefly on reaching cover, without tracking an unseen target.
+      if(e.state==="cover"&&e.coverSpot&&e.pos.distanceTo(e.coverSpot.pos)<=1.3&&e.coverWait>0){
+        e.opponent=null;e.see=false;e.burstLeft=0;
+      }else if(e.state!=="patrol")patrol.reset(e);
       return;
     }
     if(e.opponent!==opponent){
       e.reaction=DIFFS[G.diff].reaction*rand(.75,1.3);
-      e.burstLeft=0;e.state="combat";e.coverSpot=null;e.path=null;
+      e.burstLeft=0;e.path=null;
+      if(e.state!=="cover"){e.state="combat";e.coverSpot=null;}
     }
     e.see=e.alerted=true;e.opponent=opponent;
     e.lastKnown.copy(opponent.pos);
@@ -313,6 +319,7 @@ export function createEngine(C,A,V,ui){
       const u=delta.dot(aim)/aim.lengthSq();
       return u>0&&u<1&&delta.addScaledVector(aim,-u).lengthSq()<.26;
     }))return;
+    recordNpcShot(e);
     e.model.flash.visible=true; e.muzzleT=.05;
     e.model.flash.material.rotation=rand(0,TAU);
     e.model.flash.scale.setScalar(rand(.42,.68));
@@ -364,6 +371,7 @@ export function createEngine(C,A,V,ui){
     const m=e.model;
 
     if(e.dead){ V.animateSoldier(e,dt,t,0,0);return; }
+    tickWeapon(e,dt,P,Snd);
     if(e.state==="cover"&&G.time>e.coverDeadline){e.state="combat";e.coverSpot=null;}
     e.perceiveT-=dt;
     if(e.perceiveT<=0){ e.perceiveT=rand(...AI.perception); perceive(e); }
@@ -380,7 +388,7 @@ export function createEngine(C,A,V,ui){
     if(e.strafeT<=0){ e.strafeT=rand(1.6,4.2); e.strafeDir*=-1; e.flank=rand(-1,1); }
 
     if(e.state==="patrol"){
-      patrol.roam(e,enemies,run*.74,dt);
+      patrol.roam(e,enemies,Math.min(2.25,run*.74),dt);
       wantAim=.24;
     } else if(e.state==="cover"){
       wantAim=.35;
@@ -392,7 +400,10 @@ export function createEngine(C,A,V,ui){
         e.speedCur=damp(e.speedCur,0,9,dt); wantCrouch=1; wantAim=e.see?1:.5;
         faceToward(e,Math.atan2(focus.x-e.pos.x,focus.z-e.pos.z),dt,4);
         e.coverWait-=dt;
-        if(e.coverWait<=0||dist<6){ e.state="combat"; e.coverT=rand(...AI.coverCooldown); e.strafeDir*=-1; }
+        if(e.coverWait<=0||dist<6){
+          if(e.see)e.state="combat";else patrol.reset(e);
+          e.coverT=rand(...AI.coverCooldown);e.strafeDir*=-1;
+        }
       }
     } else {   /* combat */
       wantAim=e.see?1:.65;
@@ -425,10 +436,12 @@ export function createEngine(C,A,V,ui){
       }
     }
 
+    // Resolve the current wrist and muzzle before checking the line of fire.
+    V.animateSoldier(e,dt,t,wantAim,wantCrouch);
     /* trigger discipline */
-    if(G.time>=director.openingGrace&&e.see&&e.state!=="patrol"&&dist<AI.fireRange&&e.stagger<.6){
+    if(!e.reloadLeft&&e.rounds>0&&G.time>=director.openingGrace&&e.see&&e.state!=="patrol"&&dist<AI.fireRange&&e.stagger<.6){
       e.reaction-=dt;
-      if(e.reaction<=0){
+      if(e.reaction<=0&&e.aim>=.8){
         if(e.burstLeft>0){
           e.fireT-=dt;
           if(e.fireT<=0){ e.fireT=e.def.interval*rand(.9,1.18); e.burstLeft--; enemyShoot(e); }
@@ -448,7 +461,6 @@ export function createEngine(C,A,V,ui){
       const chest=_v2.copy(e.pos).setY(e.pos.y+1.35*e.def.scale-e.crouch*.34);
       e.marked=hasLOS(camera.position,chest);
     }else e.marked=false;
-    V.animateSoldier(e,dt,t,wantAim,wantCrouch);
   }
 
   function damageEnemy(e,dmg,part,point,normal,opts={}){
@@ -456,12 +468,12 @@ export function createEngine(C,A,V,ui){
     let d=dmg;
     if(part!=="head"&&e.def.armor) d*=e.def.armor;
     e.hp-=d; e.flashT=1;e.lastWound=G.time;
+    hitReaction(e,part,point||e.pos);
     e.stagger=Math.min(1,e.stagger+(part==="head"?.75:.42));
     e.perceiveT=0;
     if(e.state==="cover"&&Math.random()<.5) e.coverWait=Math.min(e.coverWait,.4);
     if(e.hp>0) return false;
     e.dead=true; e.deathT=0;
-    e.deathDir=opts.blast?(Math.random()<.5?-1:1):1;
     e.deathRoll=rand(-.35,.35);
     e.model.flash.visible=false;
     G.waveKills++;

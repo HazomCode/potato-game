@@ -27,18 +27,29 @@ export function createPatrol({C,W,G,rand,pick,pursue,faceToward,nearest,hasLOS,o
   function reset(unit){
     unit.state="patrol";unit.alerted=false;unit.see=false;
     unit.opponent=null;unit.coverSpot=null;unit.burstLeft=0;unit.burst=0;
-    unit.waypoint=null;unit.path=null;unit.routeT=0;unit.stuckT=0;
+    unit.guardUntil=0;unit.waypoint=null;unit.path=null;unit.routeT=0;unit.stuckT=0;
     unit.lastKnown.copy(unit.pos);
   }
   function roam(unit,peers,speed,dt){
+    if(unit.guardUntil>G.time){
+      unit.speedCur=0;
+      faceToward(unit,unit.guardYaw+.42*Math.sin((unit.guardUntil-G.time)*3.6),dt,1.5);
+      return;
+    }
     // A narrow doorway can be occupied by another guard. Avoid grinding
     // indefinitely against them or constantly retrying the same corner.
     if(unit.progressGoal!==unit.waypoint)unit.progressAt=0;
     if(!unit.waypoint||unit.waypoint.distanceToSquared(unit.pos)<.49||
        (unit.progressAt&&G.time>=unit.progressAt&&unit.anchor.distanceToSquared(unit.pos)<.45)){
+      const arrived=unit.waypoint&&unit.waypoint.distanceToSquared(unit.pos)<.49;
       unit.previous=unit.waypoint;
       unit.waypoint=destination(unit,peers);
       unit.path=null;unit.routeT=0;unit.progressAt=0;
+      if(arrived&&Math.abs(unit.pos.y-unit.previous.y)<.1){
+        unit.guardUntil=G.time+rand(.85,1.65);
+        unit.guardYaw=unit.yaw;
+        return;
+      }
     }
     if(!unit.progressAt||G.time>=unit.progressAt){
       unit.anchor??=unit.pos.clone();

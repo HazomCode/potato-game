@@ -2,7 +2,7 @@ import {groundShade,shadePixels} from "./shade.js?v=patrol-20261219";
 import {planOf,drawPlan} from "./plan.js?v=patrol-20261219";
 // World rendering, lighting, effects pools, animation and HUD canvases.
 import {THREE, clamp, lerp, damp, rand, pick, TAU, mulberry} from "./assets.js?v=patrol-20261219";
-import {reachWeapon} from "./equipment.js?v=patrol-20261219";
+import {animateSoldier} from "./npc-motion.js?v=npc1";
 import {Snd} from "./audio.js?v=patrol-20261219";
 
 export function createRenderer(C, A, $, quality, text) {
@@ -449,100 +449,6 @@ export function createRenderer(C, A, $, quality, text) {
     w.mag=w.magSize; w.ammo=w.reserve;
   });
 
-  function animateSoldier(e,dt,t,wantAim,wantCrouch){
-    const m=e.model;
-    if(e.dead){
-      e.deathT+=dt;
-      const fall=clamp(e.deathT/.62,0,1);
-      const ease=1-Math.pow(1-fall,2.2);
-      m.body.rotation.x=-ease*Math.PI/2*e.deathDir;
-      m.body.rotation.z=e.deathRoll*ease;
-      m.body.position.y=Math.sin(fall*Math.PI)*.1-ease*.02;
-      m.torso.rotation.x=ease*.25;
-      m.arms[0].sh.rotation.x=lerp(m.arms[0].sh.rotation.x,-2.4,dt*5);
-      m.arms[1].sh.rotation.x=lerp(m.arms[1].sh.rotation.x,.7,dt*5);
-      m.legs[0].hip.rotation.x=lerp(m.legs[0].hip.rotation.x,.22,dt*5);
-      m.legs[1].hip.rotation.x=lerp(m.legs[1].hip.rotation.x,-.14,dt*5);
-      m.gun.position.y=lerp(m.gun.position.y,m.staticElite?.22:-.6,dt*3.4);
-      m.gun.rotation.x=lerp(m.gun.rotation.x,1.2,dt*3.4);
-      if(e.deathT>3.4){
-        const o=clamp(1-(e.deathT-3.4)/1.1,0,1);
-        m.mats.forEach(mt=>{ mt.transparent=true; mt.opacity=o; });
-        m.body.position.y-=(1-o)*.35;
-      }
-      return;
-    }
-    m.mats.forEach(mt=>{ if(mt.emissive&&mt!==m.mats[9]) mt.emissive.setRGB(e.flashT*.55,e.flashT*.1,e.flashT*.07); });
-    /* ---- animation: gait, aim blend, crouch, stagger ---- */
-    e.aim=damp(e.aim,wantAim,6,dt);
-    e.crouch=damp(e.crouch,wantCrouch,7,dt);
-    // Advance the stride by ground contact distance, including strafing and stairs.
-    const prev=e.footOrigin??=e.pos.clone();
-    const dx=e.pos.x-prev.x,dz=e.pos.z-prev.z,dy=e.pos.y-prev.y;
-    const travel=Math.min(Math.hypot(dx,dz),dt*9);
-    prev.copy(e.pos);
-    const sp=e.gaitSpeed=damp(e.gaitSpeed||0,dt?travel/dt:0,14,dt);
-    const gait=clamp(sp/3.8,0,1.16);
-    const side=(dx*Math.cos(e.yaw)-dz*Math.sin(e.yaw))/Math.max(.0001,travel);
-    e.strafe=damp(e.strafe||0,clamp(side,-1,1),14,dt);
-    e.climb=damp(e.climb||0,dt?clamp(Math.abs(dy)/dt,0,1):0,10,dt);
-    const forward=dx*Math.sin(e.yaw)+dz*Math.cos(e.yaw);
-    e.phase+=travel*3.65*(forward< -travel*.45?-1:1);
-    const s=Math.sin(e.phase), c=Math.cos(e.phase);
-    m.root.rotation.y=e.yaw;
-    m.body.position.y=Math.abs(c)*.055*gait-e.crouch*.34;
-    m.body.rotation.x=clamp(sp*.045,0,.2)+e.crouch*.22-e.stagger*.3;
-    m.body.rotation.z=s*.035*gait+e.stagger*.14;
-    m.legs[0].hip.rotation.x=s*.68*gait*(1-.62*Math.abs(e.strafe))-e.crouch*.9-Math.max(0,-c)*e.climb*.35;
-    m.legs[1].hip.rotation.x=-s*.68*gait*(1-.62*Math.abs(e.strafe))-e.crouch*.55-Math.max(0,c)*e.climb*.35;
-    m.legs[0].shin.rotation.x=Math.max(0,-c)*(.84*gait+.48*e.climb)+e.crouch*1.5;
-    m.legs[1].shin.rotation.x=Math.max(0,c)*(.84*gait+.48*e.climb)+e.crouch*1.1;
-    m.legs[0].hip.rotation.z=-.075+s*.47*e.strafe*gait;
-    m.legs[1].hip.rotation.z=.075-s*.47*e.strafe*gait;
-    const A=e.aim;
-    const incline=e.lastKnown?Math.atan2(e.pos.y-e.lastKnown.y,Math.max(1,Math.hypot(e.pos.x-e.lastKnown.x,e.pos.z-e.lastKnown.z))):0;
-    e.elevation=damp(e.elevation||0,clamp(incline,-.56,.56)*A,10,dt);
-    m.torso.rotation.y=lerp(s*.07*gait,-.16,A);
-    m.torso.rotation.x=lerp(0,.1,A)+e.stagger*.35+e.elevation-m.body.rotation.x*A;
-    m.headG.rotation.y=lerp(Math.sin(t*.6+e.phase*.2)*.24,.14,A);
-    m.headG.rotation.x=lerp(0,.08,A)-e.stagger*.4;
-    if(m.staticElite){
-      // Static GLB: sell weight with whole-body gait, lean, aim sway and recoil.
-      // The static mesh has no knee joints. Compress around the soles
-      // instead of translating its feet below the floor when crouched.
-      m.body.scale.y=1-e.crouch*.18;
-      m.body.position.y=0;
-      m.body.rotation.y=lerp(s*.045*gait,-.08,A);
-      m.body.rotation.x=A*.035-e.stagger*.08;
-      m.torso.rotation.y=lerp(s*.05*gait,-.12,A);
-      m.headG.rotation.y=lerp(Math.sin(t*.55+e.phase*.2)*.18,.08,A);
-      m.gun.rotation.x=lerp(.34,-.04,A)+e.stagger*.28+e.elevation;
-      m.gun.rotation.y=.08*A;
-      m.gun.position.y=lerp(1.22,1.32,A);
-      m.gun.position.z=lerp(.34,.4,A)-(e.muzzleT>0?.045:0);
-      return;
-    }
-    if(m.articulated){
-      m.gun.rotation.x=lerp(.48,-.1,A)+e.stagger*.24;
-      m.gun.rotation.y=.16*A;
-      m.gun.position.y=lerp(.21,.403,A);
-      m.gun.position.z=lerp(.389,.352,A)-(e.muzzleT>0?.028:0);
-      reachWeapon(m);
-      return;
-    }
-    // firing arm stays on the grip; support arm reaches the handguard
-    m.arms[1].sh.rotation.x=lerp(-.35+s*.2*gait,-1.08,A);
-    m.arms[1].sh.rotation.z=lerp(.14,.3,A);
-    m.arms[1].el.rotation.x=lerp(-.7,-.42,A);
-    m.arms[0].sh.rotation.x=lerp(-.3-s*.2*gait,-1.34,A);
-    m.arms[0].sh.rotation.z=lerp(-.14,-.52,A);
-    m.arms[0].el.rotation.x=lerp(-.85,-.18,A);
-    m.gun.rotation.x=lerp(.62,0,A)+e.stagger*.3;
-    m.gun.position.y=lerp(.16,.31,A);
-    m.gun.position.z=lerp(.2,.13,A);
-    if(e.muzzleT>0) m.gun.position.z-=.035;
-  }
-
   function poseWeapon(P,dt,t,spread){
     const cur=WEAPONS[P.weapon];
     /* ---- viewmodel pose ---- */
@@ -859,7 +765,8 @@ function canvasRenderer(world,materials,quality){
     }
     for(let k=1;k+1<out.length;k++)triangle(...out[0],...out[k],...out[k+1],shade);
   }
-  function raster(geo,mat,m){
+  const skinnedPoint=new THREE.Vector3();
+  function raster(geo,mat,m,skin){
     const pos=geo.attributes.position,uv=geo.attributes.uv,idx=geo.index?.array;
     const V=pos.count>65536?new Float32Array(pos.count*5):temp;
     const count=idx?idx.length:pos.count;
@@ -870,7 +777,11 @@ function canvasRenderer(world,materials,quality){
     for(let i=0,k=0;i<pos.count;i++,k+=5){
       // getX/getY/getZ honor normalized integer attributes from optimized
       // GLBs; reading the raw Int16Array would explode the model scale.
-      const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+      let x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+      if(skin){
+        skin.applyBoneTransform(i,skinnedPoint.set(x,y,z));
+        x=skinnedPoint.x;y=skinnedPoint.y;z=skinnedPoint.z;
+      }
       V[k]=x*m[0]+y*m[4]+z*m[8]+m[12]; V[k+1]=x*m[1]+y*m[5]+z*m[9]+m[13];
       V[k+2]=-x*m[2]-y*m[6]-z*m[10]-m[14];
       const u=uv?.getX(i)??0,v=uv?.getY(i)??0;
@@ -940,7 +851,7 @@ function canvasRenderer(world,materials,quality){
         }
       }else{
         matrix.multiplyMatrices(camera.matrixWorldInverse,o.matrixWorld);
-        raster(o.geometry,mat,matrix.elements);
+        raster(o.geometry,mat,matrix.elements,o.isSkinnedMesh?o:null);
       }
     }
     scene.traverseVisible(drawObject);
