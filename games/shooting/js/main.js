@@ -1,16 +1,16 @@
 // Potato Arcade | BLACKLINE
-import {icon,drawTitle,drawSector,createAssets,clamp} from "./assets.js";
-import {createRenderer} from "./renderer.js?v=pbr1";
-import {createEngine} from "./engine.js?v=armory1";
-import {installEquipment} from "./equipment.js?v=pbr1";
-import {Snd} from "./audio.js?v=armory1";
+import {icon,drawTitle,drawSector,createAssets,clamp} from "./assets.js?v=v1-20261219";
+import {createRenderer} from "./renderer.js?v=v1-20261219";
+import {createEngine} from "./engine.js?v=v1-20261219";
+import {installEquipment} from "./equipment.js?v=v1-20261219";
+import {Snd} from "./audio.js?v=v1-20261219";
 
 const $=id=>document.getElementById(id);
 const show=(id,visible)=>$(id).classList.toggle("hidden",!visible);
 const read=(key,fallback)=>{try{return localStorage.getItem(key)??fallback;}catch{return fallback;}};
 const save=(key,value)=>{try{localStorage.setItem(key,String(value));}catch{}};
 let lang=read("hub_lang","ar")==="en"?"en":"ar";
-const C=await fetch(new URL("../data/config.json?v=armory1",import.meta.url)).then(r=>{if(!r.ok)throw Error(r.status);return r.json();});
+const C=await fetch(new URL("../data/config.json?v=v1-20261219",import.meta.url)).then(r=>{if(!r.ok)throw Error(r.status);return r.json();});
 const text=()=>C.strings[lang];
 const touch=matchMedia("(pointer:coarse)").matches||navigator.maxTouchPoints>0;
 const pref="blackline.";
@@ -19,7 +19,7 @@ if(!Object.hasOwn(C.graphics,quality)) quality="balanced";
 let sensitivity=clamp(+read(pref+"sensitivity",100),40,220);
 let best=+read(pref+"best",0);
 let map=0,difficulty=C.simulation.defaultDifficulty;
-let game,V,P,G,input,WEAPONS;
+let game,V,P,G,input,WEAPONS,A;
 let locked=false,loading=false,dragging=false,accumulator=0,last=0,activeTouch=touch;
 const touches=new Map();
 let touchMode=read(pref+"touch","auto"), assist=read(pref+"assist","yes");
@@ -168,9 +168,9 @@ function refreshWeaponHUD(full){
   const w=WEAPONS[P.weapon];
   $("weaponName").textContent=text().weapons[P.weapon];
   $("fireMode").textContent=text().modes[P.weapon];
-  $("ammoMag").textContent=w.mag;
-  $("ammoMag").className=w.mag<=Math.ceil(w.magSize*.22)?"low":"";
-  $("ammoReserve").textContent=w.throwable?"":"/ "+w.ammo;
+  $("ammoMag").textContent=w.melee?"∞":w.mag;
+  $("ammoMag").className=!w.melee&&w.mag<=Math.ceil(w.magSize*.22)?"low":"";
+  $("ammoReserve").textContent=w.throwable||w.melee?"":"/ "+w.ammo;
   const pips=$("magPips");
   const shown=Math.min(w.magSize,30);
   if(full||pips.children.length!==shown){
@@ -183,7 +183,7 @@ function refreshWeaponHUD(full){
     WEAPONS.forEach((x,i)=>{
       if(x.unavailable)return;
       const d=document.createElement("div"); d.className="slot";d.dataset.slot=i;
-      d.innerHTML="<span>0"+(i+1)+"</span><b>"+x.short+"</b>";
+      d.innerHTML="<span>"+((i+1)%10)+"</span><b>"+x.short+"</b>";
       slots.appendChild(d);
     });
   [...slots.children].forEach((el,i)=>el.classList.toggle("on",+el.dataset.slot===P.weapon));
@@ -336,7 +336,7 @@ document.addEventListener("keydown",e=>{
   if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab"].includes(e.code))e.preventDefault();
   input.keys[e.code]=true;
   switch(e.code){
-    case "Digit1":case "Digit2":case "Digit3":case "Digit4":case "Digit5":case "Digit6":case "Digit7":case "Digit8": game.switchWeapon(+e.code.slice(-1)-1);break;
+    case "Digit1":case "Digit2":case "Digit3":case "Digit4":case "Digit5":case "Digit6":case "Digit7":case "Digit8":case "Digit9":case "Digit0": game.switchWeapon((+e.code.slice(-1)+9)%10);break;
     case "KeyQ":cycle();break;
     case "KeyF":press();break;
     case "KeyE":P.adsHeld=true;break;
@@ -400,9 +400,15 @@ function touchUp(e){
 }
 for(const event of ["pointerup","pointercancel","lostpointercapture"]) document.addEventListener(event,touchUp);
 
+function setLoading(progress,label){
+  const bar=document.querySelector("#loadBar i");
+  if(bar){ bar.style.animation="none";bar.style.width=Math.round(clamp(progress,0,1)*100)+"%"; }
+  const status=document.querySelector("#loading .s");
+  if(status) status.textContent=label||text().loading;
+}
 async function initialize(){
-  const A=createAssets(C);
-  await installEquipment(A,C);
+  A=createAssets(C);
+  await installEquipment(A,C,(progress,id)=>setLoading(.08+progress*.42,text().loading+" · "+id.toUpperCase()));
   V=createRenderer(C,A,$,quality,text);
   game=createEngine(C,A,V,{text,toast,banner,killfeed,showHitmark,refreshWeaponHUD,updateScoreHUD,endGame});
   ({G,P,input,WEAPONS}=game);
@@ -419,15 +425,23 @@ async function startGame(event){
   show("loading",true);
   try{
 
+    setLoading(.04);
     await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
     if(!game)await initialize();
+    const def=C.maps[map];
+    if(def.glb){
+      setLoading(.55,text().loading+" · "+text().mapNames[map]);
+      await A.prepareMap(def,progress=>setLoading(.55+progress*.38,text().loading+" · "+text().mapNames[map]+" "+Math.round(progress*100)+"%"));
+    }else setLoading(.9);
     // Restore menu choices on a replay and after a keyboard/touch change.
     V.applyQuality(quality);
+    setLoading(.97);
     input.touch=activeTouch;input.assist=assist==="yes";
     $("killfeed").replaceChildren();
     game.deploy(map,difficulty);
     enter("playing");
     toast(activeTouch?text().touchHint:locked?text().hint:text().drag);
+    A.preloadArsenal?.();
     updateHUD(0); V.draw(game,0);
     last=performance.now();
   }catch(e){
@@ -440,12 +454,13 @@ $("deployBtn").onclick=$("restartBtn").onclick=$("againBtn").onclick=startGame;
 $("resumeBtn").onclick=()=>{enter("playing");lockPointer();};
 $("endlessBtn").onclick=()=>{enter("playing");game.endless();lockPointer();};
 $("menuBtn").onclick=$("quitBtn").onclick=()=>{
-  enter("menu");game.clearEnemies();refreshMenu();
+  enter("menu");game.clearEnemies();V.clearMap?.();refreshMenu();
   document.documentElement.style.removeProperty("--accent");
 };
 $("pauseBtn").onclick=pauseGame;
 function frame(now){
-  requestAnimationFrame(frame);
+  window.__BLACKLINE__={get game(){return game;},get renderer(){return V;},get assets(){return A;},get config(){return C;},startGame};
+requestAnimationFrame(frame);
   if(!playing())return;
   const dt=clamp((now-last)/1000,0,STEP*C.simulation.maxSteps);
   last=now;accumulator+=dt;
@@ -462,4 +477,5 @@ function frame(now){
     V.draw(game,dt);
   }catch(e){pauseGame();fault(e.message);console.error(e);}
 }
+window.__BLACKLINE__={get game(){return game;},get renderer(){return V;},get assets(){return A;},get config(){return C;},startGame};
 requestAnimationFrame(frame);

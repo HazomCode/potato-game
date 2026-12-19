@@ -139,11 +139,13 @@
       "hp": 22,
       "ammo": [
         60,
-        8,
-        5,
         45,
+        55,
         50,
+        5,
+        18,
         12,
+        0,
         1,
         1
       ]
@@ -153,11 +155,13 @@
       "armor": 40,
       "ammo": [
         150,
-        20,
-        12,
         90,
+        130,
         100,
+        12,
+        42,
         24,
+        0,
         2,
         2
       ]
@@ -176,11 +180,13 @@
       "color": 15311163,
       "amount": [
         90,
-        14,
-        8,
         60,
         75,
+        75,
+        8,
+        24,
         16,
+        0,
         0,
         0
       ]
@@ -190,42 +196,50 @@
     {
       "total": 5,
       "heavy": 0,
-      "rusher": 0
+      "rusher": 0,
+      "warden": 0
     },
     {
       "total": 7,
       "heavy": 0,
-      "rusher": 2
+      "rusher": 2,
+      "warden": 0
     },
     {
       "total": 9,
       "heavy": 1,
-      "rusher": 2
+      "rusher": 2,
+      "warden": 0
     },
     {
       "total": 10,
       "heavy": 1,
-      "rusher": 3
+      "rusher": 3,
+      "warden": 1
     },
     {
       "total": 12,
       "heavy": 2,
-      "rusher": 3
+      "rusher": 3,
+      "warden": 1
     },
     {
       "total": 14,
       "heavy": 2,
-      "rusher": 4
+      "rusher": 4,
+      "warden": 1
     },
     {
       "total": 16,
       "heavy": 3,
-      "rusher": 5
+      "rusher": 5,
+      "warden": 2
     },
     {
       "total": 18,
       "heavy": 3,
-      "rusher": 6
+      "rusher": 6,
+      "warden": 2
     }
   ],
   "director": {
@@ -289,69 +303,10 @@
         -0.086,
         -0.134,
         -0.025
-      ]
-    },
-    {
-      "id": "shotgun",
-      "short": "M590",
-      "damage": 11,
-      "headMult": 2,
-      "rpm": 78,
-      "auto": false,
-      "magSize": 6,
-      "reserve": 42,
-      "reload": 2.1,
-      "spread": 0.052,
-      "adsSpread": 0.04,
-      "recoil": 0.045,
-      "kick": 0.085,
-      "fov": 64,
-      "sightY": 0.062,
-      "pellets": 8,
-      "muzzleZ": -0.76,
-      "range": 60,
-      "tracer": 16760960,
-      "shellBig": true,
-      "velocity": 265,
-      "noise": 51,
-      "falloffStart": 7,
-      "falloffEnd": 32,
-      "minDamage": 0.14,
-      "bloom": 0.006,
-      "pattern": [
-        0.17
-      ]
-    },
-    {
-      "id": "sniper",
-      "short": "SR-98",
-      "damage": 135,
-      "headMult": 2.5,
-      "rpm": 46,
-      "auto": false,
-      "magSize": 5,
-      "reserve": 30,
-      "reload": 2.4,
-      "spread": 0.02,
-      "adsSpread": 0.00025,
-      "recoil": 0.06,
-      "kick": 0.11,
-      "fov": 20,
-      "sightY": 0.145,
-      "pellets": 1,
-      "muzzleZ": -0.99,
-      "range": 320,
-      "tracer": 16773320,
-      "shellBig": true,
-      "velocity": 765,
-      "noise": 65,
-      "falloffStart": 88,
-      "falloffEnd": 205,
-      "minDamage": 0.82,
-      "bloom": 0.006,
-      "pattern": [
-        -0.12
-      ]
+      ],
+      "adsZ": 0.35,
+      "flashScale": 0.3,
+      "shake": 0.07
     },
     {
       "id": "ak",
@@ -395,7 +350,61 @@
         -0.087,
         -0.066,
         -0.039
-      ]
+      ],
+      "adsZ": 0.35,
+      "flashScale": 0.46,
+      "shake": 0.3
+    },
+    {
+      "id": "bullpup",
+      "short": "BP-9",
+      "damage": 17,
+      "headMult": 2.5,
+      "rpm": 840,
+      "auto": true,
+      "magSize": 36,
+      "reserve": 216,
+      "reload": 1.72,
+      "spread": 0.0135,
+      "adsSpread": 0.0038,
+      "recoil": 0.0095,
+      "kick": 0.024,
+      "fov": 58,
+      "sightY": 0.092,
+      "pellets": 1,
+      "muzzleZ": -0.43,
+      "range": 170,
+      "tracer": 16767392,
+      "shellBig": false,
+      "velocity": 500,
+      "noise": 43,
+      "falloffStart": 24,
+      "falloffEnd": 72,
+      "minDamage": 0.63,
+      "bloom": 0.0023,
+      "pattern": [
+        0,
+        0.14,
+        -0.1,
+        0.2,
+        -0.16
+      ],
+      "model": "bullpup",
+      "viewScale": 1.08,
+      "viewRotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "hand": [
+        0.13,
+        -0.075,
+        -0.19,
+        -0.035
+      ],
+      "adsZ": 0.36,
+      "flashScale": 0.42,
+      "shake": 0.24
     },
     {
       "id": "drum",
@@ -437,6 +446,137 @@
         -0.055,
         -0.112,
         -0.015
+      ],
+      "adsZ": 0.35,
+      "flashScale": 0.46,
+      "shake": 0.3
+    },
+    {
+      "id": "psg1",
+      "short": "PSG1",
+      "damage": 132,
+      "headMult": 2.6,
+      "rpm": 52,
+      "auto": false,
+      "magSize": 5,
+      "reserve": 35,
+      "reload": 2.35,
+      "spread": 0.018,
+      "adsSpread": 0.00022,
+      "recoil": 0.055,
+      "kick": 0.105,
+      "fov": 20,
+      "sightY": 0.105,
+      "pellets": 1,
+      "muzzleZ": -0.55,
+      "range": 340,
+      "tracer": 16773320,
+      "shellBig": true,
+      "velocity": 780,
+      "noise": 64,
+      "falloffStart": 85,
+      "falloffEnd": 210,
+      "minDamage": 0.84,
+      "bloom": 0.005,
+      "pattern": [
+        -0.1
+      ],
+      "model": "psg1",
+      "viewScale": 0.062,
+      "viewRotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "hand": [
+        0.22,
+        -0.075,
+        -0.24,
+        -0.035
+      ],
+      "scope": true,
+      "bolt": true,
+      "adsZ": 0.34,
+      "flashScale": 0.58,
+      "shake": 0.38,
+      "viewOffset": [
+        0,
+        -0.145,
+        0.02
+      ],
+      "hideNodes": [
+        "ExtendedMagazine"
+      ],
+      "nodeOffsets": {
+        "Scope": [
+          0,
+          -2.12,
+          0
+        ],
+        "ScopeLens": [
+          0,
+          -2.12,
+          0
+        ],
+        "Rail": [
+          0,
+          -0.72,
+          0
+        ]
+      }
+    },
+    {
+      "id": "pistol",
+      "short": "P9",
+      "damage": 31,
+      "headMult": 2.5,
+      "rpm": 390,
+      "auto": false,
+      "magSize": 12,
+      "reserve": 84,
+      "reload": 1.32,
+      "spread": 0.011,
+      "adsSpread": 0.0026,
+      "recoil": 0.016,
+      "kick": 0.036,
+      "fov": 61,
+      "sightY": 0.056,
+      "pellets": 1,
+      "muzzleZ": -0.29,
+      "range": 150,
+      "tracer": 16767392,
+      "shellBig": false,
+      "velocity": 430,
+      "noise": 40,
+      "falloffStart": 16,
+      "falloffEnd": 52,
+      "minDamage": 0.58,
+      "bloom": 0.0023,
+      "pattern": [
+        0,
+        0.14,
+        -0.1,
+        0.2,
+        -0.16
+      ],
+      "model": "pistol",
+      "viewScale": 1.22,
+      "viewRotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "hand": [
+        0.1,
+        -0.07
+      ],
+      "adsZ": 0.4,
+      "flashScale": 0.36,
+      "shake": 0.2,
+      "viewOffset": [
+        0,
+        0,
+        0
       ]
     },
     {
@@ -476,7 +616,59 @@
       "hand": [
         0.062,
         -0.076
-      ]
+      ],
+      "adsZ": 0.386,
+      "flashScale": 0.46,
+      "shake": 0.3
+    },
+    {
+      "id": "knife",
+      "short": "KNIFE",
+      "melee": true,
+      "model": "knife",
+      "damage": 88,
+      "headMult": 1.55,
+      "rpm": 105,
+      "auto": false,
+      "magSize": 1,
+      "reserve": 0,
+      "reload": 0,
+      "spread": 0,
+      "adsSpread": 0,
+      "recoil": 0,
+      "kick": 0,
+      "fov": 72,
+      "sightY": 0,
+      "pellets": 1,
+      "muzzleZ": -0.36,
+      "range": 2.55,
+      "tracer": 16767392,
+      "shellBig": false,
+      "velocity": 0,
+      "noise": 7,
+      "falloffStart": 2.55,
+      "falloffEnd": 2.56,
+      "minDamage": 1,
+      "bloom": 0,
+      "pattern": [
+        0
+      ],
+      "viewScale": 1.45,
+      "viewRotation": [
+        0,
+        1.5707963267948966,
+        0.7853981633974483
+      ],
+      "hand": [
+        0.02,
+        -0.035
+      ],
+      "hip": [
+        0.18,
+        -0.2,
+        -0.42
+      ],
+      "adsZ": 0.43
     },
     {
       "id": "smoke",
@@ -562,7 +754,27 @@
       "interval": 0.105,
       "score": 300,
       "scale": 1.1,
-      "push": 0.7
+      "push": 0.7,
+      "armor": 0.72
+    },
+    "warden": {
+      "hp": 520,
+      "speed": 3.18,
+      "range": 24,
+      "dmg": 9,
+      "burst": [
+        4,
+        6
+      ],
+      "burstGap": [
+        1.12,
+        1.85
+      ],
+      "interval": 0.095,
+      "score": 650,
+      "scale": 1.02,
+      "push": 0.35,
+      "armor": 0.82
     }
   },
   "difficulties": [
@@ -831,6 +1043,204 @@
         "#204053",
         "#101f2b"
       ]
+    },
+    {
+      "id": "arsenal",
+      "glb": "map-arsenal",
+      "bounds": 64,
+      "groundSize": 164,
+      "accent": "#ffb03a",
+      "ground": "concrete",
+      "surface": "asphalt",
+      "spawn": [
+        0,
+        34,
+        0
+      ],
+      "spawnHint": [
+        0,
+        34,
+        0
+      ],
+      "fog": [
+        9075295,
+        0.0048
+      ],
+      "hemi": [
+        13095901,
+        7166782,
+        0.98
+      ],
+      "sun": [
+        16769712,
+        3.35,
+        [
+          0.48,
+          0.82,
+          0.3
+        ]
+      ],
+      "sky": {
+        "top": 2906238,
+        "mid": 8890555,
+        "low": 14204301,
+        "sun": 16771261,
+        "pow": 390,
+        "haze": 0.62
+      },
+      "exposure": 1.26,
+      "particles": {
+        "n": 420,
+        "color": 14204301,
+        "size": 0.12,
+        "op": 0.42,
+        "fall": 0.35,
+        "drift": 1.25
+      },
+      "wind": 0.055,
+      "sight": 70,
+      "palette": [
+        "#2b2d2a",
+        "#d97a36",
+        "#ffc46b",
+        "#ffe0a0",
+        "#8a5a35",
+        "#4c4034",
+        "#17191c"
+      ],
+      "floorBaseY": 0
+    },
+    {
+      "id": "cabin",
+      "glb": "map-cabin",
+      "bounds": 60,
+      "groundSize": 156,
+      "accent": "#8fd14f",
+      "ground": "asphalt",
+      "surface": "asphalt",
+      "spawn": [
+        0,
+        34,
+        0
+      ],
+      "spawnHint": [
+        0,
+        34,
+        0
+      ],
+      "fog": [
+        6255455,
+        0.0058
+      ],
+      "hemi": [
+        12440258,
+        4345914,
+        0.98
+      ],
+      "sun": [
+        16772548,
+        3.05,
+        [
+          -0.42,
+          0.78,
+          0.38
+        ]
+      ],
+      "sky": {
+        "top": 3235192,
+        "mid": 8364954,
+        "low": 13223066,
+        "sun": 16773320,
+        "pow": 330,
+        "haze": 0.72
+      },
+      "exposure": 1.26,
+      "particles": {
+        "n": 520,
+        "color": 13623480,
+        "size": 0.1,
+        "op": 0.38,
+        "fall": 0.55,
+        "drift": 1.5
+      },
+      "wind": 0.07,
+      "sight": 66,
+      "palette": [
+        "#17251d",
+        "#5f8f46",
+        "#b8d977",
+        "#eef0b8",
+        "#526b3d",
+        "#2c3d2b",
+        "#101812"
+      ],
+      "floorBaseY": -2
+    },
+    {
+      "id": "hospital",
+      "glb": "map-hospital",
+      "bounds": 62,
+      "groundSize": 160,
+      "accent": "#ff5a4e",
+      "ground": "concrete",
+      "surface": "asphalt",
+      "spawn": [
+        0,
+        36,
+        0
+      ],
+      "spawnHint": [
+        0,
+        36,
+        0
+      ],
+      "fog": [
+        7172728,
+        0.006
+      ],
+      "hemi": [
+        12831956,
+        5591114,
+        0.98
+      ],
+      "sun": [
+        16767421,
+        2.85,
+        [
+          0.62,
+          0.5,
+          -0.42
+        ]
+      ],
+      "sky": {
+        "top": 3492966,
+        "mid": 8227734,
+        "low": 13084045,
+        "sun": 16765608,
+        "pow": 260,
+        "haze": 0.82
+      },
+      "exposure": 1.26,
+      "particles": {
+        "n": 460,
+        "color": 12169896,
+        "size": 0.1,
+        "op": 0.4,
+        "fall": 0.7,
+        "drift": 1.15
+      },
+      "wind": 0.065,
+      "sight": 68,
+      "palette": [
+        "#20262c",
+        "#a83c34",
+        "#ff8a66",
+        "#ffd0a0",
+        "#6e4a42",
+        "#39424a",
+        "#14181d"
+      ],
+      "floorBaseY": 0
     }
   ],
   "graphics": {
@@ -842,12 +1252,12 @@
     "balanced": {
       "dpr": 1,
       "shadow": 1024,
-      "lamps": 2
+      "lamps": 4
     },
     "low": {
       "dpr": 0.75,
       "shadow": 0,
-      "lamps": 0
+      "lamps": 2
     }
   },
   "hud": {
@@ -940,19 +1350,28 @@
         "Dustline",
         "Sector 9",
         "Frostbite",
-        "Breakwater"
+        "Breakwater",
+        "Arsenal",
+        "Cabin Ridge",
+        "Town Hospital"
       ],
       "mapSub": [
         "Desert outpost",
         "Industrial yard",
         "Alpine base",
-        "Cargo terminal"
+        "Cargo terminal",
+        "Weapons depot",
+        "Forest compound",
+        "Abandoned hospital"
       ],
       "mapTime": [
         "16:40",
         "18:25",
         "02:10",
-        "06:15"
+        "06:15",
+        "15:20",
+        "17:05",
+        "19:40"
       ],
       "diff": [
         "Recruit",
@@ -962,21 +1381,25 @@
       ],
       "weapons": [
         "M4 Carbine",
-        "M590 Breacher",
-        "SR-98 Marksman",
         "AK Rifle",
+        "BP-9 Bullpup",
         "KP-31 Drum",
+        "PSG1 Marksman",
+        "P9 Concept",
         "TT Pistol",
+        "Tactical Knife",
         "M18 Smoke",
         "M26 Frag"
       ],
       "modes": [
         "Auto",
-        "Pump · 00 buck",
-        "Bolt · .338",
         "Auto",
+        "Auto · Bullpup",
         "Auto · Drum",
+        "Semi-auto · Scope",
         "Semi-auto",
+        "Semi-auto",
+        "Melee",
         "Throw · Smoke",
         "Throw · Frag"
       ],
@@ -1024,12 +1447,12 @@
           "Reload"
         ],
         [
-          "1–8 / Q",
+          "1–0 / Q",
           "Choose or cycle weapons"
         ],
         [
-          "7 / 8",
-          "Smoke or frag, then fire to throw"
+          "9 / 0",
+          "Smoke or frag, then fire to throw · 8 knife"
         ],
         [
           "ESC / P",
@@ -1077,7 +1500,8 @@
       "aimAssist": "Aim assist",
       "yes": "Yes",
       "no": "No",
-      "armory": "Armory"
+      "armory": "Armory",
+      "warden": "Black Squad Warden"
     },
     "ar": {
       "hub": "العودة للألعاب",
@@ -1161,19 +1585,28 @@
         "خط الرمال",
         "القطاع ٩",
         "قمة الجليد",
-        "كاسر الأمواج"
+        "كاسر الأمواج",
+        "الترسانة",
+        "كوخ الغابة",
+        "مستشفى المدينة"
       ],
       "mapSub": [
         "المعسكر الصحراوي",
         "ساحة المصانع",
         "القاعدة الجبلية",
-        "ميناء الشحن"
+        "ميناء الشحن",
+        "مخزن أسلحة",
+        "مجمع الغابة",
+        "مستشفى مهجور"
       ],
       "mapTime": [
         "16:40",
         "18:25",
         "02:10",
-        "06:15"
+        "06:15",
+        "15:20",
+        "17:05",
+        "19:40"
       ],
       "diff": [
         "مبتدئ",
@@ -1183,21 +1616,25 @@
       ],
       "weapons": [
         "كاربين M4",
-        "شوزن M590",
-        "قنّاصة SR-98",
         "بندقية AK",
+        "بولباب BP-9",
         "رشاش KP-31",
+        "قنّاصة PSG1",
+        "مسدس P9",
         "مسدس TT",
+        "سكين تكتيكي",
         "دخان M18",
         "شظايا M26"
       ],
       "modes": [
         "آلي",
-        "خرطوش",
-        "تلقيم يدوي",
         "آلي",
+        "آلي · بولباب",
         "آلي · طبلة",
+        "نصف آلي · منظار",
         "نصف آلي",
+        "نصف آلي",
+        "اشتباك",
         "رمي · دخان",
         "رمي · شظايا"
       ],
@@ -1245,12 +1682,12 @@
           "تلقيم"
         ],
         [
-          "1–8 / Q",
+          "1–0 / Q",
           "تبديل الأسلحة"
         ],
         [
-          "7 / 8",
-          "دخان أو شظايا، ثم زر الإطلاق للرمي"
+          "9 / 0",
+          "دخان أو شظايا، ثم زر الإطلاق للرمي · ٨ للسكين"
         ],
         [
           "ESC / P",
@@ -1298,7 +1735,8 @@
       "aimAssist": "مساعدة التصويب",
       "yes": "نعم",
       "no": "لا",
-      "armory": "معرض العتاد"
+      "armory": "معرض العتاد",
+      "warden": "حارس الفرقة السوداء"
     }
   }
 }

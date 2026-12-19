@@ -1,10 +1,10 @@
 // Fixed-step FPS simulation. Distances in metres, angles in radians, time in seconds.
 import {THREE,clamp,lerp,damp,rand,randi,pick,mulberry,TAU,angDiff} from "./assets.js";
-import {Snd} from "./audio.js?v=armory1";
+import {Snd} from "./audio.js?v=v1-20261219";
 
 export function createEngine(C,A,V,ui){
   const {movement:PM,ai:AI,combat:B,player:stats,scoring:score,difficulties:DIFFS,enemies:ENEMY_TYPES}=C;
-  const {W,isClear,pickup,scorchPatch,release,buildSoldier}=A;
+  const {W,isClear,pickup,scorchPatch,release,buildSoldier,colliderCandidates,colliderRect}=A;
   const {camera,scene,sun,sunDir,WEAPONS,burst,sparks,dustP,spawnGlow,flashLight,DUST_TONE,
     spawnTracer,spawnDecal,impactFX,ejectShell}=V;
   const {text,toast,banner,killfeed,showHitmark,refreshWeaponHUD,updateScoreHUD,endGame}=ui;
@@ -19,7 +19,7 @@ export function createEngine(C,A,V,ui){
     ads:0, adsHeld:false, weapon:0, fireTimer:0, reloadTimer:0, reloadTotal:0, switchTimer:0,
     pendingWeapon:-1, kickZ:0, kickR:0, bobPhase:0, bobAmp:0,
     swayX:0, swayY:0, landDip:0, lastDamage:-9, stepAcc:0, spreadBloom:0, dead:false,
-    pumpT:0, boltT:0, eye:1.68 };
+    meleeT:0, eye:1.68 };
   const input = { keys:{}, fire:false, firePressed:false, stickX:0, stickY:0, touchSprint:false };
   const raycaster = new THREE.Raycaster();
   const _v1=new THREE.Vector3(), _v2=new THREE.Vector3(), _v3=new THREE.Vector3(),
@@ -35,7 +35,7 @@ export function createEngine(C,A,V,ui){
   }
 
   function collidesAt(x,z,rad,feet,height,step){
-    for(const c of W.colliders){
+    for(const c of colliderCandidates(x,z,rad+1)){
       if(x+rad<=c.minX||x-rad>=c.maxX||z+rad<=c.minZ||z-rad>=c.maxZ) continue;
       if(feet+step < c.top-.01 && feet+height > c.bottom+.06) return true;
     }
@@ -61,19 +61,19 @@ export function createEngine(C,A,V,ui){
   }
 
   function headroomAt(x,z,y,h,r){
-    return !W.colliders.some(b=>b.top>y+.001&&b.bottom<y+h-.001&&overlap(x,z,b,r));
+    return !colliderCandidates(x,z,r+1).some(b=>!b.dead&&b.top>y+.001&&b.bottom<y+h-.001&&overlap(x,z,b,r));
   }
 
   function ceilingAt(x,z,y,h,r){
     let next=Infinity;
-    for(const b of W.colliders) if(b.bottom>=y+h-.01&&b.bottom<next&&overlap(x,z,b,r)) next=b.bottom;
+    for(const b of colliderCandidates(x,z,r+1)) if(!b.dead&&b.bottom>=y+h-.01&&b.bottom<next&&overlap(x,z,b,r)) next=b.bottom;
     return next;
   }
 
   function supportHeight(x,z,r,y,step){
     let floor=0;
-    for(const b of W.colliders)
-      if(b.top>floor&&b.top<=y+step+.001&&overlap(x,z,b,r-.001)) floor=b.top;
+    for(const b of colliderCandidates(x,z,r+1))
+      if(!b.dead&&b.top>floor&&b.top<=y+step+.001&&overlap(x,z,b,r-.001)) floor=b.top;
     for(const b of W.ramps){
       if(!overlap(x,z,b,.07)) continue;
       const rise=rampHeightAt(b,x,z);
@@ -90,7 +90,11 @@ export function createEngine(C,A,V,ui){
       if(!d) return;
       const sign=Math.sign(d), coord=isX?"x":"z", at=pos[coord];
       let limit=clamp(at+d,-W.bounds,W.bounds), face=null;
-      for(const b of W.colliders){
+      const candidates=isX
+        ? colliderRect(Math.min(at,limit)-r-1,Math.max(at,limit)+r+1,pos.z-r-1,pos.z+r+1)
+        : colliderRect(pos.x-r-1,pos.x+r+1,Math.min(at,limit)-r-1,Math.max(at,limit)+r+1);
+      for(const b of candidates){
+        if(b.dead) continue;
         if(pos.y+h<=b.bottom+.001 || pos.y>=b.top-.001) continue;
         if(isX ? (pos.z+r<=b.minZ+.00001||pos.z-r>=b.maxZ-.00001)
                : (pos.x+r<=b.minX+.00001||pos.x-r>=b.maxX-.00001)) continue;
@@ -362,7 +366,7 @@ export function createEngine(C,A,V,ui){
     if(dist<26) flashLight(from,0xffb060,26,15);
     // fairness model: range, your speed, your stance and the threat level
     const playerSpeed=Math.hypot(P.vel.x,P.vel.z);
-    let acc=diff.acc*(e.type==="rusher"?(dist<11?1.25:.4):1);
+    let acc=diff.acc*(e.type==="rusher"?(dist<11?1.25:.4):e.type==="warden"?1.18:1);
     acc*=clamp(1.18-dist/58,.28,1.12);
     acc*=clamp(1-playerSpeed*.075,.42,1);
     if(P.crouch) acc*=.78;
@@ -383,7 +387,7 @@ export function createEngine(C,A,V,ui){
     const obstacle=traceWorld(from,_v1,hit?from.distanceTo(target):110);
     const hits=obstacle?[obstacle]:[];
     const end=hits.length?hits[0].point:target.clone().addScaledVector(_v1,hit?0:26);
-    spawnTracer(from,end,e.type==="heavy"?0xff8a4e:0xffb066,e.type==="heavy"?.013:.0105,.1);
+    spawnTracer(from,end,e.type==="warden"?0xff5a3c:e.type==="heavy"?0xff8a4e:0xffb066,e.type==="heavy"||e.type==="warden"?.013:.0105,.1);
     if(hits.length){
       const n=hits[0].face?hits[0].face.normal.clone().transformDirection(hits[0].object.matrixWorld)
                           :new THREE.Vector3(0,1,0);
@@ -392,7 +396,7 @@ export function createEngine(C,A,V,ui){
     }
     const pan=clamp(_v2.subVectors(e.pos,P.pos).normalize()
       .dot(_v3.set(Math.cos(P.yaw),0,-Math.sin(P.yaw))),-1,1);
-    Snd.shot(e.type==="rusher"?"shotgun":"enemy",clamp(9/(dist+6),.06,.85),pan);
+    Snd.shot(e.type==="warden"?"bullpup":e.type==="rusher"?"ar":e.type==="heavy"?"drum":"enemy",clamp(9/(dist+6),.06,.85),pan);
 
     if(hit&&!obstacle){
       damagePlayer(e.def.dmg*diff.dmg*rand(.8,1.2)*Math.min(1,AI.openingDamage+(G.wave-1)*AI.damageGrowth),e.pos);
@@ -511,7 +515,7 @@ export function createEngine(C,A,V,ui){
   function damageEnemy(e,dmg,part,point,normal,opts={}){
     if(e.dead) return false;
     let d=dmg;
-    if(e.type==="heavy"&&part!=="head") d*=B.armorScale;
+    if(part!=="head"&&e.def.armor) d*=e.def.armor;
     e.hp-=d; e.flashT=1;e.lastWound=G.time;
     e.stagger=Math.min(1,e.stagger+(part==="head"?.75:.42));
     alertEnemy(e,P.pos,true);
@@ -527,8 +531,8 @@ export function createEngine(C,A,V,ui){
     const gained=Math.round((e.def.score+(head?score.headshot:0)+(opts.blast?score.blast:0))*DIFFS[G.diff].score);
     G.score+=gained;
     killfeed(text()[e.type]+(head?" · "+text().head:opts.blast?" · "+text().blast:""),"+"+gained);
-    if(Math.random()<(e.type==="heavy"?C.supplies.heavyDropChance:C.supplies.dropChance)){
-      const p=pickup(pick(e.type==="heavy"?["health","armor","ammo"]:["health","ammo","ammo"]),
+    if(Math.random()<((e.type==="heavy"||e.type==="warden")?C.supplies.heavyDropChance:C.supplies.dropChance)){
+      const p=pickup(pick((e.type==="heavy"||e.type==="warden")?["health","armor","ammo"]:["health","ammo","ammo"]),
         e.pos.x,e.pos.z);
       p.once=true;
     }
@@ -583,7 +587,8 @@ export function createEngine(C,A,V,ui){
     P.sprinting=!!(sprintWanted&&P.grounded&&il>.2&&!P.crouch&&!sliding);
     let maxSpeed=P.crouch?PM.crouch:P.sprinting?PM.sprint:PM.walk;
     if(P.ads>.5) maxSpeed=Math.min(maxSpeed,PM.ads);
-    if(P.weapon===2) maxSpeed*=.94;
+    if(WEAPONS[P.weapon].scope) maxSpeed*=.94;
+    if(WEAPONS[P.weapon].melee) maxSpeed*=1.07;
     const wishSpeed=maxSpeed*wishLen;
     const height=P.crouch?PM.crouchH:PM.stand;
 
@@ -748,6 +753,7 @@ export function createEngine(C,A,V,ui){
 
   function addAmmo(values){
     WEAPONS.forEach((w,i)=>{
+      if(w.melee) return;
       if(w.throwable)w.mag=Math.min(w.magSize,w.mag+(values[i]||0));
       else w.ammo+=values[i]||0;
     });
@@ -802,12 +808,13 @@ export function createEngine(C,A,V,ui){
     if(!WEAPONS[n]||WEAPONS[n].unavailable||(WEAPONS[n].throwable&&!WEAPONS[n].mag))return;
     if(n===P.weapon||P.switchTimer>0||G.state!=="playing") return;
     P.pendingWeapon=n; P.autoReload=0; P.switchTimer=B.switchTime; P.reloadTimer=0; P.adsHeld=false;
+    A.ensureWeapon?.(WEAPONS[n].id);
     Snd.swap();
   }
 
   function startReload(){
     const w=WEAPONS[P.weapon];
-    if(G.state!=="playing"||P.reloadTimer>0||P.switchTimer>0||w.mag>=w.magSize||w.ammo<=0) return;
+    if(G.state!=="playing"||P.reloadTimer>0||P.switchTimer>0||w.melee||w.throwable||w.mag>=w.magSize||w.ammo<=0) return;
     P.reloadTimer=P.reloadTotal=w.reload*(w.mag===0?B.emptyReload:1);
     Snd.reload(w.id);
   }
@@ -815,7 +822,7 @@ export function createEngine(C,A,V,ui){
   function explodeBarrel(b){
     if(!b.alive) return;
     b.alive=false; b.group.visible=false;
-    const i=W.colliders.indexOf(b.collider); if(i>=0) W.colliders.splice(i,1);
+    if(b.collider) b.collider.dead=true;
     const oi=W.occluders.indexOf(b.mesh); if(oi>=0) W.occluders.splice(oi,1);
     detonate(b.pos.clone().add(new THREE.Vector3(0,.3,0)),b);
   }
@@ -905,7 +912,7 @@ export function createEngine(C,A,V,ui){
       const dir=displacement.normalize();
       const hit=traceWorld(b.pos,dir,distance,true);
       const end=hit?hit.point:b.pos.clone().addScaledVector(dir,distance);
-      if(b.draw) spawnTracer(b.visual,end,w.tracer,w.id==="sniper"?.009:.006,.046);
+      if(b.draw) spawnTracer(b.visual,end,w.tracer,w.scope?.009:.006,.046);
       b.dist+=hit?hit.distance:distance;
       b.pos.copy(end); b.visual=end;
       if(!hit && b.dist<w.range-.001) continue;
@@ -992,6 +999,33 @@ export function createEngine(C,A,V,ui){
   }
   function fireWeapon(){
     const w=WEAPONS[P.weapon];
+    if(w.melee){
+      P.fireTimer=60/w.rpm; P.meleeT=.42; P.adsHeld=false;
+      const origin=camera.position.clone(),dir=camera.getWorldDirection(new THREE.Vector3());
+      targetAssist(origin,dir);
+      const hit=traceWorld(origin,dir,w.range,true);
+      Snd.shot("knife",1,0);
+      if(hit){
+        const normal=hit.face?hit.face.normal.clone().transformDirection(hit.object.matrixWorld):dir.clone().negate();
+        const {enemy,part,barrel}=hit.object.userData;
+        if(enemy){
+          G.shots++;G.hits++;
+          const critical=part==="head";
+          impactFX(hit.point,normal,"flesh");
+          const kill=damageEnemy(enemy,w.damage*(critical?w.headMult:1),part,hit.point,normal);
+          showHitmark(critical,kill);Snd.hitmark(critical,kill);
+        }else if(barrel?.explosive){
+          impactFX(hit.point,normal,"metal");
+          if((barrel.hp-=w.damage)<=0&&!barrel.queued){barrel.queued=true;pendingBooms.push({barrel,t:.03});}
+        }else{
+          impactFX(hit.point,normal,hit.object.material.userData.kind||"dust");
+          if(hit.object!==W.groundMesh) spawnDecal(hit.point,normal,.12);
+        }
+      }
+      alertByNoise(P.pos,w.noise);
+      refreshWeaponHUD();
+      return;
+    }
     if(w.throwable){toss(w);return;}
     if(w.mag<=0){Snd.dryFire();P.fireTimer=.3;startReload();return;}
     w.mag--;
@@ -1026,15 +1060,14 @@ export function createEngine(C,A,V,ui){
     /* muzzle blast, smoke, brass, recoil */
     w.flash.visible=true;
     w.flash.material.rotation=rand(0,TAU);
-    w.flash.scale.setScalar((w.id==="ar"?.3:w.id==="shotgun"?.46:.52)*rand(.85,1.2));
+    w.flash.scale.setScalar((w.flashScale||.46)*rand(.85,1.2));
     P.flashT=.045;
-    flashLight(muzzle,0xffc07a,w.id==="ar"?30:58,17);
+    flashLight(muzzle,0xffc07a,w.scope?62:w.id==="ar"?30:48,17);
     burst(dustP,muzzle,fwd,3,2.4,.8,.07,[0x9aa0a2,0x7c8286],
       {grav:-.7,drag:2.6,spread:.24,grow:3,alpha:.32});
     ejectShell(w.eject.getWorldPosition(new THREE.Vector3()),right,up,fwd,w.shellBig);
     Snd.shot(w.id,1,0);
-    if(w.id==="shotgun"){ P.pumpT=.62; Snd.pump(); }
-    if(w.id==="sniper"){ P.boltT=1.0; Snd.bolt(); }
+    if(w.bolt) Snd.bolt();
     const kickScale=P.ads>.5?B.adsScale:1;
 
     if(G.time-P.lastShot>B.burstReset) P.streak=0;
@@ -1044,7 +1077,7 @@ export function createEngine(C,A,V,ui){
     P.pitch=clamp(P.pitch+recoil*B.climb,-C.controls.maxPitch,C.controls.maxPitch);
     P.kickZ=Math.min(.16,P.kickZ+w.kick);
     P.kickR=Math.min(.16,P.kickR+w.kick*1.5);
-    addShake(w.id==="ar"?.07:w.id==="shotgun"?.3:.36);
+    addShake(w.shake??.28);
 
     alertByNoise(P.pos,w.noise);
     if(!w.mag) P.autoReload=B.reloadDelay;
@@ -1055,6 +1088,7 @@ export function createEngine(C,A,V,ui){
     const w=WEAPONS[P.weapon];
     P.fireTimer=Math.max(-dt,P.fireTimer-dt);
     P.spreadBloom=damp(P.spreadBloom,0,B.spreadRecovery,dt);
+    P.meleeT=Math.max(0,(P.meleeT||0)-dt);
     if(P.autoReload>0&&(P.autoReload-=dt)<=0) startReload();
     if(P.flashT>0){ P.flashT-=dt; if(P.flashT<=0) w.flash.visible=false; }
 
@@ -1089,8 +1123,8 @@ export function createEngine(C,A,V,ui){
       P.toss=Math.max(0,P.toss-dt);
       if(!P.toss&&cur.throwable&&!cur.mag)switchWeapon(0);
     }
-    const wantAds=!cur.throwable&&P.adsHeld&&P.reloadTimer<=0&&P.switchTimer<=0&&!P.sprinting;
-    P.ads=damp(P.ads,wantAds?1:0,cur.id==="sniper"?8.5:12,dt);
+    const wantAds=!cur.throwable&&!cur.melee&&P.adsHeld&&P.reloadTimer<=0&&P.switchTimer<=0&&!P.sprinting;
+    P.ads=damp(P.ads,wantAds?1:0,cur.scope?8.5:12,dt);
     if(P.ads<.003) P.ads=0; if(P.ads>.997) P.ads=1;
 
     V.poseWeapon(P,dt,t,currentSpread());
@@ -1101,7 +1135,9 @@ export function createEngine(C,A,V,ui){
   function waveComposition(n){
     const row=C.waves[Math.min(n,G.totalWaves)-1],extra=Math.max(0,n-G.totalWaves);
     const total=Math.min(director.maxEndlessSize,Math.round((row.total+extra*director.extraPerWave)*DIFFS[G.diff].count));
-    const queue=Array.from({length:total},(_,i)=>i<row.heavy?"heavy":i<row.heavy+row.rusher?"rusher":"rifleman");
+    const wardens=Math.min(total,(row.warden||0)+(extra>0&&n%2===0?1:0));
+    const queue=Array.from({length:total},(_,i)=>
+      i<wardens?"warden":i<wardens+row.heavy?"heavy":i<wardens+row.heavy+row.rusher?"rusher":"rifleman");
     for(let i=queue.length-1;i>0;i--){
       const j=randi(0,i);
       [queue[i],queue[j]]=[queue[j],queue[i]];
@@ -1184,17 +1220,22 @@ export function createEngine(C,A,V,ui){
     V.resetFX();
     resetPlayer(); resetPlayerPhysics(); hurtT=-1;
     Object.assign(P,{eye:PM.eye,landDip:0,autoReload:0,streak:0,trigger:0,lastShot:-10,
-                     bobPhase:0,bobAmp:0,swayX:0,swayY:0,pumpT:0,boltT:0,flashT:0,stepAcc:0});
-    // navigation: patrol waypoints on a jittered grid, cover spots off the AABBs
-    W.waypoints=[]; W.covers=[];
-    const R=mulberry(C.simulation.navigationSeed);
-    for(let x=-48;x<=48;x+=8) for(let z=-48;z<=48;z+=8){
-      const px=x+(R()-.5)*3, pz=z+(R()-.5)*3;
-      if(isClear(px,pz,1.1)) W.waypoints.push(new THREE.Vector3(px,0,pz));
+                     bobPhase:0,bobAmp:0,swayX:0,swayY:0,meleeT:0,flashT:0,stepAcc:0});
+    // GLB maps provide geometry-derived points; procedural sectors keep the
+    // original jittered grid, scaled to the sector bounds.
+    const presetWaypoints=W.waypoints.length>0,presetCovers=W.covers.length>0;
+    if(!presetWaypoints){
+      W.waypoints=[];
+      const R=mulberry(C.simulation.navigationSeed),limit=W.bounds-5;
+      for(let x=-limit;x<=limit;x+=8) for(let z=-limit;z<=limit;z+=8){
+        const px=x+(R()-.5)*3, pz=z+(R()-.5)*3;
+        if(isClear(px,pz,1.1)) W.waypoints.push(new THREE.Vector3(px,0,pz));
+      }
     }
-    for(const c of W.colliders){
+    if(!presetCovers) W.covers=[];
+    for(const c of presetCovers?[]:W.colliders){
       const w=c.maxX-c.minX, d=c.maxZ-c.minZ;
-      if(c.top<.95||c.bottom>.5||(w<2.2&&d<2.2)) continue;
+      if(c.dead||c.top<.95||c.bottom>.5||(w<2.2&&d<2.2)||w>24||d>24) continue;
       const cx=(c.minX+c.maxX)/2, cz=(c.minZ+c.maxZ)/2;
       [[cx,c.minZ-1.15,0,-1],[cx,c.maxZ+1.15,0,1],[c.minX-1.15,cz,-1,0],[c.maxX+1.15,cz,1,0]]
         .forEach(([px,pz,nx,nz])=>{ if(isClear(px,pz,.55))
@@ -1235,5 +1276,6 @@ export function createEngine(C,A,V,ui){
     }
     updateWaves(dt);
   }
-  return {P,G,input,enemies,WEAPONS,tick,deploy,endless,startReload,switchWeapon,groundHeightAt,clearEnemies};
+  return {P,G,input,enemies,WEAPONS,tick,deploy,endless,startReload,switchWeapon,groundHeightAt,clearEnemies,
+          W,traceWorld,spawnEnemy,waveComposition,damageEnemy};
 }

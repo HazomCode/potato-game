@@ -1,6 +1,6 @@
 import {canvasPreview} from "./preview-canvas.js";
-import {THREE as T} from "./assets.js";
-import {loadModel} from "./equipment.js?v=pbr1";
+import {THREE as T} from "./assets.js?v=v1-20261219";
+import {loadModel} from "./equipment.js?v=v1-20261219";
 
 const $=id=>document.getElementById(id);
 let ar=true;
@@ -9,10 +9,15 @@ document.documentElement.lang=ar?"ar":"en";
 $("surfaces").textContent=ar?"الخامات":"Textures";
 const catalogue=[
   ["operator","OPERATOR","جندي الصحراء","Desert operator"],
+  ["blacksquad","BLACK SQUAD","حارس الفرقة السوداء","Black Squad warden"],
   ["m4","M4","كاربين","Carbine"],
   ["ak","AK","بندقية خشبية","Wood-stock rifle"],
+  ["bullpup","BP-9","بولباب مستقبلي","Sci-fi bullpup rifle"],
   ["drum","KP-31","رشاش بمخزن طبلة","Drum-fed SMG"],
+  ["psg1","PSG1","قنّاصة دقيقة","Marksman rifle"],
+  ["pistol","P9","مسدس تجريبي","Concept pistol"],
   ["tt","TT","مسدس","Sidearm"],
+  ["knife","KNIFE","سكين تكتيكي","Tactical knife"],
   ["smoke","M18","قنبلة دخان","Smoke grenade"],
   ["frag","M26","قنبلة شظايا","Frag grenade"]
 ];
@@ -42,7 +47,7 @@ for(const [x,y,z,tint,power] of [[-2,4,4,0xffedce,2.1],[3,2,-3,0xf0f7ff,3.5],[2,
 }
 const turntable=new T.Group();
 scene.add(turntable);
-const downloadURL=id=>new URL("../models/"+id+".glb?v=pbr1",import.meta.url).href;
+const downloadURL=id=>new URL("../models/optimized/"+id+".glb.b64?v=v1-20261219",import.meta.url).href;
 let index=0,spin=false,zoom=1,yaw=0,pitch=0,size=new T.Vector3(1,1,1),dirty=true,serial=0;
 function fit(){
   const w=viewport.clientWidth,h=viewport.clientHeight;
@@ -65,9 +70,9 @@ async function display(i){
   const token=++serial;
   index=(i+catalogue.length)%catalogue.length;
   const [id,title,arabic,english]=catalogue[index];
-  $("number").textContent="BL   /   0"+(index+1)+"    —    07";
+  $("number").textContent="BL   /   "+String(index+1).padStart(2,"0")+"    —    "+String(catalogue.length).padStart(2,"0");
   $("name").textContent=title;$("subtitle").textContent=ar?arabic:english;
-  $("save").href=downloadURL(id);$("save").download=id+".glb";
+  $("save").href=downloadURL(id);$("save").download=id+".glb.b64";
   [...$("items").children].forEach((b,j)=>b.setAttribute("aria-pressed",String(j===index)));
   $("message").textContent=ar?"جاري التحميل…":"Loading…";
   turntable.clear();dirty=true;
@@ -89,7 +94,7 @@ async function display(i){
 }
 catalogue.forEach(([id,title],i)=>{
   const b=document.createElement("button");b.className="item";
-  b.innerHTML="<span>0"+(i+1)+"</span>"+title;b.onclick=()=>display(i);$("items").appendChild(b);
+  b.innerHTML="<span>"+String(i+1).padStart(2,"0")+"</span>"+title;b.onclick=()=>display(i);$("items").appendChild(b);
 });
 function magnify(ratio){zoom=T.MathUtils.clamp(zoom*ratio,.55,3.4);fit()}
 for(const [id,arabic,english] of [["spin","تدوير","Rotate"],["zoomIn","تكبير","Zoom in"],["zoomOut","تصغير","Zoom out"],["reset","ضبط العرض","Reset view"],["save","تحميل المجسّم","Download model"]]){

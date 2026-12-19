@@ -468,3 +468,31 @@ body.touch #hpNumRow{gap:6px}
 #armoryBtn{color:var(--orange);text-decoration:none;font-weight:bold;white-space:nowrap}
 #armoryBtn:hover{text-decoration:underline}
 @media(max-width:410px){#armoryBtn i{display:none}.foot>*{gap:4px}}
+
+/* BLACKLINE V1: seven sectors, ten equipment slots, real loading progress. */
+#mapList{grid-template-columns:repeat(4,minmax(0,1fr))}
+#mapList .mapCard{height:clamp(62px,9.5dvh,104px)}
+#diffRow{grid-template-columns:repeat(4,minmax(0,1fr))}
+#slots{gap:2px}
+.slot{min-width:38px;padding:3px 4px}
+.slot b{font-size:10px;letter-spacing:0}
+.slot span{font-size:10px}
+#loadBar i{transition:width .18s ease}
+@media(max-width:1080px){
+  #mapList{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #mapList .mapCard{height:9dvh}
+  .slot{min-width:34px}
+}
+@media(max-aspect-ratio:1/1) and (min-height:501px){
+  #mapList{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #mapList .mapCard{height:8.6dvh}
+}
+@media(max-height:610px) and (orientation:landscape){
+  #mapList .mapCard{height:13dvh}
+  .mapCard b{font-size:10px}
+}
+@media(max-width:520px){
+  #mapList{gap:4px}
+  #mapList .mapCard{height:8dvh}
+  .mapCard b{font-size:9px;inset-inline:2px}
+}

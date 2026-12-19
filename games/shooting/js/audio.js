@@ -58,23 +58,21 @@ export const Snd = {
   wind(level){ if(this.windGain) this.windGain.gain.setTargetAtTime(level,this.ctx.currentTime,1.2); },
   shot(kind, vol=1, pan=0){
     if(!this.ctx) return; const t=this.ctx.currentTime;
-    if(kind==="tt"||kind==="drum"){
+    if(kind==="tt"||kind==="drum"||kind==="pistol"){
       this.noise(t,.15,{type:"highpass",freq:1350,gain:.76*vol,decay:.044,pan});
-      this.tone(t,{type:"triangle",from:kind==="tt"?205:235,to:65,gain:.63*vol,decay:.105,pan});
+      this.tone(t,{type:"triangle",from:kind==="tt"?205:kind==="pistol"?225:235,to:65,gain:.63*vol,decay:.105,pan});
       this.noise(t+.012,.22,{freq:1500,gain:.5*vol,decay:.1,pan});
-    } else if(kind==="ar"||kind==="ak"){
+    } else if(kind==="ar"||kind==="ak"||kind==="bullpup"){
       this.noise(t,.2,{type:"highpass",freq:900,gain:.85*vol,decay:.055,pan});
       const f=this.noise(t,.3,{freq:3400,gain:.9*vol,decay:.13,pan});
       f.frequency.exponentialRampToValueAtTime(420,t+.13);
-      this.tone(t,{type:"triangle",from:kind==="ak"?131:165,to:58,gain:.75*vol,decay:.11,pan});
+      this.tone(t,{type:"triangle",from:kind==="ak"?131:kind==="bullpup"?178:165,to:58,gain:.75*vol,decay:.11,pan});
       this.noise(t+.012,.4,{freq:700,gain:.22*vol,decay:.34,pan});           // tail echo
-    } else if(kind==="shotgun"){
-      this.noise(t,.25,{type:"highpass",freq:500,gain:1*vol,decay:.07,pan});
-      const f=this.noise(t,.5,{freq:2100,gain:1.15*vol,decay:.24,pan});
-      f.frequency.exponentialRampToValueAtTime(240,t+.24);
-      this.tone(t,{from:110,to:38,gain:1.05*vol,decay:.22,pan});
-      this.noise(t+.02,.7,{freq:480,gain:.3*vol,decay:.55,pan});
-    } else if(kind==="sniper"){
+    } else if(kind==="knife"){
+      const f=this.noise(t,.16,{type:"bandpass",freq:5200,q:2.2,gain:.34*vol,decay:.13,pan});
+      f.frequency.exponentialRampToValueAtTime(1500,t+.13);
+      this.noise(t+.03,.08,{type:"highpass",freq:2600,gain:.16*vol,decay:.06,pan});
+    } else if(kind==="psg1"){
       this.noise(t,.2,{type:"highpass",freq:1400,gain:.95*vol,decay:.05,pan});
       const f=this.noise(t,.6,{freq:4200,gain:1.1*vol,decay:.2,pan});
       f.frequency.exponentialRampToValueAtTime(300,t+.2);
@@ -93,15 +91,11 @@ export const Snd = {
     this.tone(t,{type:"square",from:freq*.4,to:freq*.3,gain:g*.18,decay:.04}); },
   reload(kind){
     if(!this.ctx) return; const t=this.ctx.currentTime;
-    if(kind==="shotgun"){ for(let i=0;i<4;i++){ this.click(t+.15+i*.3,1300,.42); this.click(t+.26+i*.3,900,.3); }
-      this.click(t+1.42,800,.55); this.click(t+1.56,1500,.6); }
-    else if(kind==="sniper"){ this.click(t+.1,1100,.45); this.click(t+.5,760,.4);
+    if(kind==="psg1"){ this.click(t+.1,1100,.45); this.click(t+.5,760,.4);
       this.click(t+1.15,980,.5); this.click(t+1.7,640,.55); this.click(t+1.95,1600,.65); }
     else { this.click(t+.08,1200,.45); this.noise(t+.3,.12,{freq:900,gain:.2,decay:.1});
       this.click(t+.85,900,.55); this.click(t+1.25,650,.5); this.click(t+1.42,1750,.7); }
   },
-  pump(){ if(!this.ctx)return; const t=this.ctx.currentTime;
-    this.click(t+.16,720,.5); this.click(t+.34,1250,.6); },
   bolt(){ if(!this.ctx)return; const t=this.ctx.currentTime;
     this.click(t+.18,980,.45); this.click(t+.42,680,.4); this.click(t+.68,1500,.55); },
   swap(){ if(!this.ctx)return; const t=this.ctx.currentTime;

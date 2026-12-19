@@ -59,7 +59,11 @@
     #hint{display:none}.tool{width:34px;min-height:34px}.nav{display:none}#tools{bottom:4%;right:2%}
   }
   @media(max-width:410px){.brand{display:none}}
-  </style>
+    .row{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  .item{max-width:none;min-height:58px}
+  @media(max-width:900px){.row{grid-template-columns:repeat(4,1fr)}}
+  @media(max-width:600px){.row{grid-template-columns:repeat(3,1fr)}.item:first-child{grid-column:auto}}
+</style>
 </head>
 <body>
 <header>
@@ -85,6 +89,6 @@
   <div class="row" id="items"></div>
   <button class="nav" id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
 </footer>
-<script type="module" src="./js/armory.js?v=pbr1"></script>
+<script type="module" src="./js/armory.js?v=v1-20261219"></script>
 </body>
 </html>

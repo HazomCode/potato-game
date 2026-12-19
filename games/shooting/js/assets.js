@@ -670,7 +670,8 @@ export function createAssets(C) {
   });
   /* ========================= GEOMETRY / WORLD HELPERS ========================= */
   const W = { group:null, colliders:[], ramps:[], occluders:[], barrels:[], pickups:[],
-              waypoints:[], covers:[], animated:[], bounds:C.simulation.bounds, def:null, particles:null };
+              waypoints:[], covers:[], animated:[], bounds:C.simulation.bounds, def:null, particles:null,
+              colliderGrid:null, glbStats:null, mapQuality:"balanced" };
   const geoCache = new Map();
   function cached(key, make){ if(!geoCache.has(key)) geoCache.set(key, make()); return geoCache.get(key); }
 
@@ -770,9 +771,39 @@ export function createAssets(C) {
     side:THREE.DoubleSide,roughness:.45,metalness:.7,color:0xb8c0c4});
   M.fence.userData.texScale=1.4;
 
+  function buildColliderIndex(){
+    const size=8,cells=new Map();
+    for(const c of W.colliders){
+      if(c.dead) continue;
+      const x0=Math.floor(c.minX/size),x1=Math.floor(c.maxX/size);
+      const z0=Math.floor(c.minZ/size),z1=Math.floor(c.maxZ/size);
+      for(let x=x0;x<=x1;x++) for(let z=z0;z<=z1;z++){
+        const key=x+","+z;
+        if(!cells.has(key)) cells.set(key,[]);
+        cells.get(key).push(c);
+      }
+    }
+    W.colliderGrid={size,cells};
+    return W.colliderGrid;
+  }
+  function colliderRect(minX,maxX,minZ,maxZ){
+    if(!W.colliderGrid) return W.colliders;
+    const {size,cells}=W.colliderGrid,out=[],seen=new Set();
+    const x0=Math.floor(minX/size),x1=Math.floor(maxX/size);
+    const z0=Math.floor(minZ/size),z1=Math.floor(maxZ/size);
+    for(let x=x0;x<=x1;x++) for(let z=z0;z<=z1;z++){
+      for(const c of cells.get(x+","+z)||[]){
+        if(c.dead||seen.has(c)) continue;
+        seen.add(c);out.push(c);
+      }
+    }
+    return out;
+  }
+  function colliderCandidates(x,z,r=1){ return colliderRect(x-r,x+r,z-r,z+r); }
+
   function isClear(x,z,pad=1){
     if(Math.abs(x)>W.bounds-1||Math.abs(z)>W.bounds-1) return false;
-    for(const c of W.colliders){
+    for(const c of colliderCandidates(x,z,pad+1)){
       if(c.top<=.45||c.bottom>=1.7) continue;
       if(x>c.minX-pad&&x<c.maxX+pad&&z>c.minZ-pad&&z<c.maxZ+pad) return false;
     }
@@ -1918,84 +1949,6 @@ export function createAssets(C) {
     return g;
   }
 
-  function buildShotgun(){
-    const g=new THREE.Group();
-    wb(g,0,-.01,.06,.058,.115,.3,GM.metal);
-    wb(g,0,.052,.06,.046,.02,.3,GM.dark);
-    rail(g,.068,.18,-.02,.038);
-    wc(g,0,.022,-.38,.0135,.62,GM.steel,{seg:14});                     // barrel
-    wc(g,0,.022,-.71,.017,.05,GM.dark,{seg:14});                       // choke
-    wc(g,0,-.032,-.36,.0125,.56,GM.metal,{seg:12});                    // magazine tube
-    wc(g,0,-.032,-.66,.016,.035,GM.dark,{seg:12});
-    for(let i=0;i<16;i++) wb(g,0,.042,-.12-i*.035,.03,.006,.018,GM.dark); // vent rib
-    const bead=new THREE.Mesh(cached("bead",()=>new THREE.SphereGeometry(.006,10,8)),
-      new THREE.MeshBasicMaterial({color:0xff5a30,fog:false}));
-    bead.position.set(0,.058,-.69); g.add(bead);
-    const pump=new THREE.Group(); pump.position.set(0,-.018,-.34); g.add(pump);
-    wb(pump,0,0,0,.062,.085,.21,GM.wood);
-    for(let i=0;i<8;i++) wb(pump,0,0,-.085+i*.024,.067,.09,.009,GM.hole);
-    wb(g,.032,.01,.02,.005,.05,.12,GM.hole);                           // loading port
-    wb(g,-.04,-.005,.08,.014,.075,.19,GM.dark);                        // side saddle
-    for(let i=0;i<5;i++){ const z=.005+i*.037;
-      cyl(g,-.052,-.005,z,.0115,.0115,.062,plain(0xa02a1e,.5,.1),{cast:false,seg:10});
-      cyl(g,-.052,-.042,z,.0115,.0115,.016,M.brass,{cast:false,seg:10}); }
-    wb(g,0,-.085,.1,.012,.008,.09,GM.dark);
-    wb(g,0,-.072,.11,.008,.032,.01,GM.steel,{rx:.3});
-    const grip=wb(g,0,-.12,.17,.042,.12,.056,GM.wood); grip.rotation.x=.42;
-    const stock=wb(g,0,-.035,.36,.046,.1,.24,GM.wood); stock.rotation.x=-.13;
-    wb(g,0,.018,.33,.05,.045,.2,GM.wood);
-    wb(g,0,-.055,.49,.05,.15,.022,GM.hole,{rx:-.13});
-    glove(g,.012,-.13,.18,{rx:.4});
-    sleeve(g,.03,-.185,.21,.13,-.27,.19);
-    const hand=glove(pump,-.008,-.055,.01,{flip:true});
-    hand.rotation.x=-.15;
-    sleeve(g,-.06,-.15,-.28,-.16,-.29,.19);
-    g.userData.pump=pump;
-    return g;
-  }
-
-  function buildSniper(){
-    const g=new THREE.Group();
-    wb(g,0,-.012,.04,.056,.1,.42,GM.olive);                            // chassis
-    wb(g,0,.042,.02,.048,.035,.3,GM.metal);
-    rail(g,.068,.16,-.3,.04);
-    wb(g,0,-.02,-.32,.052,.075,.34,GM.olive);                          // forend
-    for(let i=0;i<6;i++) [-1,1].forEach(s=>wb(g,s*.0275,-.025,-.2-i*.045,.004,.018,.03,GM.hole));
-    wc(g,0,.012,-.66,.0135,.44,GM.steel,{seg:16});                     // fluted barrel
-    for(let i=0;i<6;i++){ const a=i/6*TAU;
-      wc(g,Math.cos(a)*.0135,.012+Math.sin(a)*.0135,-.66,.0035,.4,GM.dark,{seg:6}); }
-    wc(g,0,.012,-.925,.024,.1,GM.dark,{seg:16});                       // brake
-    for(let i=0;i<4;i++) [-1,1].forEach(s=>wb(g,s*.021,.012,-.895-i*.02,.01,.026,.01,GM.hole));
-    optic(g,.145,-.02,"scope");
-    wb(g,.03,.02,.1,.005,.04,.13,GM.hole);
-    const bolt=new THREE.Group(); bolt.position.set(.03,.025,.16); g.add(bolt);
-    beam(bolt,0,0,0,.075,-.03,.045,.013,GM.steel,{round:true,cast:false});
-    const knob=new THREE.Mesh(cached("knob",()=>new THREE.SphereGeometry(.019,12,10)),GM.polymer);
-    knob.position.set(.082,-.034,.05); knob.scale.set(1,.9,1.25); bolt.add(knob);
-    wc(g,0,.025,.19,.019,.07,GM.metal,{seg:12});                       // bolt shroud
-    magazine(g,0,-.07,-.02,GM.dark,.135,.14);
-    wb(g,0,-.082,.09,.012,.008,.09,GM.dark);
-    wb(g,0,-.07,.1,.008,.034,.01,GM.steel,{rx:.3});
-    const grip=wb(g,0,-.13,.16,.042,.125,.056,GM.polymer); grip.rotation.x=.3;
-    wb(g,0,-.01,.32,.044,.07,.2,GM.olive);                             // stock beam
-    wb(g,0,.045,.34,.052,.04,.19,GM.tan);                              // cheek riser
-    cyl(g,.035,.01,.3,.016,.016,.02,GM.dark,{cast:false,seg:12,rz:Math.PI/2});
-    wb(g,0,-.075,.4,.04,.09,.1,GM.olive);
-    wb(g,0,-.025,.475,.05,.17,.026,GM.hole);                           // recoil pad
-    cyl(g,0,-.155,.42,.009,.009,.09,GM.steel,{cast:false,seg:8});     // monopod
-    [-1,1].forEach(s=>{                                                // folded bipod
-      beam(g,s*.02,-.06,-.44,s*.055,-.085,-.68,.013,GM.dark,{round:true,cast:false});
-      wb(g,s*.057,-.088,-.7,.03,.02,.06,GM.hole);
-    });
-    wb(g,0,-.065,-.44,.05,.035,.06,GM.metal);
-    glove(g,.012,-.14,.17,{rx:.3});
-    sleeve(g,.03,-.195,.2,.13,-.27,.19);
-    glove(g,-.012,-.075,-.36,{flip:true});
-    sleeve(g,-.06,-.14,-.3,-.19,-.29,.19);
-    g.userData.bolt=bolt;
-    return g;
-  }
-
   function enemyPalette(type){
     const map=W.def?W.def.id:"dustline";
     const base = map==="dustline" ? {uni:0x8a7a5c,pants:0x77694e,vest:0x5d5540,helm:0x6e6248}
@@ -2003,6 +1956,7 @@ export function createAssets(C) {
                                   : {uni:0x8d9aa4,pants:0x74828e,vest:0x46525e,helm:0x5c6a76};
     if(type==="rusher") return Object.assign(base,{vest:0x8a4a26,accent:0xd96a26});
     if(type==="heavy")  return Object.assign(base,{uni:0x3a3f45,pants:0x32373d,vest:0x24282d,helm:0x2b3036,accent:0xc23a2a});
+    if(type==="warden") return Object.assign(base,{uni:0x15181c,pants:0x101216,vest:0x080a0c,helm:0x11151a,accent:0xff3b30});
     return Object.assign(base,{accent:0xb03a2a});
   }
 
@@ -2127,7 +2081,7 @@ export function createAssets(C) {
   [M.wood,M.crate,M.trunk].forEach(m=>m.userData.kind="wood");
 
   const layouts={dustline:buildDustline,sector9:buildSector9,frostbite:buildFrostbite,harbor:buildHarbor};
-  const models={ar:buildAR,shotgun:buildShotgun,sniper:buildSniper};
+  const models={ar:buildAR};
   const sharedMaterials=new Set([...Object.values(M),...Object.values(M.container),...Object.values(GM)]);
   const sharedTextures=new Set();
   for(const v of Object.values(TEX)){
@@ -2142,12 +2096,15 @@ export function createAssets(C) {
       if(o.geometry&&!keep.has(o.geometry)) o.geometry.dispose();
       const mat=o.material;
       if(!mat||seen.has(mat)||sharedMaterials.has(mat)||keep.has(mat)) return;
-      if(mat.map&&!sharedTextures.has(mat.map)) mat.map.dispose();
+      for(const value of Object.values(mat)){
+        if(value?.isTexture&&!sharedTextures.has(value)) value.dispose();
+      }
       mat.dispose(); seen.add(mat);
     });
     group.removeFromParent();
   }
-  return {W,M,GM,TEX,models,layouts,flat,cached,glowSprite,scorchPatch,pickup,buildSoldier,finalizeWindows,isClear,release};
+  return {W,M,GM,TEX,models,layouts,flat,cached,glowSprite,scorchPatch,pickup,buildSoldier,finalizeWindows,isClear,release,
+          buildColliderIndex,colliderCandidates,colliderRect};
 }
 
 /*

@@ -4,7 +4,7 @@ import {THREE as T} from "./assets.js";
 
 const tiles=["gunmetal","walnut","olive-paint","desert-fabric","rubber","concrete"];
 async function sheet(channel){
-  const url=new URL("../textures/runtime/"+channel+".jpg",import.meta.url);
+  const url=new URL("../textures/runtime/"+channel+".jpg?v=v1-20261219",import.meta.url);
   if(typeof createImageBitmap!=="function")return new T.ImageLoader().loadAsync(url.href);
   const response=await fetch(url);
   if(!response.ok)throw new Error(channel+" texture unavailable ("+response.status+")");
@@ -63,7 +63,7 @@ export function applySurfaces({M,GM},cloth,surfaces){
   finish(cloth.leather,"desert-fabric",0x666f69,.55);
   finish(cloth.dark,"rubber");
 
-  // The original shotgun, sniper and fallback rifle share this material bank.
+  // The fallback rifle and procedural props share this material bank.
   if(GM){
     finish(GM.metal,"gunmetal",0xb2b4b6);
     finish(GM.dark,"gunmetal",0x777b7e);

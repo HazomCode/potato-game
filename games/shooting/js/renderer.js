@@ -1,7 +1,7 @@
 // World rendering, lighting, effects pools, animation and HUD canvases.
 import {THREE, clamp, lerp, damp, rand, pick, TAU, mulberry} from "./assets.js";
-import {reachWeapon} from "./equipment.js?v=pbr1";
-import {Snd} from "./audio.js?v=armory1";
+import {reachWeapon} from "./equipment.js?v=v1-20261219";
+import {Snd} from "./audio.js?v=v1-20261219";
 
 export function createRenderer(C, A, $, quality, text) {
   const {W, M, TEX, cached, flat, glowSprite, layouts, models, finalizeWindows, release}=A;
@@ -100,7 +100,7 @@ export function createRenderer(C, A, $, quality, text) {
     const dynamic=new Set([...W.barrels,...W.pickups].map(o=>o.group)), groups=new Map();
     W.group.updateMatrixWorld(true);
     function visit(o){
-      if(dynamic.has(o)||o.userData.moving) return;
+      if(dynamic.has(o)||o.userData.moving||o.userData.noBatch) return;
       if(o.isMesh&&!o.isInstancedMesh&&o.material.visible&&!o.material.transparent&&o!==W.groundMesh){
         const m=o.matrixWorld.elements;
         const key=[o.material.id, o.castShadow, !!o.geometry.index, Math.floor(m[12]/32), Math.floor(m[14]/32),Object.keys(o.geometry.attributes)].join(":");
@@ -123,11 +123,18 @@ export function createRenderer(C, A, $, quality, text) {
     }
   }
 
+  function clearMap(){
+    if(W.group) release(W.group);
+    W.group=null; W.colliders=[]; W.ramps=[]; W.occluders=[]; W.barrels=[]; W.pickups=[];
+    W.waypoints=[]; W.covers=[]; W.animated=[]; W.windowXf={lit:[],dark:[]};
+    W.colliderGrid=null; W.glbStats=null; W.particles=null;
+  }
   function buildMap(def){
-    if(W.group){ release(W.group); }
+    clearMap();
     W.group=new THREE.Group(); scene.add(W.group);
-    W.colliders=[]; W.ramps=[]; W.occluders=[]; W.barrels=[]; W.pickups=[];
-    W.animated=[]; W.windowXf={lit:[],dark:[]}; W.def=def;
+    W.bounds=def.bounds||C.simulation.bounds;
+    W.mapQuality=quality;
+    W.def=def;
     document.documentElement.style.setProperty("--accent",def.accent);
     document.documentElement.style.setProperty("--accent-dim",def.accent+"59");
     scene.fog=new THREE.FogExp2(def.fog[0],def.fog[1]);
@@ -140,16 +147,21 @@ export function createRenderer(C, A, $, quality, text) {
     renderer.toneMappingExposure=def.exposure;
     // ground runs to the horizon; fog and the distant ring close the world
     const gmat=M[def.ground];
-    const ground=flat(0,0,def.id==="harbor"?115:760,def.id==="harbor"?115:760,gmat,{y:0});
+    const groundSize=def.groundSize||(def.id==="harbor"?115:760);
+    const ground=flat(0,0,groundSize,groundSize,gmat,{y:0});
     ground.name="ground"; W.groundMesh=ground;
     layouts[def.id]();
+    A.buildColliderIndex?.();
+    const shadowExtent=Math.min(78,Math.max(50,W.bounds+8));
+    Object.assign(sun.shadow.camera,{left:-shadowExtent,right:shadowExtent,top:shadowExtent,bottom:-shadowExtent,near:1,far:260});
+    sun.shadow.camera.updateProjectionMatrix();
     if(renderer.cpu) W.group.updateMatrixWorld(true); else batchWorld();
     applyQuality(quality);
     finalizeWindows();
     // drifting dust / ash / snow, wrapped around the camera
     const P=def.particles, pos=new Float32Array(P.n*3), seed=new Float32Array(P.n);
     for(let i=0;i<P.n;i++){
-      pos[i*3]=rand(-55,55); pos[i*3+1]=rand(0,26); pos[i*3+2]=rand(-55,55); seed[i]=rand(0,TAU);
+      pos[i*3]=rand(-W.bounds,W.bounds); pos[i*3+1]=rand(0,26); pos[i*3+2]=rand(-W.bounds,W.bounds); seed[i]=rand(0,TAU);
     }
     const geo=new THREE.BufferGeometry();
     geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
@@ -169,8 +181,8 @@ export function createRenderer(C, A, $, quality, text) {
       pos[j]+=(P.drift+Math.sin(t*.7+seed[i])*1.2)*dt;
       pos[j+2]+=Math.cos(t*.5+seed[i])*.8*dt;
       if(pos[j+1]<0) pos[j+1]+=26;
-      if(pos[j]-cx>55) pos[j]-=110; else if(pos[j]-cx<-55) pos[j]+=110;
-      if(pos[j+2]-cz>55) pos[j+2]-=110; else if(pos[j+2]-cz<-55) pos[j+2]+=110;
+      if(pos[j]-cx>W.bounds) pos[j]-=W.bounds*2; else if(pos[j]-cx<-W.bounds) pos[j]+=W.bounds*2;
+      if(pos[j+2]-cz>W.bounds) pos[j+2]-=W.bounds*2; else if(pos[j+2]-cz<-W.bounds) pos[j+2]+=W.bounds*2;
     }
     A.pts.geometry.attributes.position.needsUpdate=true;
     for(const fn of W.animated) fn(dt,t);
@@ -265,9 +277,11 @@ export function createRenderer(C, A, $, quality, text) {
     }
   }
   const DUST_TONE = { dustline:[0xc7a878,0xa8895c,0xe0c491], sector9:[0x6a6e72,0x4c5054,0x8a8578],
-                      harbor:[0x74888d,0xe9ab72,0xafa59a],frostbite:[0xd6e4f2,0xaec2d6,0x8fa4ba] };
+                      harbor:[0x74888d,0xe9ab72,0xafa59a],frostbite:[0xd6e4f2,0xaec2d6,0x8fa4ba],
+                      arsenal:[0xb8a88e,0x8a7a62,0xd8c49c],cabin:[0x8a9a72,0x667552,0xb4c496],
+                      hospital:[0xa8a29a,0x7d766e,0xc8beb2] };
   function impactFX(p,normal,kind){
-    const tones=DUST_TONE[W.def.id];
+    const tones=DUST_TONE[W.def.id]||DUST_TONE.sector9;
     if(kind==="metal"){
       burst(sparks,p,normal,13,7.5,.42,.05,[0xffd9a0,0xffab4e,0xfff2d8],{grav:13,drag:1.2});
       burst(dustP,p,normal,4,1.6,.5,.16,[0x3c4044,0x5a5e60],{grav:.4,drag:2.4,grow:2,alpha:.5});
@@ -400,8 +414,8 @@ export function createRenderer(C, A, $, quality, text) {
 
   const WEAPONS=C.weapons.map(w=>({...w, build:models[w.id]}));
   WEAPONS.forEach(w=>{
-    w.group=w.build(); w.group.visible=false; kick.add(w.group);
-    w.muzzle=new THREE.Object3D(); w.muzzle.position.set(0,w.id==="shotgun"?.022:w.id==="sniper"?.012:0,w.muzzleZ);
+    w.group=w.build?w.build():new THREE.Group(); w.group.visible=false; kick.add(w.group);
+    w.muzzle=new THREE.Object3D(); w.muzzle.position.set(0,w.muzzleY||0,w.muzzleZ);
     w.group.add(w.muzzle);
     w.eject=new THREE.Object3D(); w.eject.position.set(.05,.02,.06); w.group.add(w.eject);
     w.flash=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX.flash,transparent:true,
@@ -425,7 +439,7 @@ export function createRenderer(C, A, $, quality, text) {
       m.arms[1].sh.rotation.x=lerp(m.arms[1].sh.rotation.x,.7,dt*5);
       m.legs[0].hip.rotation.x=lerp(m.legs[0].hip.rotation.x,.22,dt*5);
       m.legs[1].hip.rotation.x=lerp(m.legs[1].hip.rotation.x,-.14,dt*5);
-      m.gun.position.y=lerp(m.gun.position.y,-.6,dt*3.4);
+      m.gun.position.y=lerp(m.gun.position.y,m.staticElite?.22:-.6,dt*3.4);
       m.gun.rotation.x=lerp(m.gun.rotation.x,1.2,dt*3.4);
       if(e.deathT>3.4){
         const o=clamp(1-(e.deathT-3.4)/1.1,0,1);
@@ -454,6 +468,19 @@ export function createRenderer(C, A, $, quality, text) {
     m.torso.rotation.x=lerp(0,.1,A)+e.stagger*.35;
     m.headG.rotation.y=lerp(Math.sin(t*.6+e.phase*.2)*.24,.14,A);
     m.headG.rotation.x=lerp(0,.08,A)-e.stagger*.4;
+    if(m.staticElite){
+      // Static GLB: sell weight with whole-body gait, lean, aim sway and recoil.
+      m.body.position.y+=Math.abs(s)*.035*gait;
+      m.body.rotation.y=lerp(s*.045*gait,-.08,A);
+      m.body.rotation.x+=A*.06-e.stagger*.18;
+      m.torso.rotation.y=lerp(s*.05*gait,-.12,A);
+      m.headG.rotation.y=lerp(Math.sin(t*.55+e.phase*.2)*.18,.08,A);
+      m.gun.rotation.x=lerp(.34,-.04,A)+e.stagger*.28;
+      m.gun.rotation.y=.08*A;
+      m.gun.position.y=lerp(1.22,1.32,A);
+      m.gun.position.z=lerp(.34,.4,A)-(e.muzzleT>0?.045:0);
+      return;
+    }
     if(m.articulated){
       m.gun.rotation.x=lerp(.48,-.1,A)+e.stagger*.24;
       m.gun.rotation.y=.16*A;
@@ -483,13 +510,14 @@ export function createRenderer(C, A, $, quality, text) {
     const hip={x:portrait?.105:.235, y:portrait?-.215:-.238, z:portrait?-.57:-.56};
     if(cur.model){
       hip.x=portrait?.087:cur.throwable?.153:.194;
-      hip.y=cur.throwable?-.146:cur.id==="tt"?-.152:-.186;
-      hip.z=cur.throwable?-.36:cur.id==="tt"?-.412:-.476;
+      hip.y=cur.throwable?-.146:(cur.id==="tt"||cur.id==="pistol")?-.152:-.186;
+      hip.z=cur.throwable?-.36:(cur.id==="tt"||cur.id==="pistol")?-.412:-.476;
+      if(cur.hip&&!portrait){ hip.x=cur.hip[0];hip.y=cur.hip[1];hip.z=cur.hip[2]; }
       const progress=P.reloadTimer>0?1-P.reloadTimer/P.reloadTotal:0;
       const slide=Math.max(0,1-(t-P.lastShot)/.13);
       cur.group.userData.pose?.(Math.sin(Math.PI*clamp((progress-.12)/.65,0,1)),slide);
     }
-    const adsZ=cur.id==="sniper"?.3:cur.id==="shotgun"?.42:cur.id==="tt"?.386:.35;
+    const adsZ=cur.adsZ||.35;
     const a=P.ads*P.ads*(3-2*P.ads);
     let px=lerp(hip.x,0,a), py=lerp(hip.y,-cur.sightY,a), pz=lerp(hip.z,-adsZ,a);
     let rx=0, ry=lerp(.035,0,a), rz=0;
@@ -500,6 +528,11 @@ export function createRenderer(C, A, $, quality, text) {
     P.swayX=damp(P.swayX,0,7,dt); P.swayY=damp(P.swayY,0,7,dt);
     px+=P.swayX*(1-a*.8); py+=P.swayY*(1-a*.8);
     ry+=P.swayX*1.4*(1-a); rx+=-P.swayY*1.2*(1-a);
+    if(cur.melee&&P.meleeT>0){
+      const swing=1-P.meleeT/.42, arc=Math.sin(clamp(swing,0,1)*Math.PI);
+      px+=.16*arc;py+=.08*arc-0.05*swing;pz-=.18*arc;
+      rx-=.85*arc;ry-=.95*arc;rz-=.75*arc;
+    }
     if(cur.throwable&&P.toss>0){
       const swing=P.toss/.52;
       py-=.31*swing;px+=.06*swing;rx-=.63*swing;
@@ -525,17 +558,8 @@ export function createRenderer(C, A, $, quality, text) {
     rig.rotation.set(rx+P.kickR,ry,rz);
     kick.position.z=P.kickZ*.4;
 
-    if(P.pumpT>0){ P.pumpT-=dt;
-      const p=clamp(1-P.pumpT/.62,0,1);
-      WEAPONS[1].group.userData.pump.position.z=-.34+Math.sin(clamp((p-.18)/.6,0,1)*Math.PI)*.085;
-    }
-    if(P.boltT>0){ P.boltT-=dt;
-      const p=clamp(1-P.boltT/1.0,0,1), bolt=WEAPONS[2].group.userData.bolt;
-      bolt.rotation.x=-Math.sin(clamp(p/.3,0,1)*Math.PI*.5)*.9*(p<.75?1:1-(p-.75)/.25);
-      bolt.position.z=.16+Math.sin(clamp((p-.2)/.55,0,1)*Math.PI)*.09;
-    }
     // scope overlay swallows the viewmodel at full magnification
-    const scoped=cur.id==="sniper"&&P.ads>.72;
+    const scoped=!!cur.scope&&P.ads>.72;
     cur.group.visible=!scoped&&(!cur.throwable||(cur.mag>0&&P.toss<.33));
     const scope=$("scope");
     scope.classList.toggle("hidden",!scoped);
@@ -637,7 +661,7 @@ export function createRenderer(C, A, $, quality, text) {
     // cover footprints, rotated into player-up space
     x.fillStyle="rgba(168,196,202,.34)";
     for(const b of W.colliders){
-      if(b.top<.9||b.bottom>1) continue;
+      if(b.dead||b.top<.9||b.bottom>1) continue;
       const cx=(b.minX+b.maxX)/2, cz=(b.minZ+b.maxZ)/2;
       if(Math.hypot(cx-P.pos.x,cz-P.pos.z)>range+8) continue;
       const pts=[[b.minX,b.minZ],[b.maxX,b.minZ],[b.maxX,b.maxZ],[b.minX,b.maxZ]].map(([a,bb])=>proj(a,bb));
@@ -662,8 +686,8 @@ export function createRenderer(C, A, $, quality, text) {
         x.beginPath();x.arc(px,py,5,0,TAU);x.stroke();continue;
       }
       const pulse=e.see?1+Math.sin(G.time*9)*.35:1;
-      x.fillStyle=e.type==="heavy"?"#ff2c1e":e.alerted?"#ff5a44":"rgba(255,120,95,.75)";
-      x.beginPath(); x.arc(px,py,(e.type==="heavy"?6.5:4.6)*pulse,0,TAU); x.fill();
+      x.fillStyle=e.type==="warden"?"#ff1744":e.type==="heavy"?"#ff2c1e":e.alerted?"#ff5a44":"rgba(255,120,95,.75)";
+      x.beginPath(); x.arc(px,py,(e.type==="warden"?7:e.type==="heavy"?6.5:4.6)*pulse,0,TAU); x.fill();
       x.strokeStyle="rgba(255,200,190,.8)"; x.lineWidth=1.4; x.stroke();
     }
     // view cone + player arrow
@@ -681,7 +705,7 @@ export function createRenderer(C, A, $, quality, text) {
     x.fillText(text().compass[0],C+Math.cos(a)*(C-15),C+Math.sin(a)*(C-15)+6);
   }
 
-  return {renderer,camera,scene,sun,sunDir,rig,kick,WEAPONS,draw,resetFX,applyQuality,buildMap,poseWeapon,
+  return {renderer,camera,scene,sun,sunDir,rig,kick,WEAPONS,draw,resetFX,applyQuality,buildMap,clearMap,poseWeapon,
     animateSoldier,burst,sparks,dustP,spawnGlow,flashLight,DUST_TONE,spawnTracer,spawnDecal,impactFX,ejectShell};
 }
 
@@ -764,15 +788,16 @@ function canvasRenderer(world,materials,quality){
     const pos=geo.attributes.position,uv=geo.attributes.uv,idx=geo.index?.array;
     const V=pos.count>65536?new Float32Array(pos.count*5):temp;
     const count=idx?idx.length:pos.count;
-    const verts=pos.array,uvs=uv?.array,colors=geo.attributes.color;
-    const uvScale=uv?.normalized&&uvs instanceof Uint16Array?1/65535:1;
+    const colors=geo.attributes.color;
     const flipped=mat.map?.flipY===false;
     for(let i=0,k=0;i<pos.count;i++,k+=5){
-      const x=verts[i*3],y=verts[i*3+1],z=verts[i*3+2];
+      // getX/getY/getZ honor normalized integer attributes from optimized
+      // GLBs; reading the raw Int16Array would explode the model scale.
+      const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
       V[k]=x*m[0]+y*m[4]+z*m[8]+m[12]; V[k+1]=x*m[1]+y*m[5]+z*m[9]+m[13];
       V[k+2]=-x*m[2]-y*m[6]-z*m[10]-m[14];
-      V[k+3]=uvs?uvs[i*2]*uvScale:0;
-      V[k+4]=uvs?(flipped?1-uvs[i*2+1]*uvScale:uvs[i*2+1]*uvScale):0;
+      V[k+3]=uv?uv.getX(i):0;
+      V[k+4]=uv?(flipped?1-uv.getY(i):uv.getY(i)):0;
     }
     tex=texture(mat.map);opacity=mat.opacity;
     const tint=rgb(mat.color);
