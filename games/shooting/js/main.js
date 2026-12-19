@@ -1,15 +1,16 @@
 // Potato Arcade | BLACKLINE
 import {icon,drawTitle,drawSector,createAssets,clamp} from "./assets.js";
-import {createRenderer} from "./renderer.js";
-import {createEngine} from "./engine.js";
-import {Snd} from "./audio.js";
+import {createRenderer} from "./renderer.js?v=armory1";
+import {createEngine} from "./engine.js?v=armory1";
+import {installEquipment} from "./equipment.js";
+import {Snd} from "./audio.js?v=armory1";
 
 const $=id=>document.getElementById(id);
 const show=(id,visible)=>$(id).classList.toggle("hidden",!visible);
 const read=(key,fallback)=>{try{return localStorage.getItem(key)??fallback;}catch{return fallback;}};
 const save=(key,value)=>{try{localStorage.setItem(key,String(value));}catch{}};
 let lang=read("hub_lang","ar")==="en"?"en":"ar";
-const C=await fetch(new URL("../data/config.json",import.meta.url)).then(r=>{if(!r.ok)throw Error(r.status);return r.json();});
+const C=await fetch(new URL("../data/config.json?v=armory1",import.meta.url)).then(r=>{if(!r.ok)throw Error(r.status);return r.json();});
 const text=()=>C.strings[lang];
 const touch=matchMedia("(pointer:coarse)").matches||navigator.maxTouchPoints>0;
 const pref="blackline.";
@@ -169,7 +170,7 @@ function refreshWeaponHUD(full){
   $("fireMode").textContent=text().modes[P.weapon];
   $("ammoMag").textContent=w.mag;
   $("ammoMag").className=w.mag<=Math.ceil(w.magSize*.22)?"low":"";
-  $("ammoReserve").textContent="/ "+w.ammo;
+  $("ammoReserve").textContent=w.throwable?"":"/ "+w.ammo;
   const pips=$("magPips");
   const shown=Math.min(w.magSize,30);
   if(full||pips.children.length!==shown){
@@ -180,11 +181,12 @@ function refreshWeaponHUD(full){
   const slots=$("slots");
   if(!slots.children.length)
     WEAPONS.forEach((x,i)=>{
-      const d=document.createElement("div"); d.className="slot";
+      if(x.unavailable)return;
+      const d=document.createElement("div"); d.className="slot";d.dataset.slot=i;
       d.innerHTML="<span>0"+(i+1)+"</span><b>"+x.short+"</b>";
       slots.appendChild(d);
     });
-  [...slots.children].forEach((el,i)=>el.classList.toggle("on",i===P.weapon));
+  [...slots.children].forEach((el,i)=>el.classList.toggle("on",+el.dataset.slot===P.weapon));
 }
 let lastObjective="";
 function updateHUD(dt){
@@ -296,7 +298,12 @@ function look(dx,dy,scale){
   P.swayY=clamp(P.swayY+dy*.00005,-.028,.028);
 }
 function press(){input.fire=true;input.firePressed=true;}
-function cycle(n=1){game.switchWeapon((P.weapon+n+WEAPONS.length)%WEAPONS.length);}
+function cycle(n=1){
+  for(let i=1;i<=WEAPONS.length;i++){
+    const k=(P.weapon+n*i+WEAPONS.length)%WEAPONS.length,w=WEAPONS[k];
+    if(!w.unavailable&&(!w.throwable||w.mag)){game.switchWeapon(k);return;}
+  }
+}
 function playing(){return G?.state==="playing"&&!loading;}
 document.addEventListener("mousemove",e=>{
   if(playing()&&!activeTouch&&(locked||dragging))look(e.movementX,e.movementY,locked?C.controls.mouse:C.controls.fallbackSensitivity);
@@ -329,7 +336,7 @@ document.addEventListener("keydown",e=>{
   if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab"].includes(e.code))e.preventDefault();
   input.keys[e.code]=true;
   switch(e.code){
-    case "Digit1":case "Digit2":case "Digit3": game.switchWeapon(+e.code.slice(-1)-1);break;
+    case "Digit1":case "Digit2":case "Digit3":case "Digit4":case "Digit5":case "Digit6":case "Digit7":case "Digit8": game.switchWeapon(+e.code.slice(-1)-1);break;
     case "KeyQ":cycle();break;
     case "KeyF":press();break;
     case "KeyE":P.adsHeld=true;break;
@@ -393,8 +400,9 @@ function touchUp(e){
 }
 for(const event of ["pointerup","pointercancel","lostpointercapture"]) document.addEventListener(event,touchUp);
 
-function initialize(){
+async function initialize(){
   const A=createAssets(C);
+  await installEquipment(A,C);
   V=createRenderer(C,A,$,quality,text);
   game=createEngine(C,A,V,{text,toast,banner,killfeed,showHitmark,refreshWeaponHUD,updateScoreHUD,endGame});
   ({G,P,input,WEAPONS}=game);
@@ -412,7 +420,7 @@ async function startGame(event){
   try{
 
     await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
-    if(!game)initialize();
+    if(!game)await initialize();
     // Restore menu choices on a replay and after a keyboard/touch change.
     V.applyQuality(quality);
     input.touch=activeTouch;input.assist=assist==="yes";

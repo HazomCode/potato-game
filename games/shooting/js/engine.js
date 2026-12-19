@@ -1,6 +1,6 @@
 // Fixed-step FPS simulation. Distances in metres, angles in radians, time in seconds.
 import {THREE,clamp,lerp,damp,rand,randi,pick,mulberry,TAU,angDiff} from "./assets.js";
-import {Snd} from "./audio.js";
+import {Snd} from "./audio.js?v=armory1";
 
 export function createEngine(C,A,V,ui){
   const {movement:PM,ai:AI,combat:B,player:stats,scoring:score,difficulties:DIFFS,enemies:ENEMY_TYPES}=C;
@@ -272,7 +272,7 @@ export function createEngine(C,A,V,ui){
       _v3.subVectors(chest,eye).normalize();
       const facing=Math.atan2(_v3.x,_v3.z);
       const fov = e.alerted?AI.alertAngle:AI.visionAngle;
-      if(dist<AI.nearVision || Math.abs(angDiff(facing,e.yaw))<fov) see=hasLOS(eye,chest);
+      if(dist<AI.nearVision || Math.abs(angDiff(facing,e.yaw))<fov) see=!obscured(eye,chest)&&hasLOS(eye,chest);
     }
     if(see && !e.see){
       e.reaction=DIFFS[G.diff].reaction*rand(.75,1.3)*(e.alerted?.65:1);
@@ -346,7 +346,7 @@ export function createEngine(C,A,V,ui){
     // The last perception sample may be stale. Verify both eyes and muzzle
     // at the instant of the shot, including when the muzzle clips through cover.
     const eye=e.pos.clone().setY(e.pos.y+1.6*e.def.scale-e.crouch*.34);
-    if(!hasLOS(eye,chest)||!hasLOS(eye,from)||!hasLOS(from,chest)){
+    if(obscured(eye,chest)||!hasLOS(eye,chest)||!hasLOS(eye,from)||!hasLOS(from,chest)){
       e.burstLeft=0; e.strafeT=0;return;
     }
     if(enemies.some(o=>{
@@ -746,7 +746,12 @@ export function createEngine(C,A,V,ui){
     }
   }
 
-  function addAmmo(values){ WEAPONS.forEach((w,i)=>w.ammo+=values[i]); }
+  function addAmmo(values){
+    WEAPONS.forEach((w,i)=>{
+      if(w.throwable)w.mag=Math.min(w.magSize,w.mag+(values[i]||0));
+      else w.ammo+=values[i]||0;
+    });
+  }
   function collectPickup(p){
     const amount=C.items[p.type].amount;
     let label=text()[p.type];
@@ -794,6 +799,7 @@ export function createEngine(C,A,V,ui){
   }
 
   function switchWeapon(n){
+    if(!WEAPONS[n]||WEAPONS[n].unavailable||(WEAPONS[n].throwable&&!WEAPONS[n].mag))return;
     if(n===P.weapon||P.switchTimer>0||G.state!=="playing") return;
     P.pendingWeapon=n; P.autoReload=0; P.switchTimer=B.switchTime; P.reloadTimer=0; P.adsHeld=false;
     Snd.swap();
@@ -811,7 +817,9 @@ export function createEngine(C,A,V,ui){
     b.alive=false; b.group.visible=false;
     const i=W.colliders.indexOf(b.collider); if(i>=0) W.colliders.splice(i,1);
     const oi=W.occluders.indexOf(b.mesh); if(oi>=0) W.occluders.splice(oi,1);
-    const p=b.pos.clone(); p.y+=.3;
+    detonate(b.pos.clone().add(new THREE.Vector3(0,.3,0)),b);
+  }
+  function detonate(p,b=null){
     burst(sparks,p,new THREE.Vector3(0,1,0),70,13,.8,.13,
       [0xffd9a0,0xff9a3e,0xff6a26,0xfff2d8],{grav:5,drag:1.6,spread:1.6,grow:1.4});
     burst(sparks,p,null,36,19,.55,.06,[0xffe2b0,0xffab4e],{grav:14,drag:.7,spread:1.8});
@@ -827,7 +835,7 @@ export function createEngine(C,A,V,ui){
       clamp(_v1.subVectors(p,P.pos).normalize().dot(_v2.set(Math.cos(P.yaw),0,-Math.sin(P.yaw))),-1,1));
     addShake(clamp(1.5-distP*.06,0,1.1));
 
-    nav=buildNavigation();
+    if(b)nav=buildNavigation();
     const R=B.blastRadius;
     for(const e of enemies){
       if(e.dead) continue;
@@ -925,8 +933,66 @@ export function createEngine(C,A,V,ui){
     if(hitMark){showHitmark(head,kill);Snd.hitmark(head,kill);}
   }
 
+  // Both grenades use the same swept collisions as the existing projectiles.
+  const airborne=[],clouds=[];
+  function clearThrows(){
+    for(const item of airborne)item.mesh.removeFromParent();
+    airborne.length=clouds.length=0;
+    P.toss=0;
+  }
+  function toss(w){
+    if(!w.mag||P.toss>0)return;
+    const mesh=A.throwModel(w.id),dir=camera.getWorldDirection(new THREE.Vector3());
+    const start=camera.position.clone(),offset=w.group.getWorldPosition(new THREE.Vector3()).sub(start);
+    if(!traceWorld(start,offset.clone().normalize(),offset.length()))start.add(offset);
+    mesh.position.copy(start);
+    scene.add(mesh);
+    const velocity=dir.multiplyScalar(15).addScaledVector(P.vel,.35);
+    velocity.y+=3.6;
+    airborne.push({mesh,velocity,life:w.id==="smoke"?1.05:1.72,smoke:w.id==="smoke"});
+    w.mag--;P.toss=.52;P.fireTimer=.68;P.adsHeld=false;
+    Snd.swap();refreshWeaponHUD();
+  }
+  function obscured(a,b){
+    for(const cloud of clouds){
+      const v=b.clone().sub(a);
+      const t=clamp(cloud.center.clone().sub(a).dot(v)/Math.max(.0001,v.lengthSq()),0,1);
+      if(v.multiplyScalar(t).add(a).distanceToSquared(cloud.center)<8.4)return true;
+    }
+    return false;
+  }
+  function updateThrows(dt){
+    for(let i=airborne.length-1;i>=0;i--){
+      const o=airborne[i],p=o.mesh.position,v=o.velocity;
+      v.y-=15*dt;
+      const step=v.clone().multiplyScalar(dt),length=step.length();
+      const hit=length>.00001&&traceWorld(p,step.normalize(),length+.045);
+      if(hit){
+        const n=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+        if(n.dot(v)>0)n.negate();
+        p.copy(hit.point).addScaledVector(n,.049);
+        v.reflect(n).multiplyScalar(.41);
+      }else p.addScaledVector(v,dt);
+      o.mesh.rotation.x+=dt*v.length()*1.2;
+      if((o.life-=dt)>0)continue;
+      o.mesh.removeFromParent();airborne.splice(i,1);
+      if(o.smoke){
+        clouds.push({center:p.clone().add(new THREE.Vector3(0,1.1,0)),life:6,next:0});
+        Snd.noise && Snd.ctx && Snd.noise(Snd.ctx.currentTime,1.1,{freq:1700,gain:.13,decay:.65});
+      }else detonate(p.clone().add(new THREE.Vector3(0,.09,0)));
+    }
+    for(let i=clouds.length-1;i>=0;i--){
+      const c=clouds[i];
+      if((c.life-=dt)<=0){clouds.splice(i,1);continue;}
+      if((c.next-=dt)>0)continue;
+      c.next=.085;
+      burst(dustP,c.center,null,12,3.1,1.8,2.4,[0xe5e3df,0xc2c5c4,0xbabec0],
+        {grav:-.14,drag:1.2,grow:.83,alpha:.87});
+    }
+  }
   function fireWeapon(){
     const w=WEAPONS[P.weapon];
+    if(w.throwable){toss(w);return;}
     if(w.mag<=0){Snd.dryFire();P.fireTimer=.3;startReload();return;}
     w.mag--;
     P.fireTimer=60/w.rpm+(P.fireTimer<=-1/C.simulation.hz?0:P.fireTimer);
@@ -1019,7 +1085,11 @@ export function createEngine(C,A,V,ui){
     P.trigger=Math.max(0,P.trigger-dt);
     input.firePressed=false;
 
-    const wantAds=P.adsHeld&&P.reloadTimer<=0&&P.switchTimer<=0&&!P.sprinting;
+    if(P.toss>0){
+      P.toss=Math.max(0,P.toss-dt);
+      if(!P.toss&&cur.throwable&&!cur.mag)switchWeapon(0);
+    }
+    const wantAds=!cur.throwable&&P.adsHeld&&P.reloadTimer<=0&&P.switchTimer<=0&&!P.sprinting;
     P.ads=damp(P.ads,wantAds?1:0,cur.id==="sniper"?8.5:12,dt);
     if(P.ads<.003) P.ads=0; if(P.ads>.997) P.ads=1;
 
@@ -1107,7 +1177,7 @@ export function createEngine(C,A,V,ui){
   }
 
   function deploy(map,difficulty){
-    clearEnemies();pendingBooms.length=rounds.length=0;
+    clearEnemies();clearThrows();pendingBooms.length=rounds.length=0;
     Object.assign(G,{map,diff:difficulty,score:0,kills:0,headshots:0,shots:0,hits:0,time:0,wave:0,
       endless:false,intermission:0,shake:0,dmgFlash:0,hitmarkT:0,dmgDirT:0,started:true});
     V.buildMap(C.maps[map]);
@@ -1151,6 +1221,8 @@ export function createEngine(C,A,V,ui){
     if(P.dead) return;
     updateWeapon(dt,G.time);
     advanceRounds(dt);
+    updateThrows(dt);
+    if(P.dead)return;
     for(const e of enemies){
       updateEnemy(e,dt,G.time);
       if(P.dead) return;

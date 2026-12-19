@@ -58,11 +58,15 @@ export const Snd = {
   wind(level){ if(this.windGain) this.windGain.gain.setTargetAtTime(level,this.ctx.currentTime,1.2); },
   shot(kind, vol=1, pan=0){
     if(!this.ctx) return; const t=this.ctx.currentTime;
-    if(kind==="ar"){
+    if(kind==="tt"||kind==="drum"){
+      this.noise(t,.15,{type:"highpass",freq:1350,gain:.76*vol,decay:.044,pan});
+      this.tone(t,{type:"triangle",from:kind==="tt"?205:235,to:65,gain:.63*vol,decay:.105,pan});
+      this.noise(t+.012,.22,{freq:1500,gain:.5*vol,decay:.1,pan});
+    } else if(kind==="ar"||kind==="ak"){
       this.noise(t,.2,{type:"highpass",freq:900,gain:.85*vol,decay:.055,pan});
       const f=this.noise(t,.3,{freq:3400,gain:.9*vol,decay:.13,pan});
       f.frequency.exponentialRampToValueAtTime(420,t+.13);
-      this.tone(t,{type:"triangle",from:165,to:58,gain:.75*vol,decay:.11,pan});
+      this.tone(t,{type:"triangle",from:kind==="ak"?131:165,to:58,gain:.75*vol,decay:.11,pan});
       this.noise(t+.012,.4,{freq:700,gain:.22*vol,decay:.34,pan});           // tail echo
     } else if(kind==="shotgun"){
       this.noise(t,.25,{type:"highpass",freq:500,gain:1*vol,decay:.07,pan});

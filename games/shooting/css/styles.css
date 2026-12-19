@@ -460,3 +460,11 @@ body.touch #hpNumRow{gap:6px}
   #tWeapon{right:139px;bottom:calc(var(--safe-b) + 85px)}
   #tCrouch{left:112px;bottom:calc(var(--safe-b) + 143px)}
 }
+
+/* Eight equipment slots, with room for the health display. */
+#slots{gap:3px}
+.slot{min-width:44px;padding:3px 5px}
+.slot b{font-size:11px;letter-spacing:.03em}
+#armoryBtn{color:var(--orange);text-decoration:none;font-weight:bold;white-space:nowrap}
+#armoryBtn:hover{text-decoration:underline}
+@media(max-width:410px){#armoryBtn i{display:none}.foot>*{gap:4px}}

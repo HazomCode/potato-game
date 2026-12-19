@@ -1,6 +1,7 @@
 // World rendering, lighting, effects pools, animation and HUD canvases.
 import {THREE, clamp, lerp, damp, rand, pick, TAU, mulberry} from "./assets.js";
-import {Snd} from "./audio.js";
+import {reachWeapon} from "./equipment.js";
+import {Snd} from "./audio.js?v=armory1";
 
 export function createRenderer(C, A, $, quality, text) {
   const {W, M, TEX, cached, flat, glowSprite, layouts, models, finalizeWindows, release}=A;
@@ -453,6 +454,14 @@ export function createRenderer(C, A, $, quality, text) {
     m.torso.rotation.x=lerp(0,.1,A)+e.stagger*.35;
     m.headG.rotation.y=lerp(Math.sin(t*.6+e.phase*.2)*.24,.14,A);
     m.headG.rotation.x=lerp(0,.08,A)-e.stagger*.4;
+    if(m.articulated){
+      m.gun.rotation.x=lerp(.48,-.1,A)+e.stagger*.24;
+      m.gun.rotation.y=.16*A;
+      m.gun.position.y=lerp(.21,.403,A);
+      m.gun.position.z=lerp(.389,.352,A)-(e.muzzleT>0?.028:0);
+      reachWeapon(m);
+      return;
+    }
     // firing arm stays on the grip; support arm reaches the handguard
     m.arms[1].sh.rotation.x=lerp(-.35+s*.2*gait,-1.08,A);
     m.arms[1].sh.rotation.z=lerp(.14,.3,A);
@@ -472,7 +481,15 @@ export function createRenderer(C, A, $, quality, text) {
     P.kickZ=damp(P.kickZ,0,13,dt); P.kickR=damp(P.kickR,0,11,dt);
     const portrait=camera.aspect<.9;
     const hip={x:portrait?.105:.235, y:portrait?-.215:-.238, z:portrait?-.57:-.56};
-    const adsZ=cur.id==="sniper"?.3:cur.id==="shotgun"?.42:.35;
+    if(cur.model){
+      hip.x=portrait?.087:cur.throwable?.153:.194;
+      hip.y=cur.throwable?-.146:cur.id==="tt"?-.152:-.186;
+      hip.z=cur.throwable?-.36:cur.id==="tt"?-.412:-.476;
+      const progress=P.reloadTimer>0?1-P.reloadTimer/P.reloadTotal:0;
+      const slide=Math.max(0,1-(t-P.lastShot)/.13);
+      cur.group.userData.pose?.(Math.sin(Math.PI*clamp((progress-.12)/.65,0,1)),slide);
+    }
+    const adsZ=cur.id==="sniper"?.3:cur.id==="shotgun"?.42:cur.id==="tt"?.386:.35;
     const a=P.ads*P.ads*(3-2*P.ads);
     let px=lerp(hip.x,0,a), py=lerp(hip.y,-cur.sightY,a), pz=lerp(hip.z,-adsZ,a);
     let rx=0, ry=lerp(.035,0,a), rz=0;
@@ -483,6 +500,10 @@ export function createRenderer(C, A, $, quality, text) {
     P.swayX=damp(P.swayX,0,7,dt); P.swayY=damp(P.swayY,0,7,dt);
     px+=P.swayX*(1-a*.8); py+=P.swayY*(1-a*.8);
     ry+=P.swayX*1.4*(1-a); rx+=-P.swayY*1.2*(1-a);
+    if(cur.throwable&&P.toss>0){
+      const swing=P.toss/.52;
+      py-=.31*swing;px+=.06*swing;rx-=.63*swing;
+    }
     if(P.sprinting){                                    // low-ready sprint carry
       const s=clamp(P.bobAmp,0,1);
       px=lerp(px,.13,s*.8); py=lerp(py,-.3,s*.8);
@@ -515,7 +536,7 @@ export function createRenderer(C, A, $, quality, text) {
     }
     // scope overlay swallows the viewmodel at full magnification
     const scoped=cur.id==="sniper"&&P.ads>.72;
-    cur.group.visible=!scoped;
+    cur.group.visible=!scoped&&(!cur.throwable||(cur.mag>0&&P.toss<.33));
     const scope=$("scope");
     scope.classList.toggle("hidden",!scoped);
     if(scoped) scope.style.opacity=clamp((P.ads-.72)/.2,0,1);
@@ -743,12 +764,15 @@ function canvasRenderer(world,materials,quality){
     const pos=geo.attributes.position,uv=geo.attributes.uv,idx=geo.index?.array;
     const V=pos.count>65536?new Float32Array(pos.count*5):temp;
     const count=idx?idx.length:pos.count;
-    const verts=pos.array,uvs=uv?.array;
+    const verts=pos.array,uvs=uv?.array,colors=geo.attributes.color;
+    const uvScale=uv?.normalized&&uvs instanceof Uint16Array?1/65535:1;
+    const flipped=mat.map?.flipY===false;
     for(let i=0,k=0;i<pos.count;i++,k+=5){
       const x=verts[i*3],y=verts[i*3+1],z=verts[i*3+2];
       V[k]=x*m[0]+y*m[4]+z*m[8]+m[12]; V[k+1]=x*m[1]+y*m[5]+z*m[9]+m[13];
       V[k+2]=-x*m[2]-y*m[6]-z*m[10]-m[14];
-      V[k+3]=uvs?uvs[i*2]:0;V[k+4]=uvs?uvs[i*2+1]:0;
+      V[k+3]=uvs?uvs[i*2]*uvScale:0;
+      V[k+4]=uvs?(flipped?1-uvs[i*2+1]*uvScale:uvs[i*2+1]*uvScale):0;
     }
     tex=texture(mat.map);opacity=mat.opacity;
     const tint=rgb(mat.color);
@@ -766,6 +790,11 @@ function canvasRenderer(world,materials,quality){
       if(mat.side===THREE.FrontSide&&face<=0)continue;
       const ndl=(-nx*light.x-ny*light.y+nz*light.z)/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);
       const shade=lit?1.18:brightness*(.73+.49*Math.max(0,ndl)+.16*ndl);
+      if(colors&&mat.vertexColors){
+        color.fromBufferAttribute(colors,a/5).multiply(mat.color);
+        const rgb=color.getHex(THREE.SRGBColorSpace);
+        red=rgb>>16;green=(rgb>>8)&255;blue=rgb&255;
+      }
       if(az<near||bz<near||cz<near)clipTriangle(V,a,b,c,shade);
       else triangle(ax,ay,az,V[a+3],V[a+4],bx,by,bz,V[b+3],V[b+4],cx,cy,cz,V[c+3],V[c+4],shade);
     }

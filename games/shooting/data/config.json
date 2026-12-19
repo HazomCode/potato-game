@@ -140,7 +140,12 @@
       "ammo": [
         60,
         8,
-        5
+        5,
+        45,
+        50,
+        12,
+        1,
+        1
       ]
     },
     "endless": {
@@ -149,7 +154,12 @@
       "ammo": [
         150,
         20,
-        12
+        12,
+        90,
+        100,
+        24,
+        2,
+        2
       ]
     }
   },
@@ -167,7 +177,12 @@
       "amount": [
         90,
         14,
-        8
+        8,
+        60,
+        75,
+        16,
+        0,
+        0
       ]
     }
   },
@@ -228,7 +243,7 @@
   "weapons": [
     {
       "id": "ar",
-      "short": "MK-7",
+      "short": "M4",
       "damage": 19,
       "headMult": 2.5,
       "rpm": 720,
@@ -241,9 +256,9 @@
       "recoil": 0.0115,
       "kick": 0.028,
       "fov": 56,
-      "sightY": 0.128,
+      "sightY": 0.083,
       "pellets": 1,
-      "muzzleZ": -0.74,
+      "muzzleZ": -0.6,
       "range": 160,
       "tracer": 16767392,
       "shellBig": false,
@@ -266,6 +281,14 @@
         -0.3,
         -0.12,
         0.07
+      ],
+      "model": "m4",
+      "viewScale": 1.25,
+      "hand": [
+        0.156,
+        -0.086,
+        -0.134,
+        -0.025
       ]
     },
     {
@@ -329,6 +352,163 @@
       "pattern": [
         -0.12
       ]
+    },
+    {
+      "id": "ak",
+      "short": "AK",
+      "damage": 28,
+      "headMult": 2.5,
+      "rpm": 570,
+      "auto": true,
+      "magSize": 30,
+      "reserve": 150,
+      "reload": 1.92,
+      "spread": 0.014,
+      "adsSpread": 0.0034,
+      "recoil": 0.017,
+      "kick": 0.034,
+      "fov": 57,
+      "sightY": 0.074,
+      "pellets": 1,
+      "muzzleZ": -0.58,
+      "range": 160,
+      "tracer": 16767392,
+      "shellBig": false,
+      "velocity": 440,
+      "noise": 45,
+      "falloffStart": 27,
+      "falloffEnd": 79,
+      "minDamage": 0.63,
+      "bloom": 0.0023,
+      "pattern": [
+        0.15,
+        -0.2,
+        0.33,
+        0.14,
+        -0.33,
+        0.19
+      ],
+      "model": "ak",
+      "viewScale": 1.23,
+      "hand": [
+        0.253,
+        -0.087,
+        -0.066,
+        -0.039
+      ]
+    },
+    {
+      "id": "drum",
+      "short": "KP-31",
+      "damage": 15,
+      "headMult": 2.5,
+      "rpm": 825,
+      "auto": true,
+      "magSize": 50,
+      "reserve": 150,
+      "reload": 2.55,
+      "spread": 0.018,
+      "adsSpread": 0.006,
+      "recoil": 0.009,
+      "kick": 0.021,
+      "fov": 61,
+      "sightY": 0.067,
+      "pellets": 1,
+      "muzzleZ": -0.556,
+      "range": 160,
+      "tracer": 16767392,
+      "shellBig": false,
+      "velocity": 440,
+      "noise": 45,
+      "falloffStart": 16,
+      "falloffEnd": 47,
+      "minDamage": 0.63,
+      "bloom": 0.0023,
+      "pattern": [
+        0.15,
+        -0.22,
+        0.25,
+        -0.11
+      ],
+      "model": "drum",
+      "viewScale": 1.25,
+      "hand": [
+        0.23,
+        -0.055,
+        -0.112,
+        -0.015
+      ]
+    },
+    {
+      "id": "tt",
+      "short": "TT",
+      "damage": 36,
+      "headMult": 2.5,
+      "rpm": 320,
+      "auto": false,
+      "magSize": 8,
+      "reserve": 56,
+      "reload": 1.25,
+      "spread": 0.013,
+      "adsSpread": 0.003,
+      "recoil": 0.018,
+      "kick": 0.04,
+      "fov": 62,
+      "sightY": 0.034,
+      "pellets": 1,
+      "muzzleZ": -0.17,
+      "range": 160,
+      "tracer": 16767392,
+      "shellBig": false,
+      "velocity": 440,
+      "noise": 45,
+      "falloffStart": 14,
+      "falloffEnd": 45,
+      "minDamage": 0.63,
+      "bloom": 0.0023,
+      "pattern": [
+        0.16,
+        -0.17,
+        0.14
+      ],
+      "model": "tt",
+      "viewScale": 1.52,
+      "hand": [
+        0.062,
+        -0.076
+      ]
+    },
+    {
+      "id": "smoke",
+      "short": "M18",
+      "model": "smoke",
+      "throwable": true,
+      "viewScale": 1.48,
+      "auto": false,
+      "magSize": 2,
+      "reserve": 0,
+      "reload": 0,
+      "spread": 0,
+      "adsSpread": 0,
+      "fov": 75,
+      "sightY": 0,
+      "muzzleZ": 0
+    },
+    {
+      "id": "frag",
+      "short": "M26",
+      "model": "frag",
+      "throwable": true,
+      "viewScale": 1.48,
+      "auto": false,
+      "magSize": 2,
+      "reserve": 0,
+      "reload": 0,
+      "spread": 0,
+      "adsSpread": 0,
+      "fov": 75,
+      "sightY": 0,
+      "muzzleZ": 0
     }
   ],
   "enemies": {
@@ -781,14 +961,24 @@
         "Nightmare"
       ],
       "weapons": [
-        "MK-7 Carbine",
+        "M4 Carbine",
         "M590 Breacher",
-        "SR-98 Marksman"
+        "SR-98 Marksman",
+        "AK Rifle",
+        "KP-31 Drum",
+        "TT Pistol",
+        "M18 Smoke",
+        "M26 Frag"
       ],
       "modes": [
         "Auto",
         "Pump · 00 buck",
-        "Bolt · .338"
+        "Bolt · .338",
+        "Auto",
+        "Auto · Drum",
+        "Semi-auto",
+        "Throw · Smoke",
+        "Throw · Frag"
       ],
       "compass": [
         "N",
@@ -834,8 +1024,12 @@
           "Reload"
         ],
         [
-          "1 2 3 / Q",
+          "1–8 / Q",
           "Choose or cycle weapons"
+        ],
+        [
+          "7 / 8",
+          "Smoke or frag, then fire to throw"
         ],
         [
           "ESC / P",
@@ -873,7 +1067,7 @@
         ],
         [
           "swap",
-          "Cycle through your three weapons."
+          "Cycle weapons and grenades. Use fire to throw."
         ]
       ],
       "touchControls": "Touch controls",
@@ -882,7 +1076,8 @@
       "hide": "Hide",
       "aimAssist": "Aim assist",
       "yes": "Yes",
-      "no": "No"
+      "no": "No",
+      "armory": "Armory"
     },
     "ar": {
       "hub": "العودة للألعاب",
@@ -987,14 +1182,24 @@
         "كابوس"
       ],
       "weapons": [
-        "كاربين MK-7",
+        "كاربين M4",
         "شوزن M590",
-        "قنّاصة SR-98"
+        "قنّاصة SR-98",
+        "بندقية AK",
+        "رشاش KP-31",
+        "مسدس TT",
+        "دخان M18",
+        "شظايا M26"
       ],
       "modes": [
         "آلي",
         "خرطوش",
-        "تلقيم يدوي"
+        "تلقيم يدوي",
+        "آلي",
+        "آلي · طبلة",
+        "نصف آلي",
+        "رمي · دخان",
+        "رمي · شظايا"
       ],
       "compass": [
         "ش",
@@ -1040,8 +1245,12 @@
           "تلقيم"
         ],
         [
-          "1 2 3 / Q",
+          "1–8 / Q",
           "تبديل الأسلحة"
+        ],
+        [
+          "7 / 8",
+          "دخان أو شظايا، ثم زر الإطلاق للرمي"
         ],
         [
           "ESC / P",
@@ -1079,7 +1288,7 @@
         ],
         [
           "swap",
-          "بدّل بين الأسلحة الثلاثة."
+          "بدّل بين الأسلحة والقنابل. اضغط زر الإطلاق لرمي القنبلة."
         ]
       ],
       "touchControls": "أزرار اللمس",
@@ -1088,7 +1297,8 @@
       "hide": "إخفاء",
       "aimAssist": "مساعدة التصويب",
       "yes": "نعم",
-      "no": "لا"
+      "no": "لا",
+      "armory": "معرض العتاد"
     }
   }
 }
