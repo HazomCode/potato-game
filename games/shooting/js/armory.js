@@ -1,3 +1,4 @@
+import {canvasPreview} from "./preview-canvas.js";
 import {THREE as T} from "./assets.js";
 import {loadModel} from "./equipment.js";
 
@@ -18,17 +19,22 @@ const viewport=$("viewport"),scene=new T.Scene(),camera=new T.OrthographicCamera
 camera.position.z=6;
 let renderer;
 try{
-  renderer=new T.WebGLRenderer({antialias:true,alpha:true});
-  renderer.setPixelRatio(Math.min(2,devicePixelRatio));
-  renderer.toneMapping=T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.05;
-  viewport.appendChild(renderer.domElement);
-  if(T.RoomEnvironment){
-    const gen=new T.PMREMGenerator(renderer),room=new T.RoomEnvironment();
-    scene.environment=gen.fromScene(room,.04).texture;
-    scene.environmentIntensity=.72;gen.dispose();room.dispose();
+  const canvas=document.createElement("canvas");
+  const context=canvas.getContext("webgl2",{antialias:true,alpha:true});
+  if(context){
+    renderer=new T.WebGLRenderer({canvas,context,antialias:true,alpha:true});
+    renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+    renderer.toneMapping=T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure=1.05;
+    if(T.RoomEnvironment){
+      const gen=new T.PMREMGenerator(renderer),room=new T.RoomEnvironment();
+      scene.environment=gen.fromScene(room,.04).texture;
+      scene.environmentIntensity=.72;gen.dispose();room.dispose();
+    }
   }
-}catch(e){console.warn(e);}
+}catch(e){console.warn(e);renderer=null;}
+renderer??=canvasPreview(T);
+viewport.appendChild(renderer.domElement);
 scene.add(new T.HemisphereLight(0xfff9ed,0x89857e,1.48));
 for(const [x,y,z,tint,power] of [[-2,4,4,0xffedce,2.1],[3,2,-3,0xf0f7ff,3.5],[2,0,4,0xc9deff,.95]]){
   const key=new T.DirectionalLight(tint,power);key.position.set(x,y,z);scene.add(key);
@@ -64,10 +70,6 @@ async function display(i){
   [...$("items").children].forEach((b,j)=>b.setAttribute("aria-pressed",String(j===index)));
   $("message").textContent=ar?"جاري التحميل…":"Loading…";
   turntable.clear();dirty=true;
-  if(!renderer){
-    $("message").textContent=ar?"المعاينة تحتاج WebGL 2. تحميل الملف متاح.":"Preview needs WebGL 2. You can still download this model.";
-    return;
-  }
   try{
     const model=(await loadModel(id)).clone();
     const bounds=new T.Box3().setFromObject(model);
