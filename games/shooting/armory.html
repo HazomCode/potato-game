@@ -19,7 +19,8 @@
   #back:hover,.tool:hover{color:var(--orange)}
   .brand{font:1000 23px/1 Arial,sans-serif;letter-spacing:-1.3px;transform:skew(-8deg)}
   .brand:before{content:"";display:inline-block;background:var(--orange);transform:skew(-13deg);width:7px;height:17px;margin-right:7px}
-  #save{margin-left:auto;background:var(--orange);color:#141312;padding:0 18px;font-weight:bold;border-radius:4px}
+  #surfaces{margin-left:auto;font-weight:bold}#surfaces:hover{color:var(--orange)}
+  #save{background:var(--orange);color:#141312;padding:0 18px;font-weight:bold;border-radius:4px}
   #save:hover{background:#ff995b}
   main{background:radial-gradient(ellipse at 52% 43%,#f1f1ed 0,#dfded9 58%,#c1c0bb 100%);position:relative;overflow:hidden;color:var(--ink);isolation:isolate}
   main:before{content:"";z-index:-1;position:absolute;inset:0;background-image:linear-gradient(to right,#0000000a 1px,transparent 1px),linear-gradient(#0000000a 1px,transparent 1px);background-size:54px 54px;mask-image:radial-gradient(ellipse,#0000 22%,#000)}
@@ -57,12 +58,14 @@
     header{min-height:42px;padding-block:4px}footer{padding-block:4px}.item{min-height:40px;padding:7px;gap:1px}
     #hint{display:none}.tool{width:34px;min-height:34px}.nav{display:none}#tools{bottom:4%;right:2%}
   }
+  @media(max-width:410px){.brand{display:none}}
   </style>
 </head>
 <body>
 <header>
   <a id="back" href="./index.html" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a>
   <div class="brand">BLACKLINE</div>
+  <a id="surfaces" href="./textures/">الخامات</a>
   <a id="save" download><svg viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5"/></svg>GLB</a>
 </header>
 <main>
@@ -82,6 +85,6 @@
   <div class="row" id="items"></div>
   <button class="nav" id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
 </footer>
-<script type="module" src="./js/armory.js?v=canvas1"></script>
+<script type="module" src="./js/armory.js?v=pbr1"></script>
 </body>
 </html>

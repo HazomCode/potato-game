@@ -1,6 +1,6 @@
 // World rendering, lighting, effects pools, animation and HUD canvases.
 import {THREE, clamp, lerp, damp, rand, pick, TAU, mulberry} from "./assets.js";
-import {reachWeapon} from "./equipment.js";
+import {reachWeapon} from "./equipment.js?v=pbr1";
 import {Snd} from "./audio.js?v=armory1";
 
 export function createRenderer(C, A, $, quality, text) {

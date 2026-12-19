@@ -1,12 +1,13 @@
 // GLBs are self-contained. Geometry and maps are shared across all waves.
 import {THREE as T} from "./assets.js";
+import {loadSurfaces,applySurfaces} from "./surfaces.js";
 
 const ids=["m4","ak","drum","tt","smoke","frag","operator"];
 const files=new Map();
 let sharedFinish;
 export function loadModel(id){
   if(!files.has(id)){
-    const url=new URL("../models/"+id+".glb",import.meta.url);
+    const url=new URL("../models/"+id+".glb?v=pbr1",import.meta.url);
     const request=new T.GLTFLoader().loadAsync(url.href).then(({scene})=>{
       // All models except the labeled grenades use identical embedded atlases.
       // Keep one copy of those textures resident on the GPU.
@@ -158,6 +159,7 @@ function soldier(type,bank,flashTexture,hitGeo,hitMaterial){
 }
 
 export async function installEquipment(A,C){
+  const surfaces=loadSurfaces();
   const results=await Promise.allSettled(ids.map(loadModel)),bank={};
   results.forEach((result,i)=>{
     if(result.status==="fulfilled")bank[ids[i]]=result.value;
@@ -166,6 +168,7 @@ export async function installEquipment(A,C){
   const material=(color,roughness)=>new T.MeshStandardMaterial({color,roughness,map:A.TEX.fabric.map});
   const cloth={unit:new T.SphereGeometry(1,14,10),fabric:material(0x756848,.92),
     leather:material(0x484633,.78),dark:material(0x24241f,.72)};
+  applySurfaces(A,cloth,await surfaces);
   // Keep the original three weapons playable even if a network transfer fails.
 
   C.weapons.forEach(spec=>{

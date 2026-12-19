@@ -1,8 +1,8 @@
 // Potato Arcade | BLACKLINE
 import {icon,drawTitle,drawSector,createAssets,clamp} from "./assets.js";
-import {createRenderer} from "./renderer.js?v=armory1";
+import {createRenderer} from "./renderer.js?v=pbr1";
 import {createEngine} from "./engine.js?v=armory1";
-import {installEquipment} from "./equipment.js";
+import {installEquipment} from "./equipment.js?v=pbr1";
 import {Snd} from "./audio.js?v=armory1";
 
 const $=id=>document.getElementById(id);

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>خامات BLACKLINE • Three.js</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f3f0e8;background:#161819;font:16px/1.55 Arial,sans-serif}
+main{max-width:1160px;margin:auto;padding:3vw}
+header,.controls,.downloads,nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+header{justify-content:space-between;border-bottom:1px solid #393c3f;margin-bottom:24px;padding-bottom:16px}
+strong{font:900 27px Arial;letter-spacing:-1px;border-left:8px solid #ff8943;padding-left:10px}
+small,code{color:#ceccc4;font:14px monospace}
+button,a{font:inherit;color:inherit;background:#242729;padding:.6em 1em;border:1px solid #454949;cursor:pointer;text-decoration:none;border-radius:5px}
+button[aria-pressed=true],button:hover,a:hover{background:#ff8943;color:#141610;border-color:#ff8943}
+section{display:grid;grid-template-columns:1fr 1fr;gap:4%;align-items:center;margin:24px 0 36px}
+article{min-width:0}
+h1{margin:5px 0 0;font-size:clamp(28px,4vw,48px)}
+p{color:#cacbc9}
+#stage{position:relative;aspect-ratio:640/568;background:radial-gradient(#747676,#292d2f);overflow:hidden;border-radius:6px}
+#stage>*{display:block;width:100%;height:100%;position:absolute;inset:0}
+canvas{touch-action:none;cursor:grab}
+[hidden]{display:none!important}
+.downloads{direction:ltr;justify-content:flex-end}
+.downloads a{font-size:14px;padding:.5em .8em}
+#maps{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;direction:ltr}
+#maps a{padding:6px;font:14px Arial;text-align:center}
+#maps img{width:100%;margin-bottom:6px;display:block;aspect-ratio:1}
+@media(max-width:720px){main{padding:18px}section{display:flex;flex-direction:column-reverse;align-items:stretch;gap:18px}#maps{grid-template-columns:repeat(3,1fr)}button{padding:6px 10px}}
+</style>
+<main>
+<header><a href="../armory.html?v=pbr1">المجسّمات</a><strong dir="ltr">BLACKLINE</strong><small dir="ltr">THREE.JS  /  PBR  /  1024 × 1024</small><a href="../">اللعبة</a></header>
+<nav id="tabs"></nav>
+<section>
+<article>
+<code id="key" dir="ltr"></code>
+<h1 id="name"></h1>
+<p id="desc"></p>
+<div class="downloads" id="links"></div>
+<p id="status" role="status"></p>
+</article>
+<div id="stage"><img id="still" alt="معاينة الخامة على كرة بإضاءة استوديو"></div>
+</section>
+<h2>خرائط الخامة</h2>
+<div id="maps"></div>
+<p>اضغط على أي خريطة لحفظها بصيغة PNG. لو عايز الخامة مركّبة بالفعل، نزّل ملف GLB من معرض المجسّمات.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const sets = [
+ ['gunmetal','معدن داكن','معدن مصقول بخدوش خفيفة للحواف والأسطح المعدنية.'],
+ ['walnut','خشب الجوز','عروق خشب دافئة للأثاث والصناديق والأجزاء الخشبية.'],
+ ['olive-paint','طلاء زيتوني','طلاء مطفي بتقشيرات صغيرة بتظهر المعدن اللي تحته.'],
+ ['desert-fabric','قماش صحراوي','نسيج بلون الرمل للملابس والحقائب والصديري.'],
+ ['rubber','مطاط منقوش','نقشة بارزة للمقابض والأجزاء المطاطية.'],
+ ['concrete','خرسانة','سطح خرساني خشن للأرضيات والحوائط.']
+];
+const files = ['basecolor','normal-gl','roughness','metalness','ao','orm'];
+let selected=0,draw=null;
+function link(name,file,thumbnail){
+ const a=document.createElement('a');
+ a.href='materials/'+name+'/'+file+'.png';
+ a.download=name+'-'+file+'.png';
+ if(thumbnail){
+   const img=new Image();img.src=a.href;img.alt=file;a.append(img);
+ }
+ a.append(file+' ↓');return a;
+}
+async function select(i){
+ selected=i;
+ const [name,title,desc]=sets[i];
+ $('name').textContent=title;$('desc').textContent=desc;
+ $('key').textContent=name.toUpperCase();
+ $('still').src='example/previews/'+name+'.jpg';
+ $('still').hidden=false;
+ $('links').replaceChildren(...['basecolor','normal-gl','orm'].map(file=>link(name,file,false)));
+ $('maps').replaceChildren(...files.map(file=>link(name,file,true)));
+ [...$('tabs').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+ const canvas=$('stage').querySelector('canvas');
+ if(canvas)canvas.hidden=true;
+ $('status').textContent='معاينة ثابتة من Blender. ملفات الصور جاهزة للتحميل.';
+ if(draw)try{
+   await draw(name);
+   if(i!==selected)return;
+   canvas.hidden=false;$('still').hidden=true;
+   $('status').textContent='معاينة Three.js شغّالة. اسحب لتدوير الكرة.';
+ }catch(error){console.error(error)}
+}
+sets.forEach(([,title],i)=>{
+ const b=document.createElement('button');b.textContent=title;b.onclick=()=>select(i);$('tabs').append(b);
+});
+select(0);
+if(location.protocol!=='file:')import('./example/preview.js').then(({start})=>{
+ draw=start($('stage'));if(draw)select(selected);
+}).catch(console.error);
+</script>
+</html>

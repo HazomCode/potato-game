@@ -2147,7 +2147,7 @@ export function createAssets(C) {
     });
     group.removeFromParent();
   }
-  return {W,M,TEX,models,layouts,flat,cached,glowSprite,scorchPatch,pickup,buildSoldier,finalizeWindows,isClear,release};
+  return {W,M,GM,TEX,models,layouts,flat,cached,glowSprite,scorchPatch,pickup,buildSoldier,finalizeWindows,isClear,release};
 }
 
 /*

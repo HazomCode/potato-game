@@ -1,11 +1,12 @@
 import {canvasPreview} from "./preview-canvas.js";
 import {THREE as T} from "./assets.js";
-import {loadModel} from "./equipment.js";
+import {loadModel} from "./equipment.js?v=pbr1";
 
 const $=id=>document.getElementById(id);
 let ar=true;
 try{ar=localStorage.getItem("hub_lang")!=="en";}catch{}
 document.documentElement.lang=ar?"ar":"en";
+$("surfaces").textContent=ar?"الخامات":"Textures";
 const catalogue=[
   ["operator","OPERATOR","جندي الصحراء","Desert operator"],
   ["m4","M4","كاربين","Carbine"],
@@ -41,7 +42,7 @@ for(const [x,y,z,tint,power] of [[-2,4,4,0xffedce,2.1],[3,2,-3,0xf0f7ff,3.5],[2,
 }
 const turntable=new T.Group();
 scene.add(turntable);
-const downloadURL=id=>new URL("../models/"+id+".glb",import.meta.url).href;
+const downloadURL=id=>new URL("../models/"+id+".glb?v=pbr1",import.meta.url).href;
 let index=0,spin=false,zoom=1,yaw=0,pitch=0,size=new T.Vector3(1,1,1),dirty=true,serial=0;
 function fit(){
   const w=viewport.clientWidth,h=viewport.clientHeight;
