@@ -1,3 +1,4 @@
+import {coastalArt} from "./coast.js?v=coast1";
 // Coordinates are shared by the street plan, physical walls and map overlay.
 // Each entry is centre X/Z, width, depth and number of storeys.
 const blocks=[
@@ -10,25 +11,15 @@ const blocks=[
 ];
 export function settlement(api){
   const {T,W,M,block,addBox,flat,plain,cyl,addCollider,beam,stairs,crate,crateStack,barrel,
-    truck,pickup,sandbags,windowRow,random,utilityPole,wires,groundMark,lampPost,tree,paintedTex,cached}=api;
+    truck,pickup,sandbags,windowRow,random,lampPost,tree,cached}=api;
   function tint(base,color){
     const mat=base.clone();mat.color.setHex(color);return mat;
   }
   const box=(...args)=>addBox(W.group,...args);
-  function sign(name,color){
-    const tex=paintedTex(512,96,(g,w,h)=>{
-      g.fillStyle=color;g.fillRect(0,0,w,h);g.strokeStyle="#e7d4a0";g.lineWidth=3;g.strokeRect(7,7,w-14,h-14);
-      g.textAlign="center";g.fillStyle="#fff4cf";g.font="bold 52px Arial";g.fillText(name,w/2,63);
-      const R=random(225);g.fillStyle="#25191336";
-      for(let i=0;i<1700;i++)g.fillRect(R()*w,R()*h,R()*4,R()*2);
-    });
-    return new T.MeshStandardMaterial({map:tex,roughness:.8});
-  }
-
   // Cut apertures out of the mesh itself. Only the spans between openings
   // and their sills/lintels are submitted to collisions and weapon raycasts.
   function shell(x,z,w,d,h,mat,o={}){
-    const urban=!!o.trim,low=o.terrace,ceil=Math.min(h-.25,3.36);
+    const urban=!!o.art,low=o.terrace,ceil=Math.min(h-.25,3.36);
     const street=W.street,lot=W.rooms.length;
     if(street)mat=street.finishes[lot%4];
     const frame=o.trim||(street?(lot%3===1?street.accent:street.trim):M.metalDark),lintel=o.bunker?2.24:2.62;
@@ -86,31 +77,7 @@ export function settlement(api){
           panel.rotation.y=across?(s>0?0:Math.PI):s*Math.PI/2;W.group.add(panel);
         }
       }
-      if(urban){
-        detail(0,ceil-.11,.035,len,.18,.19,M.concrete);
-        if(!across&&s*x<0&&h>5&&Math.abs(x)<27){
-          box(x+s*(w/2+.74),2.99,z,1.5,.12,4.45,frame,{rz:-s*.17});
-          detail(0,2.76,1.48,4.45,.24,.09,frame);
-          for(let j=-3;j<=3;j++)detail(j*.65,2.76,1.53,.21,.24,.032,M.concrete);
-          if(o.sign){
-            const board=new T.Mesh(cached("signboard",()=>new T.PlaneGeometry(4.6,.86)),o.sign);
-            board.rotation.y=s*Math.PI/2;board.position.set(x+s*(w/2+.07),3.92,z);W.group.add(board);
-          }
-          detail(-len*.27,4.17,.48,3.77,.18,1.18,M.concrete);
-          for(const y of [4.65,5.03])detail(-len*.27,y,.98,3.7,.06,.06,frame);
-          for(let j=-3;j<=3;j++)detail(-len*.27+j*.6,4.62,.98,.06,.9,.06,frame);
-          cyl(W.group,x+s*(w/2+.1),h/2,z+len*.43,.068,.08,h,M.metalDark,{seg:8});
-        }
-        if(across){
-          box(x,2.94,z+s*(d/2+.68),4,.09,1.45,frame,{rx:s*.19});
-          detail(0,2.72,1.4,4,.21,.07,frame);
-          for(let j=-2;j<=2;j++)detail(j*.8,2.72,1.44,.17,.21,.03,M.concrete);
-          if(o.sign){
-            const board=new T.Mesh(cached("signboard",()=>new T.PlaneGeometry(4.6,.86)),o.sign);
-            board.rotation.y=s>0?0:Math.PI;board.position.set(x,3.9,z+s*(d/2+.08));W.group.add(board);
-          }
-        }
-      }
+      if(urban)o.art.facade(x,z,w,d,h,face,lot,frame,detail);
     }
     wall(x,z,w,d,ceil,h,mat,"ceiling");
     flat(x,z,w-.14,d-.14,M.concreteDark,{y:.069});
@@ -135,18 +102,7 @@ export function settlement(api){
     const R=random(500+x*12+z);
     const roof=low?M.concrete:M.roofTar;
     box(x,h+.035,z,w+.26,.07,d+.26,roof);
-    for(let y=5.16;y<h-.45;y+=3.24){
-      for(const s of [-1,1]){
-        windowRow(x,y,z+s*(d/2+.05),1,0,w,false,R,0,s);
-        windowRow(x+s*(w/2+.05),y,z,0,1,d,false,R,s,0);
-        if(w>12){
-          const bx=x+s*w*.27;
-          box(bx,y-.85,z+s*(d/2+.55),4.7,.18,1.23,M.concrete);
-          for(const dy of [-.45,-.12])box(bx,y+dy,z+s*(d/2+1.1),4.6,.06,.07,frame);
-          for(let i=-3;i<=3;i++)box(bx+i*.75,y-.44,z+s*(d/2+1.1),.06,.78,.07,frame);
-        }
-      }
-    }
+    if(!low)o.art.condenser(x+w*.22,h+.07,z+d*.26);
     for(const s of [-1,1]){
       wall(x+s*(w/2-.14),z,.28,d,h,h+.74,mat,"parapet");
       if(s===1&&low){
@@ -168,14 +124,12 @@ export function settlement(api){
     }
   }
   function town(){
-    const g=W.group,R=random(4382);
-    const stucco=[0xfff8e9,0xf3c49e,0xffe6ca,0xb9d0ca,0xdca17e,0xfff6de].map(c=>tint(M.plaster,c));
-    const trim=[0x23595d,0x803426,0x375068,0x586039].map(c=>plain(c,.72));
-    const signs=[sign("مخبز الحارة","#773728"),sign("قهوة البلد","#20534c"),sign("سوق النخيل","#214959"),sign("ورشة النور","#874223")];
-    const dust=tint(M.concrete,0xe2d4bc);
-    flat(0,0,169,169,dust,{y:.01});
+    const g=W.group,R=random(4382),art=coastalArt(api);
+    const stucco=[0xffdcc8,0xffb5a1,0xffe6c8,0x9dded7,0xf8aeaf,0xffefd8].map(c=>tint(M.plaster,c));
+    const trim=[0x256574,0xb25358,0x41597e,0x318b8a].map(c=>plain(c,.62));
+    flat(0,0,169,169,art.tiles,{y:.01});
     const road=(x,z,w,d,y=.022)=>{
-      flat(x,z,w,d,M.asphalt,{y});W.roads.push({x,z,w,d});
+      flat(x,z,w,d,art.asphalt,{y});W.roads.push({x,z,w,d});
     };
     road(0,51,9,66);road(-55,7,9,76);road(42,0,9,166);road(-20,-45,7,70);
     road(0,-26,168,9,.028);road(0,46,166,6,.029);road(0,23,42,8,.03);
@@ -185,19 +139,19 @@ export function settlement(api){
       const lo=x===0?27:x===42?-80:-19,hi=x===-55?41:81;
       for(let z=lo;z<hi;z+=5){
         if(Math.abs(z-46)<6||Math.abs(z+26)<7)continue;
-        groundMark(x,z,.13,2.45,0xf5e8ce,.65,.047);
         for(const s of [-1,1]){
           box(x+s*4.54,.105,z,.28,.21,4.95,M.concrete);
-          groundMark(x+s*4.12,z,.105,4.92,0xedce91,.58,.05);
+          art.mark(x+s*.134,z,.093,4.98,.047,true);
+          art.mark(x+s*4.12,z,.087,4.92,.05);
         }
       }
     }
     for(const [x,z] of [[0,52],[42,51],[42,-19],[-55,-19]])
-      for(let i=-4;i<=4;i++)groundMark(x+i*.88,z,.44,2.7,0xf5edd7,.64,.055);
+      for(let i=-4;i<=4;i++)art.mark(x+i*.88,z,.44,2.7,.055);
     blocks.forEach(([x,z,w,d,f],i)=>{
       const terrace=f===1&&[2,5,9,22].includes(i);
       shell(x,z,w,d,3.24*f+.4,stucco[(i*5+Math.floor(i/5))%6],
-        {trim:trim[(i+Math.floor(i/5))%4],terrace,sign:f>1?signs[i%4]:null});
+        {trim:trim[(i+Math.floor(i/5))%4],terrace,art});
     });
     // A colonnade, tiled fountain and shaded public square to the south.
     const stone=stucco[0];
@@ -219,22 +173,30 @@ export function settlement(api){
     }
     for(const [x,z] of [[-5.3,59],[5.3,69],[5.6,40],[-15,23],[4,24],[36,31],[48,-18],[-50,-18],[-52,42],[-46,52],[-47,75],[34,-31],[55,19],[6,-21],[-25,-22],[22,-54]]){
       tree(x,z,.86+R()*.36,{palm:true});
+      art.palm(g.children.at(-1));
     }
-    // Hanging cables, yard trucks, warehouse cover and supply routes.
+    // Lanterns replace utility poles on their original footprints.
     for(const [x,list] of [[-5.3,[78,55,42,24]],[37.1,[73,49,22,-3,-22,-40,-65]],[-49.9,[40,22,0,-19]]]){
-      const poles=list.map(z=>utilityPole(x,z,Math.PI/2));
-      for(let i=1;i<poles.length;i++)wires(poles[i-1],poles[i]);
+      for(const z of list){
+        addCollider(x,z,.36,.36,8,0,"post");
+        art.lantern(x,z);
+      }
     }
     for(const [x,z] of [[5,52],[3,8],[48,55],[36,-22],[-60,26],[-42,-20],[-14,-32]])lampPost(x,z,{angle:1.6,light:false});
     truck(-2.35,39,Math.PI/2,{color:0x856b4a,cargo:"rust"});
     truck(44.3,-6,-Math.PI/2,{cargo:"slate"});truck(-57,6,Math.PI/2,{cargo:"olive"});
-    truck(13,-28,0,{cargo:"sand"});truck(-29,45,0,{cargo:"none"});
+    truck(13,-28,0,{cargo:"sand"});
+    art.coupe(truck(-29,45,0,{cargo:"none"}));
     for(const [x,z,a,l] of [[-3,54,"x",3.8],[3.3,30,"z",4],[0,12,"x",4.5],[-28,-25,"z",5],
-      [-51,-3,"x",5],[37,6,"x",6],[51,17,"z",6],[0,-30,"x",5],[-54,54,"x",5],[-19,-10,"z",4],[41,55,"x",6]])
+      [-51,-3,"x",5],[37,6,"x",6],[51,17,"z",6],[0,-30,"x",5],[-54,54,"x",5],[-19,-10,"z",4],[41,55,"x",6]]){
       sandbags(x,z,a,l);
+      art.jersey(g.children.at(-1),l);
+    }
     for(const [x,z] of [[3,57],[-11,41],[50,24],[-20,23],[-48,34],[31,-19],[-12,-21],[21,-51],[37,54],[-42,-26]]){
       crateStack(x,z,Math.floor(R()*3));barrel(x-1.4,z+.1,true);
     }
+    art.crates();
+    art.skyline();
     for(const [x,z,type] of [[-15,65,"ammo"],[17,64,"health"],[-58,46,"armor"],[-32,34,"ammo"],[62,64,"armor"],
       [20,34,"health"],[-44,-8,"health"],[-10,2,"armor"],[54,14,"ammo"],[-32,-43,"health"],[1,-42,"ammo"],[61,-67,"health"]])pickup(type,x,z);
     for(const s of [-1,1]){

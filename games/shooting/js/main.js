@@ -1,6 +1,7 @@
 // Potato Arcade | BLACKLINE
 import {icon,drawTitle,drawSector,createAssets,clamp} from "./assets.js?v=patrol-20261219";
-import {createRenderer} from "./renderer.js?v=npc1";
+import {loadCoast} from "./coast.js?v=coast1";
+import {createRenderer} from "./renderer.js?v=coast1";
 import {createEngine} from "./engine.js?v=npc1";
 import {installEquipment} from "./equipment.js?v=npc1";
 import {Snd} from "./audio.js?v=patrol-20261219";
@@ -10,7 +11,7 @@ const show=(id,visible)=>$(id).classList.toggle("hidden",!visible);
 const read=(key,fallback)=>{try{return localStorage.getItem(key)??fallback;}catch{return fallback;}};
 const save=(key,value)=>{try{localStorage.setItem(key,String(value));}catch{}};
 let lang=read("hub_lang","ar")==="en"?"en":"ar";
-const C=await fetch(new URL("../data/config.json?v=patrol-20261219",import.meta.url)).then(r=>{if(!r.ok)throw Error(r.status);return r.json();});
+const C=await fetch(new URL("../data/config.json?v=coast1",import.meta.url)).then(r=>{if(!r.ok)throw Error(r.status);return r.json();});
 const text=()=>C.strings[lang];
 const touch=matchMedia("(pointer:coarse)").matches||navigator.maxTouchPoints>0;
 const pref="blackline.";
@@ -463,6 +464,7 @@ async function startGame(event){
     await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
     if(!game)await initialize();
     const def=C.maps[map];
+    if(def.id==="town")await loadCoast(A.W);
     if(def.glb){
       setLoading(.55,text().loading+" · "+text().mapNames[map]);
       await A.prepareMap(def,progress=>setLoading(.55+progress*.38,text().loading+" · "+text().mapNames[map]+" "+Math.round(progress*100)+"%"));

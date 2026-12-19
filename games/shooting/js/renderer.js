@@ -1,3 +1,4 @@
+import {sunset,drawSunset} from "./sunset.js?v=coast1";
 import {groundShade,shadePixels} from "./shade.js?v=patrol-20261219";
 import {planOf,drawPlan} from "./plan.js?v=patrol-20261219";
 // World rendering, lighting, effects pools, animation and HUD canvases.
@@ -55,22 +56,25 @@ export function createRenderer(C, A, $, quality, text) {
 
   /* Gradient sky dome with a sun/moon disc and haze band, driven per map. */
   const skyUni = {
+    panorama:{value:null},coastal:{value:false},
     top:{value:new THREE.Color(0x2e5a86)}, mid:{value:new THREE.Color(0x8fb4cc)},
     low:{value:new THREE.Color(0xd9c39a)}, sunDir:{value:sunDir.clone()},
     sunCol:{value:new THREE.Color(0xfff2d8)}, sunPow:{value:340}, haze:{value:.55}
   };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(760,32,18), new THREE.ShaderMaterial({
     side:THREE.BackSide, depthWrite:false, fog:false, uniforms:skyUni,
-    vertexShader:"varying vec3 vD; void main(){ vD=normalize(position);"+
+    vertexShader:"varying vec2 skyUV; varying vec3 vD; void main(){ skyUV=uv; vD=normalize(position);"+
       " vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position=p.xyww; }",
     fragmentShader:[
+      "varying vec2 skyUV; uniform sampler2D panorama; uniform bool coastal;",
       "varying vec3 vD; uniform vec3 top,mid,low,sunDir,sunCol; uniform float sunPow,haze;",
       "void main(){ float h=vD.y;",
       " vec3 c = h>0.12 ? mix(mid,top,pow(smoothstep(0.12,0.72,h),0.8))",
       "                 : mix(low,mid,smoothstep(-0.06,0.12,h));",
       " float s=max(dot(normalize(vD),normalize(sunDir)),0.0);",
       " c += sunCol*(pow(s,sunPow)*2.6 + pow(s,24.0)*0.34*haze + pow(s,4.0)*0.12*haze);",
-      " c = mix(c, low, smoothstep(0.16,-0.02,h)*haze*0.55);",
+      " c = mix(c, low, (1.0-smoothstep(-0.02,0.16,h))*haze*0.55);",
+      " if(coastal)c=texture2D(panorama,vec2(skyUV.x,max(0.0,2.0*skyUV.y-1.0))).rgb;",
       " gl_FragColor=vec4(c,1.0);",
       "#include <tonemapping_fragment>",
       "#include <colorspace_fragment>",
@@ -108,13 +112,14 @@ export function createRenderer(C, A, $, quality, text) {
   // Merge static, opaque geometry per material and region. Retain original
   // world matrices for ray hits, including meshes hidden by batching.
   function batchWorld(){
+    const region=W.def.id==="town"?52:32;
     const dynamic=new Set([...W.barrels,...W.pickups].map(o=>o.group)), groups=new Map();
     W.group.updateMatrixWorld(true);
     function visit(o){
-      if(dynamic.has(o)||o.userData.moving||o.userData.noBatch) return;
+      if(!o.visible||dynamic.has(o)||o.userData.moving||o.userData.noBatch) return;
       if(o.isMesh&&!o.isInstancedMesh&&o.material.visible&&!o.material.transparent&&o!==W.groundMesh){
         const m=o.matrixWorld.elements;
-        const key=[o.material.id, o.castShadow, !!o.geometry.index, Math.floor(m[12]/32), Math.floor(m[14]/32),Object.keys(o.geometry.attributes)].join(":");
+        const key=[o.material.id, o.castShadow, !!o.geometry.index, Math.floor(m[12]/region), Math.floor(m[14]/region),Object.keys(o.geometry.attributes)].join(":");
         if(!groups.has(key)) groups.set(key,[]);
         groups.get(key).push(o);
       }
@@ -144,6 +149,8 @@ export function createRenderer(C, A, $, quality, text) {
       release(W.group);
       for(const image of images)image.close();
     }
+    skyUni.panorama.value?.dispose();skyUni.panorama.value=null;
+    skyUni.coastal.value=false;W.sunset=null;
     W.shade=null;W.plan=null;W.rooms=[];W.roads=[];
     W.radarEdges=null;W.selectSpawn=null;W.terrain=null;W.groundMesh=null;W.def=null;scene.fog=null;
     W.group=null; W.colliders=[]; W.ramps=[]; W.occluders=[]; W.barrels=[]; W.pickups=[];
@@ -166,6 +173,12 @@ export function createRenderer(C, A, $, quality, text) {
     skyUni.top.value.set(def.sky.top); skyUni.mid.value.set(def.sky.mid);
     skyUni.low.value.set(def.sky.low); skyUni.sunCol.value.set(def.sky.sun);
     skyUni.sunDir.value.copy(sunDir); skyUni.sunPow.value=def.sky.pow; skyUni.haze.value=def.sky.haze;
+    if(def.id==="town"){
+      const dome=sunset(THREE,def,renderer.cpu);
+      if(renderer.cpu)W.sunset=dome;
+      else {skyUni.panorama.value=dome;skyUni.coastal.value=true;}
+    }
+    sun.shadow.radius=def.id==="town"?2:1;
     renderer.toneMappingExposure=def.exposure;
     // Keep a safety floor just below authored surfaces to avoid depth fighting.
     const gmat=M[def.ground];
@@ -535,6 +548,7 @@ export function createRenderer(C, A, $, quality, text) {
     updateAmbient(dt,G.time);
     updateFX(dt,groundHeightAt);
     camera.updateMatrixWorld(true);
+    if(skyUni.coastal.value)sky.position.copy(camera.position);else sky.position.set(0,0,0);
     renderer.render(scene,camera);
     if(!renderer.cpu&&rig.visible){
       const auto=renderer.autoClear;
@@ -793,7 +807,9 @@ function canvasRenderer(world,materials,quality){
     const tint=rgb(mat.color);
     red=tint>>16;green=(tint>>8)&255;blue=tint&255;
     const lit=mat.isMeshBasicMaterial||mat.emissive?.r>.1;
-    if(mat.emissive?.r>.2)red=Math.max(red,210);
+    const coast=world.sunset&&depth!==weaponDepth;
+    if(coast&&mat.emissiveIntensity>1) {red*=1.6;green*=1.6;blue*=1.6;}
+    if(mat.emissive?.r>.2&&(!coast||mat.emissiveIntensity<=1))red=Math.max(red,210);
     for(let i=0;i<count;i+=3){
       const a=5*(idx?idx[i]:i),b=5*(idx?idx[i+1]:i+1),c=5*(idx?idx[i+2]:i+2);
       const az=V[a+2],bz=V[b+2],cz=V[c+2];
@@ -810,6 +826,12 @@ function canvasRenderer(world,materials,quality){
         const rgb=color.getHex(THREE.SRGBColorSpace);
         red=rgb>>16;green=(rgb>>8)&255;blue=rgb&255;
       }
+      if(coast&&!lit&&!mat.vertexColors){
+        const direct=Math.max(0,ndl);
+        red=(tint>>16)*(.96+.13*direct);
+        green=((tint>>8)&255)*(.89+.04*direct);
+        blue=(tint&255)*(1.03-.26*direct);
+      }
       if(az<near||bz<near||cz<near)clipTriangle(V,a,b,c,shade);
       else triangle(ax,ay,az,V[a+3],V[a+4],bx,by,bz,V[b+3],V[b+4],cx,cy,cz,V[c+3],V[c+4],shade);
     }
@@ -822,11 +844,12 @@ function canvasRenderer(world,materials,quality){
     clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(clip);
     light.set(...def.sun[2]).transformDirection(camera.matrixWorldInverse);
-    const fog=rgb(def.sky.low),top=rgb(def.sky.top);
+    const fog=rgb(world.sunset?def.fog[0]:def.sky.low),top=rgb(def.sky.top);
     fogR=fog>>16;fogG=(fog>>8)&255;fogB=fog&255;
     brightness=def.id==="frostbite"?.83:def.id==="sector9"?.95:1.05;
     depth.fill(0);sprites.length=0;
-    for(let y=0;y<h;y++){
+    if(world.sunset)drawSunset(world.sunset,camera,w,h,focus,pixels);
+    else for(let y=0;y<h;y++){
       const t=clamp(.8+(y-h*.5)/focus+.94*camera.rotation.x,0,1);
       const R=lerp(top>>16,fogR,t),G=lerp((top>>8)&255,fogG,t),B=lerp(top&255,fogB,t);
       for(let k=y*w*4,end=k+w*4;k<end;k+=4){
