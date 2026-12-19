@@ -1,1827 +1,413 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="light dark" />
-<link rel="icon" href="data:," />
-<title>Space Shooter — حارسة الحلقة</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Changa:wght@500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#03091a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%9A%80%3C/text%3E%3C/svg%3E">
+<title>مقاتل الفضاء | Potato Arcade</title>
+<link rel="preload" href="space/launch.webp" as="image">
 <style>
-  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
-  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
-
-  :root{
-    --bg:#dde5f1; --bg2:#c9d4e8; --panel:#f2f5fb; --panel2:#e6ecf7;
-    --ink:#131a2e; --muted:#55627e; --line:#b9c4da;
-    --cyan:#0284c7; --cyan-soft:#e0f2fe; --amber:#b45309; --amber-soft:#fef3c7;
-    --magenta:#be185d; --magenta-soft:#fce7f3; --green:#047857; --green-soft:#d1fae5;
-    --btn:#131a2e; --btn-ink:#e8f6ff; --shadow:0 18px 40px rgba(19,26,46,.18);
-    --frame:#131a2e;
+  :root {
+    color-scheme:dark;
+    --ice:#65efff;
+    --gold:#ffbd50;
+    --side:clamp(12px,2.7vmin,36px);
+    --size:clamp(42px,5.4vmin,54px);
+    --bar:calc(var(--size) + 2 * var(--side) + env(safe-area-inset-top));
   }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#070a14; --bg2:#0b1020; --panel:#101627; --panel2:#151d33;
-      --ink:#e6edfb; --muted:#93a2c2; --line:#24304d;
-      --cyan:#38bdf8; --cyan-soft:#0c2438; --amber:#fbbf24; --amber-soft:#2c2107;
-      --magenta:#f472b6; --magenta-soft:#2e1220; --green:#34d399; --green-soft:#0a261c;
-      --btn:#38bdf8; --btn-ink:#04121f; --shadow:0 18px 44px rgba(0,0,0,.5);
-      --frame:#1c2742;
-    }
+  * {box-sizing:border-box}
+  [hidden] {display:none!important}
+  body {
+    margin:0;
+    background:#03091a;
+    overflow:hidden;
+    font:700 16px/1.4 "Segoe UI",Tahoma,Arial,"Noto Sans Arabic",sans-serif;
+    color:#eff9ff;
+    user-select:none;
+    -webkit-user-select:none;
+    -webkit-tap-highlight-color:transparent;
   }
-  *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{transition:none!important} }
-  body{
-    margin:0; color:var(--ink); font-family:"Tajawal",system-ui,sans-serif;
+  main {
+    position:relative;
+    isolation:isolate;
+    height:100vh;
+    height:100dvh;
+    overflow:hidden;
+    background:#02091b;
+  }
+  #sky, #launch, #dust, .overlay {position:absolute; inset:0}
+  #launch {
     background:
-      radial-gradient(900px 480px at 85% -10%, var(--bg2), transparent 60%),
-      radial-gradient(700px 420px at 0% 30%, var(--bg2), transparent 55%),
-      var(--bg);
-    min-height:100vh;
+      linear-gradient(90deg,transparent 39%,#01061613 51%,#010517a1 90%),
+      url(space/launch.webp) 40% center/cover no-repeat;
   }
-  h1,h2,h3,.display{font-family:"Changa","Tajawal",sans-serif}
-  .wrap{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
-  .layout{display:grid;grid-template-columns:minmax(0,524px) minmax(0,1fr);gap:22px;align-items:start}
-  @media (max-width:920px){ .layout{grid-template-columns:minmax(0,1fr)} }
-  .game-col{position:sticky;top:14px}
-  @media (max-width:920px){ .game-col{position:static} }
-
-  /* ===== HUD ===== */
-  .hud{display:grid;grid-template-columns:1.12fr .8fr .9fr 1.08fr;gap:8px;margin-bottom:10px}
-  @media (max-width:480px){ .hud{gap:6px} .hud .cell{padding:7px 8px 8px} .hud .v{font-size:1.12rem} }
-  .hud .cell{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:7px 12px 8px;min-width:0}
-  .hud .k{font-size:.72rem;font-weight:700;color:var(--muted);line-height:1.2;white-space:nowrap}
-  .hud .v{font-family:"Changa",sans-serif;font-weight:700;font-size:1.28rem;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .hud .v small{font-size:.78rem;color:var(--muted);font-weight:600}
-  #hud-combo{color:var(--amber)}
-  #hud-combo.hot{color:var(--magenta)}
-  .hud .v.hearts{letter-spacing:1px;color:var(--magenta);font-size:.98rem;text-overflow:clip;overflow:visible}
-  .hearts .off{color:var(--line)}
-  .combo-bar{height:4px;border-radius:99px;background:var(--panel2);margin-top:3px;overflow:hidden}
-  .combo-bar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--amber),var(--magenta));border-radius:99px}
-
-  /* ===== Stage ===== */
-  .stage{
-    position:relative;width:100%;max-width:524px;margin:0 auto;aspect-ratio:2/3;
-    border-radius:22px;overflow:hidden;background:#070a14;
-    border:3px solid var(--frame);box-shadow:var(--shadow);
+  #sky {
+    background:
+      linear-gradient(#010616a3,#02081b47 35%,#03091d73),
+      url(space/orbit.webp) 50% center/cover;
+    transition:filter 1.5s;
   }
-  canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
-  .overlay{
-    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:12px;padding:22px;text-align:center;color:#e6edfb;
-    background:linear-gradient(180deg,rgba(5,8,18,.55),rgba(5,8,18,.88) 55%,rgba(5,8,18,.94));
-    z-index:5;overflow-y:auto;
+  #dust {width:100%;height:100%;pointer-events:none}
+  #game {
+    position:absolute;
+    display:block;
+    top:var(--bar);
+    width:100%;
+    height:calc(100% - var(--bar));
+    outline:0;
+    touch-action:none;
+    cursor:crosshair;
   }
-  .overlay[hidden]{display:none}
-  .overlay .tag{font-size:.8rem;font-weight:800;color:#38bdf8;border:1px solid rgba(56,189,248,.45);background:rgba(12,36,56,.7);padding:3px 14px;border-radius:99px}
-  .overlay h1{margin:0;font-size:2.5rem;font-weight:800;line-height:1.1;color:#fff}
-  .overlay h1 .accent{color:#38bdf8}
-  .overlay h2{margin:0;font-size:1.9rem;font-weight:800;color:#fff;line-height:1.15}
-  .overlay p{margin:0;color:#aebddb;line-height:1.75;font-size:.98rem;max-width:400px}
-  .overlay p b{color:#e6edfb}
-  .diff-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:440px}
-  @media (max-width:420px){ .diff-grid{grid-template-columns:repeat(2,1fr)} .overlay h1{font-size:2rem} }
-  .diff-btn{
-    font-family:inherit;cursor:pointer;border-radius:14px;padding:9px 6px 8px;min-height:64px;
-    background:rgba(21,29,51,.85);border:1.5px solid #2b3a5f;color:#c7d3ec;text-align:center;
-    transition:border-color .15s,background .15s,transform .1s;
+  button,a {
+    border:none;
+    font:inherit;
+    color:inherit;
+    background:none;
+    cursor:pointer;
+    padding:0;
+    touch-action:manipulation;
+    text-decoration:none;
+    transition:filter .16s,transform .16s,background-color .16s;
   }
-  .diff-btn .t{display:block;font-family:"Changa",sans-serif;font-weight:700;font-size:1.05rem;color:#fff;line-height:1.2}
-  .diff-btn .d{display:block;font-size:.7rem;color:#8fa0c4;line-height:1.35;margin-top:2px}
-  .diff-btn:hover{border-color:#38bdf8}
-  .diff-btn[aria-pressed="true"]{background:#0c2a44;border-color:#38bdf8;box-shadow:0 0 0 1px #38bdf8 inset}
-  .diff-btn.nightmare[aria-pressed="true"]{background:#33101f;border-color:#f472b6;box-shadow:0 0 0 1px #f472b6 inset}
-  .diff-btn.nightmare .t{color:#f9a8d4}
-  .big-btn{
-    font-family:"Changa",sans-serif;font-weight:700;font-size:1.2rem;cursor:pointer;
-    background:#38bdf8;color:#04121f;border:none;border-radius:99px;padding:12px 42px;min-height:52px;
-    box-shadow:0 10px 26px rgba(56,189,248,.35);transition:transform .1s,box-shadow .15s;
+  :focus-visible {outline:3px solid white;outline-offset:3px}
+  button:disabled {cursor:default;opacity:.44}
+  @media (hover:hover) {
+    button:enabled:hover,a:hover {filter:brightness(1.2);transform:translateY(-2px)}
   }
-  .big-btn:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(56,189,248,.45)}
-  .big-btn:active{transform:translateY(0)}
-  .ghost-btn{
-    font-family:inherit;font-weight:700;font-size:.95rem;cursor:pointer;min-height:44px;
-    background:transparent;color:#c7d3ec;border:1.5px solid #2b3a5f;border-radius:99px;padding:9px 22px;
+  button:enabled:active,a:active {transform:translateY(2px)}
+  svg {display:block;width:1.25em;height:1.25em;flex:none}
+  .icon {
+    display:grid;
+    place-items:center;
+    width:var(--size);
+    height:var(--size);
+    border:1px solid #a1dfff55;
+    background:linear-gradient(155deg,#1b3656cc,#081326cf);
+    color:#def6ff;
+    border-radius:12px;
+    box-shadow:inset 0 1px #d5f6ff17,0 4px 16px #01051c54;
   }
-  .ghost-btn:hover{border-color:#38bdf8;color:#fff}
-  .btn-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
-  .controls-hint{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:440px}
-  .controls-hint span{font-size:.78rem;font-weight:700;color:#aebddb;background:rgba(21,29,51,.8);border:1px solid #24304d;border-radius:99px;padding:4px 12px}
-  .controls-hint b{color:#38bdf8}
-  .final-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:420px}
-  .final-stats div{background:rgba(21,29,51,.85);border:1px solid #24304d;border-radius:14px;padding:9px 6px}
-  .final-stats .k{font-size:.72rem;color:#8fa0c4;font-weight:700}
-  .final-stats .v{font-family:"Changa",sans-serif;font-weight:700;font-size:1.25rem;color:#fff;line-height:1.2}
-  .rank{font-family:"Changa",sans-serif;font-size:1.15rem;font-weight:700;color:#fbbf24}
-
-  /* ===== under-stage controls ===== */
-  .effects{display:flex;gap:6px;flex-wrap:wrap;min-height:30px;margin:10px 2px 0;align-items:center}
-  .effects .none{font-size:.82rem;color:var(--muted);font-weight:500}
-  .chip{display:inline-flex;align-items:center;gap:7px;font-size:.82rem;font-weight:800;border-radius:99px;padding:4px 12px 4px 8px;border:1px solid var(--line);background:var(--panel)}
-  .chip .bar{width:44px;height:5px;border-radius:99px;background:var(--panel2);overflow:hidden}
-  .chip .bar i{display:block;height:100%;background:currentColor}
-  .chip.spread{color:var(--cyan)} .chip.shield{color:var(--green)}
-  .chip.missiles{color:var(--magenta)} .chip.magnet{color:var(--amber)}
-  .toolbar{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-  .tool-btn{
-    flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;
-    font-family:inherit;font-weight:800;font-size:.92rem;cursor:pointer;min-height:46px;
-    background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:9px 10px;
-    transition:border-color .15s,background .15s;
+  .icon svg {width:53%;height:53%}
+  #tools, #home {
+    z-index:4;position:absolute;
+    top:calc(var(--side) + env(safe-area-inset-top));
   }
-  .tool-btn:hover{border-color:var(--cyan)}
-  .tool-btn svg{width:18px;height:18px;flex:none}
-  .tool-btn.bomb{color:var(--magenta)}
-  .tool-btn:disabled{opacity:.45;cursor:not-allowed}
-  .keys-note{font-size:.82rem;color:var(--muted);line-height:1.8;margin:10px 2px 0;text-align:center}
-  kbd{font-family:"Changa",sans-serif;font-size:.78rem;font-weight:700;background:var(--panel);border:1px solid var(--line);border-bottom-width:2.5px;border-radius:6px;padding:1px 7px;color:var(--ink);white-space:nowrap}
+  #tools {display:flex;direction:ltr;gap:9px;left:calc(var(--side) + env(safe-area-inset-left))}
+  #home {right:calc(var(--side) + env(safe-area-inset-right))}
+  #btn-pause {color:var(--ice)}
+  #btn-sound[aria-pressed=false] #sound-waves {display:none}
+  #btn-sound[aria-pressed=true] #mute {display:none}
+  #btn-full[aria-pressed=false] #shrink,#btn-full[aria-pressed=true] #expand {display:none}
 
-  /* ===== Side panels ===== */
-  .side{display:flex;flex-direction:column;gap:16px;min-width:0}
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px 22px}
-  .panel h2{margin:0 0 4px;font-size:1.35rem;font-weight:700;display:flex;align-items:center;gap:9px}
-  .panel h2 svg{width:22px;height:22px;color:var(--cyan);flex:none}
-  .panel .sub{margin:0 0 14px;color:var(--muted);font-size:.92rem;line-height:1.7}
-  .panel p{line-height:1.85;margin:0 0 10px;font-size:.98rem}
-  .panel p:last-child{margin-bottom:0}
-  .story{border:none;color:#e6edfb;background:linear-gradient(150deg,#0d1530,#131b38 55%,#1d1440);position:relative;overflow:hidden}
-  .story h2{color:#fff}.story h2 svg{color:#38bdf8}
-  .story p{color:#b9c6e4}.story p b{color:#fff}
-  .story .stars{position:absolute;inset:0;pointer-events:none;opacity:.8;
-    background-image:
-      radial-gradient(1.5px 1.5px at 12% 22%, #fff 50%, transparent 51%),
-      radial-gradient(1px 1px at 32% 70%, #cfe6ff 50%, transparent 51%),
-      radial-gradient(1.5px 1.5px at 58% 14%, #fff 50%, transparent 51%),
-      radial-gradient(1px 1px at 76% 52%, #ffe9b8 50%, transparent 51%),
-      radial-gradient(1.5px 1.5px at 90% 30%, #fff 50%, transparent 51%),
-      radial-gradient(1px 1px at 45% 88%, #cfe6ff 50%, transparent 51%),
-      radial-gradient(1px 1px at 68% 82%, #fff 50%, transparent 51%),
-      radial-gradient(1px 1px at 6% 62%, #ffe9b8 50%, transparent 51%);
+  /* Title screen */
+  #ov-menu {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:min(43vw,760px);
+    margin-left:auto;
+    padding:var(--bar) 0;
+    right:3%;
   }
-  .story>*{position:relative}
-  .mission-facts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-  .mission-facts span{font-size:.82rem;font-weight:800;color:#9fd8f7;background:rgba(12,36,56,.75);border:1px solid rgba(56,189,248,.35);border-radius:99px;padding:5px 13px}
+  .menu-content {width:85%;max-width:500px;text-align:center}
+  h1 {
+    position:relative;
+    margin:0 auto clamp(26px,5.3vh,70px);
+    font-size:min(8vw,13.3vh,152px);
+    line-height:1.07;
+    font-weight:1000;
+    transform:skew(7deg);
+    filter:drop-shadow(0 7px 0 #062342) drop-shadow(0 9px 18px #04071c);
+    color:white;
+    -webkit-text-stroke:.025em;
+  }
+  h1 span {
+    display:block;
+    font-size:1.09em;
+    color:var(--ice);
+    padding-bottom:.1em;
+    text-shadow:0 0 .32em #00cbff4d;
+  }
+  .emblem {
+    margin:0 auto clamp(6px,1.6vh,22px);
+    width:58%;
+    height:clamp(25px,5vh,60px);
+    color:var(--gold);
+    filter:drop-shadow(0 0 12px #ffc23d40);
+  }
+  #diff-grid {
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:4px;
+    border:1px solid #8cbce644;
+    padding:5px;
+    border-radius:16px;
+    background:#071227df;
+    margin:0 0 clamp(14px,2.4vh,30px);
+  }
+  .diff-btn {
+    display:flex;
+    gap:7px;
+    align-items:center;
+    flex-direction:column;
+    justify-content:center;
+    height:clamp(55px,8.2vh,82px);
+    color:#bccde5;
+    border:1px solid transparent;
+    border-radius:11px;
+    font-size:clamp(13px,1.34vw,21px);
+  }
+  .diff-btn[aria-pressed=true] {
+    background:linear-gradient(#16bed749,#087da42e);
+    color:var(--ice);
+    border-color:#47ebffcf;
+    box-shadow:inset 0 0 20px #31edff1a,0 0 18px #1298e422;
+  }
+  .level {display:flex;gap:3px;transform:skew(-16deg);direction:ltr}
+  .level i {height:11px;width:5px;display:block;background:currentColor}
+  .level .empty {opacity:.19}
+  .primary,.secondary {
+    display:flex;
+    justify-content:center;
+    gap:14px;
+    align-items:center;
+    width:100%;
+    font-size:clamp(19px,2.1vw,29px);
+    font-weight:900;
+    min-height:clamp(52px,8.4vh,84px);
+    border-radius:14px;
+    border:1px solid #ffe094;
+    color:#25140c;
+    background:linear-gradient(178deg,#ffdb6d 0%,#ffa12d 80%);
+    box-shadow:inset 0 2px #fff4c980,0 4px #be521a,0 8px 28px #ff871632;
+  }
+  .secondary {background:#12233e;color:#eaf6ff;border-color:#537094;box-shadow:none}
+  .primary svg {height:1em;width:1.3em}
+  .best {color:var(--gold);margin:18px 0 0;font-size:16px}
 
-  .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-  @media (max-width:560px){ .stats-grid{grid-template-columns:repeat(2,1fr)} }
-  .stat{background:var(--panel2);border-radius:14px;padding:10px 12px;min-width:0}
-  .stat .k{font-size:.74rem;font-weight:700;color:var(--muted);line-height:1.3}
-  .stat .v{font-family:"Changa",sans-serif;font-weight:700;font-size:1.3rem;line-height:1.25;white-space:nowrap}
-  .stat .v small{font-size:.75rem;color:var(--muted)}
+  /* In-flight controls */
+  #hud {
+    position:absolute;top:0;right:0;left:0;
+    height:var(--bar);
+    display:flex;align-items:center;
+    padding:env(safe-area-inset-top) calc(var(--side) + env(safe-area-inset-right)) 0 0;
+    gap:clamp(14px,3.6vw,60px);
+    background:linear-gradient(180deg,#040c20ed,#04122cb8);
+    border-bottom:1px solid #73daff38;
+  }
+  .stat {display:flex;align-items:center;gap:8px}
+  .stat svg {color:var(--ice);width:22px;height:22px}
+  .stat b, .number {
+    font:800 clamp(17px,2.4vmin,29px)/1.22 "Trebuchet MS",Arial,sans-serif;
+    font-variant-numeric:tabular-nums;
+  }
+  .stat.points svg {color:var(--gold)}
+  #hud-lives {color:#ff5973;text-shadow:0 0 12px #ff20566e;letter-spacing:3px;white-space:nowrap;font-size:clamp(20px,3.1vmin,33px)}
+  .off {color:#526282;text-shadow:none}
+  #multi {position:relative;color:var(--gold)}
+  #combo-fill {position:absolute;bottom:-5px;right:0;height:3px;background:currentColor;border-radius:4px}
+  #effects {
+    position:absolute;bottom:calc(var(--side) + env(safe-area-inset-bottom));right:calc(var(--side) + env(safe-area-inset-right));
+    display:flex;gap:5px;pointer-events:none;
+  }
+  .power {
+    display:flex;gap:3px;align-items:center;
+    border-radius:8px;background:#041027cf;
+    font:700 14px Arial,sans-serif;padding:6px;
+    border:1px solid currentColor;
+  }
+  #btn-bomb {
+    position:absolute;
+    left:calc(var(--side) + env(safe-area-inset-left));
+    bottom:calc(var(--side) + env(safe-area-inset-bottom));
+    width:clamp(58px,8.4vmin,86px);
+    height:auto;
+    aspect-ratio:1;
+    border-radius:50%;
+    border:2px solid #ffc05e;
+    background:radial-gradient(#76371f,#251727 70%);
+    box-shadow:0 0 20px #ff651844,inset 0 0 0 4px #261824,inset 0 0 0 5px #ffcc7b73;
+    color:#ffcc68;
+    touch-action:none;
+  }
+  #bomb-label {
+    position:absolute;right:-2px;bottom:-2px;
+    border-radius:50%;background:#ffb045;color:#29122a;
+    font:bold 16px/1.42 Arial,sans-serif;width:1.42em;
+  }
+  .modal {
+    display:grid;place-items:center;
+    background:#020817af;backdrop-filter:blur(6px);
+    z-index:3;overflow:auto;
+    padding:var(--bar) 12px var(--side);
+  }
+  .sheet,dialog {
+    padding:clamp(20px,4vmin,42px);
+    border:1px solid #65d5ff73;
+    background:linear-gradient(135deg,#132847f7,#050c22f7);
+    border-radius:22px;
+    color:#f6faff;
+    width:min(94vw,440px);
+    text-align:center;
+  }
+  h2 {font-size:clamp(26px,4.8vmin,44px);margin:0 0 16px}
+  .sheet .primary,.sheet .secondary,dialog .primary {font-size:19px;min-height:48px;margin-top:14px}
+  #final-stats {display:flex;justify-content:space-around;gap:6px;margin:22px 0;font-size:14px;color:#b4cde9}
+  #final-stats bdi {display:block;color:var(--ice);font-size:20px}
+  dialog::backdrop {background:#02091dd9}
+  dialog p {display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #89beff35;padding-bottom:12px;margin:12px 0}
+  kbd {font:bold 1em Arial;color:var(--ice)}
 
-  .how{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
-  @media (max-width:560px){ .how{grid-template-columns:1fr} }
-  .how .item{display:flex;gap:11px;align-items:flex-start}
-  .how .n{flex:none;width:28px;height:28px;border-radius:9px;background:var(--cyan-soft);color:var(--cyan);font-family:"Changa",sans-serif;font-weight:800;display:grid;place-items:center;font-size:.95rem;margin-top:2px}
-  .how b{display:block;font-size:.98rem}
-  .how span{color:var(--muted);font-size:.9rem;line-height:1.7;display:block}
-
-  .guide{display:flex;flex-direction:column}
-  .guide .row{display:flex;gap:13px;align-items:center;padding:11px 0;border-bottom:1px dashed var(--line)}
-  .guide .row:last-child{border-bottom:none;padding-bottom:2px}
-  .guide .icon{flex:none;width:52px;height:52px;border-radius:15px;background:#0b1020;display:grid;place-items:center;border:1px solid var(--line)}
-  .guide .icon svg{width:36px;height:36px}
-  .guide .txt{flex:1;min-width:0}
-  .guide .txt b{font-size:1rem}
-  .guide .txt span{display:block;color:var(--muted);font-size:.9rem;line-height:1.65}
-  .guide .pts{flex:none;text-align:center;background:var(--panel2);border-radius:12px;padding:5px 11px}
-  .guide .pts .v{font-family:"Changa",sans-serif;font-weight:700;font-size:1.05rem;line-height:1.15}
-  .guide .pts .k{font-size:.68rem;color:var(--muted);font-weight:700}
-  .danger{display:inline-block;font-size:.7rem;font-weight:800;border-radius:99px;padding:1px 9px;margin-inline-start:6px;vertical-align:2px}
-  .danger.low{background:var(--green-soft);color:var(--green)}
-  .danger.mid{background:var(--amber-soft);color:var(--amber)}
-  .danger.high{background:var(--magenta-soft);color:var(--magenta)}
-
-  .powers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  @media (max-width:560px){ .powers{grid-template-columns:1fr} }
-  .power{display:flex;gap:12px;align-items:flex-start;background:var(--panel2);border-radius:16px;padding:13px 15px}
-  .power .capsule{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-family:"Changa",sans-serif;font-weight:800;font-size:1.05rem;color:#071018;border:2.5px solid rgba(255,255,255,.75);box-shadow:0 4px 12px rgba(0,0,0,.18)}
-  .power b{display:block;font-size:.98rem}
-  .power span{color:var(--muted);font-size:.88rem;line-height:1.65;display:block}
-  .power .dur{font-size:.76rem;font-weight:800;color:var(--cyan)}
-
-  .phases{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 4px}
-  @media (max-width:560px){ .phases{grid-template-columns:1fr} }
-  .phase{border-radius:16px;padding:13px 15px;background:var(--panel2)}
-  .phase .hp{font-family:"Changa",sans-serif;font-weight:800;font-size:1.05rem}
-  .phase b{display:block;margin:2px 0}
-  .phase span{color:var(--muted);font-size:.88rem;line-height:1.65;display:block}
-  .phase.p1 .hp{color:var(--cyan)} .phase.p2 .hp{color:var(--amber)} .phase.p3 .hp{color:var(--magenta)}
-
-  .tips{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px}
-  .tips li{display:flex;gap:10px;line-height:1.75;font-size:.96rem}
-  .tips li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--amber);margin-top:10px}
-  .tips b{color:var(--ink)}
-  .foot-note{text-align:center;color:var(--muted);font-size:.85rem;margin-top:22px;line-height:1.8}
+  @media (max-aspect-ratio:1/1) {
+    #launch {
+      background:
+        linear-gradient(0deg,#03091a 34%,#03091a00 62%),
+        url(space/launch.webp) 22% top/auto 68% no-repeat;
+    }
+    #ov-menu {
+      width:100%;right:0;align-items:flex-end;
+      padding:0 var(--side) calc(env(safe-area-inset-bottom) + 6dvh);
+    }
+    .menu-content {width:100%;max-width:510px}
+    h1 {font-size:min(11.8vw,7.1vh);font-size:min(11.8vw,7.1dvh);margin-bottom:3.8dvh}
+    h1 span {display:inline}
+    .emblem {height:4.2dvh;margin-bottom:1.8dvh}
+    .primary {min-height:clamp(48px,7.5dvh,75px);font-size:23px}
+    .diff-btn {font-size:16px;height:clamp(45px,7dvh,78px)}
+    .best {margin-top:10px}
+    #sky {background-position:18% center}
+  }
+  @media (max-width:760px), (max-height:520px) {
+    :root {--side:11px;--size:38px}
+    #tools {gap:6px}
+    #hud {gap:2.6vw}
+    .stat {gap:5px}
+    .stat svg {width:17px;height:17px}
+    #hud-lives {letter-spacing:1px;font-size:19px}
+    #multi b,.stat b {font-size:16px}
+    .power {font-size:12px;padding:4px}
+  }
+  @media (max-width:600px) {
+    main.playing #btn-full,main.playing #btn-help {display:none}
+    #hud {gap:3.4vw}
+    #multi {position:absolute;top:calc(100% + 9px);right:var(--side);pointer-events:none}
+  }
+  @media (max-width:365px) {
+    .stat b {font-size:14px}
+    #hud {gap:2.4vw}
+    .stat {gap:3px}
+    #hud-lives {letter-spacing:0;font-size:16px}
+    .diff-btn {font-size:14px}
+  }
+  @media (max-height:520px) and (orientation:landscape) {
+    :root {--side:7px;--size:34px}
+    #ov-menu {padding:0;right:4%;width:45%;top:var(--bar)}
+    .menu-content {width:100%}
+    .emblem {display:none}
+    h1 {font-size:min(6.5vw,11.5vh);margin-bottom:4vh}
+    .diff-btn {height:42px;gap:3px;font-size:13px}
+    .level i {height:7px;width:4px}
+    #diff-grid {padding:3px;margin-bottom:10px}
+    .primary {min-height:41px;font-size:18px;border-radius:10px}
+    .best {margin-top:7px;font-size:13px}
+    h2 {font-size:22px;margin-bottom:6px}
+    #final-stats {margin:6px 0}
+    .modal {padding-top:8px}
+    .sheet {padding:12px 25px;width: min(65vw,390px)}
+    .sheet .primary,.sheet .secondary {min-height:38px;font-size:16px;margin-top:11px}
+    #btn-bomb {width:47px}
+  }
+  @media (prefers-reduced-motion:reduce) {* {transition:none!important}}
 </style>
 </head>
 <body>
-<main class="wrap">
-  <div class="layout">
-
-    <!-- ============ GAME ============ -->
-    <section class="game-col" aria-label="اللعبة">
-      <div class="hud">
-        <div class="cell"><div class="k">النقاط</div><div class="v" id="hud-score" dir="ltr" style="text-align:right">0</div></div>
-        <div class="cell"><div class="k">الموجة</div><div class="v" id="hud-wave">—</div></div>
-        <div class="cell"><div class="k">الكومبو</div><div class="v" id="hud-combo">×1</div><div class="combo-bar"><i id="combo-fill"></i></div></div>
-        <div class="cell"><div class="k">الهيكل</div><div class="v hearts" id="hud-lives">♥♥♥♥</div></div>
-      </div>
-
-      <div class="stage" id="stage">
-        <canvas id="game" width="960" height="1440" aria-label="ساحة المعركة الفضائية"></canvas>
-
-        <!-- Menu -->
-        <div class="overlay" id="ov-menu">
-          <span class="tag">مهمة دفاعية · حلقة زحل الرمادية</span>
-          <h1>حارسة <span class="accent">الحلقة</span></h1>
-          <p>إنت الطيّار الأخير لسفينة <b>«النيزك»</b>. قراصنة الغبار جايين في موجات منظّمة يسرقوا بلّورات الحلقة، وكل ٥ موجات بيظهر <b>بوس</b> بتلات مراحل غضب. صمّد أطول وقت… لو تقدر.</p>
-          <div class="diff-grid" id="diff-grid" role="group" aria-label="اختيار الصعوبة"></div>
-          <button class="big-btn" id="btn-start">ابدأ المعركة</button>
-          <div class="controls-hint">
-            <span><b>حركة</b> الأسهم / WASD / اسحب</span>
-            <span><b>نار</b> مسافة أو دوس</span>
-            <span><b>قنبلة</b> X</span>
-            <span><b>تركيز</b> Shift</span>
-          </div>
-        </div>
-
-        <!-- Pause -->
-        <div class="overlay" id="ov-pause" hidden>
-          <span class="tag">استراحة محارب</span>
-          <h2>المعركة واقفة</h2>
-          <p id="pause-summary">خد نفسك، الأعداء مستنيينك.</p>
-          <div class="btn-row">
-            <button class="big-btn" id="btn-resume">كمّل القتال</button>
-            <button class="ghost-btn" id="btn-quit">انسحاب للمينيو</button>
-          </div>
-          <div class="controls-hint">
-            <span><b>P</b> أو <b>Esc</b> للإيقاف والرجوع</span>
-            <span><b>X</b> قنبلة نابضة</span>
-            <span><b>Shift</b> حركة دقيقة بطيئة</span>
-          </div>
-        </div>
-
-        <!-- Game over -->
-        <div class="overlay" id="ov-over" hidden>
-          <span class="tag" id="over-tag">سقطت النيزك</span>
-          <h2 id="over-title">انتهت المعركة</h2>
-          <div class="rank" id="over-rank"></div>
-          <div class="final-stats" id="final-stats"></div>
-          <p id="over-line" style="font-size:.92rem"></p>
-          <div class="btn-row">
-            <button class="big-btn" id="btn-again">العب تاني</button>
-            <button class="ghost-btn" id="btn-menu">غيّر الصعوبة</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="effects" id="effects"><span class="none">القوى النشطة هتظهر هنا لما تلقط كبسولات</span></div>
-
-      <div class="toolbar">
-        <button class="tool-btn" id="btn-pause" disabled>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>
-          <span>إيقاف</span>
-        </button>
-        <button class="tool-btn bomb" id="btn-bomb" disabled>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="14" r="7"/><path d="M15.5 8.5 18 6M18 3v3M21 6h-3M20.5 3.5 18 6"/></svg>
-          <span id="bomb-label">قنبلة ×2</span>
-        </button>
-        <button class="tool-btn" id="btn-sound" aria-pressed="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path id="sound-waves" d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/></svg>
-          <span id="sound-label">الصوت شغال</span>
-        </button>
-      </div>
-      <p class="keys-note">
-        <kbd>↑↓←→</kbd> أو <kbd>WASD</kbd> للحركة · <kbd>مسافة</kbd> نار · <kbd>X</kbd> قنبلة · <kbd>Shift</kbd> تركيز · <kbd>P</kbd> إيقاف<br>
-        بالماوس أو صباعك: اسحب السفينة وهي هتضرب لوحدها
-      </p>
-    </section>
-
-    <!-- ============ SIDE ============ -->
-    <div class="side">
-      <section class="panel story">
-        <div class="stars"></div>
-        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="11" ry="3.6" transform="rotate(-18 12 12)"/></svg>ملف المهمة</h2>
-        <p>من مية سنة، محطة <b>«الواحة المدارية»</b> بتستخرج بلّورات الطاقة من حلقة زحل الرمادية وبتبعتها للأرض. النهاردة أسطول <b>قراصنة الغبار</b> قطع الاتصال، والمحطة فاضل فيها سفينة دفاع واحدة: <b>النيزك</b>، وإنت اللي سايقها.</p>
-        <p>الموجات مش عشوائية — تشكيلات على شكل حرف V وصفوف مدفعية وأسراب انتحارية، وكل موجة أصعب من اللي قبلها: أعداء أسرع، دروع أتقل، ونار أكثف. وكل خمس موجات بييجي قائد من قادة الأسطول بنفسه.</p>
-        <div class="mission-facts">
-          <span>٦ أنواع أعداء</span><span>بوس كل ٥ موجات</span><span>٦ قوى وكبسولات</span><span>كومبو لحد ×٨</span><span>٤ صعوبات</span>
-        </div>
-      </section>
-
-      <section class="panel" aria-label="إحصائيات المعركة">
-        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>إحصائيات المعركة</h2>
-        <p class="sub" id="stats-sub">لسه مبدأتش. اختار صعوبة وادخل، والأرقام هتتحرك هنا لحظة بلحظة.</p>
-        <div class="stats-grid">
-          <div class="stat"><div class="k">سفن اتدمّرت</div><div class="v" id="st-kills">0</div></div>
-          <div class="stat"><div class="k">دقة التصويب</div><div class="v" id="st-acc">—</div></div>
-          <div class="stat"><div class="k">أعلى كومبو</div><div class="v" id="st-combo">0</div></div>
-          <div class="stat"><div class="k">بلّورات اتجمعت</div><div class="v" id="st-crystals">0</div></div>
-          <div class="stat"><div class="k">بوسات سقطوا</div><div class="v" id="st-bosses">0</div></div>
-          <div class="stat"><div class="k">موجات نضيفة</div><div class="v" id="st-perfect">0</div></div>
-          <div class="stat"><div class="k">ضربات خدتها</div><div class="v" id="st-damage">0</div></div>
-          <div class="stat"><div class="k">وقت الصمود</div><div class="v" id="st-time">0:00</div></div>
-        </div>
-      </section>
-
-      <section class="panel" id="how-to">
-        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="M9.5 9.2A2.6 2.6 0 1 1 12 12.4v1.4"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>إزاي تلعب</h2>
-        <p class="sub">القاعدة بسيطة: ما تموتش. التنفيذ هو اللي صعب.</p>
-        <div class="how">
-          <div class="item"><div class="n">١</div><div><b>حرّك واضرب</b><span>بالكيبورد <kbd>WASD</kbd> أو الأسهم و<kbd>مسافة</kbd> للنار، أو اسحب بالماوس واللمس والسفينة هتضرب تلقائيًا.</span></div></div>
-          <div class="item"><div class="n">٢</div><div><b>نقطة الضعف صغيرة</b><span>اللي بيوجعك فعلًا هو قلب السفينة المضيء في النص بس، مش جناحاتها. عدّي بين الطلقات بقلب جامد.</span></div></div>
-          <div class="item"><div class="n">٣</div><div><b>ركّز وقت الزنقة</b><span>دوس <kbd>Shift</kbd> عشان تتحرك ببطء ودقة جراحية لما الشاشة تتملي طلقات، خصوصًا قدام البوس.</span></div></div>
-          <div class="item"><div class="n">٤</div><div><b>ابنِ الكومبو</b><span>كل قتلة بتزوّد الكومبو وبتجدّد عدّاده. كل ٨ قتلات المضاعف يعلى لحد ×٨ — بس ضربة واحدة بتصفّره.</span></div></div>
-          <div class="item"><div class="n">٥</div><div><b>القط البلّورات</b><span>الأعداء بيوقّعوا بلّورات طاقة بنقاط فورية، وقيمتها بتتضرب في الكومبو بتاعك. المغناطيس بيجيبهم لحد عندك.</span></div></div>
-          <div class="item"><div class="n">٦</div><div><b>القنبلة النابضة</b><span><kbd>X</kbd> بتفجّر موجة بتمسح كل طلقات الأعداء وبتوجع كل اللي على الشاشة. معاك عدد محدود، فخليها للزنقات.</span></div></div>
-        </div>
-      </section>
-
-      <section class="panel">
-        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 7.7 8 9 4.6-1.3 8-4.5 8-9V6l-8-3z"/><path d="M9 12l2 2 4-4"/></svg>دليل أسطول القراصنة</h2>
-        <p class="sub">ستة أنواع، كل واحد له دماغ مختلفة. اعرف عدوك قبل ما يوصلك.</p>
-        <div class="guide" id="enemy-guide"></div>
-      </section>
-
-      <section class="panel">
-        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>الكبسولات والقوى</h2>
-        <p class="sub">بتقع من الأعداء أحيانًا، والبوس بيوقّع اتنين مضمونين. القوى بتتكدّس عادي — مروحة وصواريخ ودرع مع بعض يعني مجزرة.</p>
-        <div class="powers" id="power-guide"></div>
-      </section>
-
-      <section class="panel">
-        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 14.5 8l6 .7-4.4 4.1 1.2 5.9L12 15.8l-5.3 2.9 1.2-5.9L3.5 8.7l6-.7L12 2.5z"/></svg>البوسات ومراحل الغضب</h2>
-        <p>كل خمس موجات بيظهر قائد: <b>عين الرماد</b>، بعدها <b>ملكة الحطام</b>، ثم <b>المذنّب الأسود</b>، و<b>حارس الفراغ</b> — وبعدين بيرجعوا أقوى. شريط صحته فوق الشاشة، وكل ما صحته تنزل أسلوبه بيتغيّر:</p>
-        <div class="phases">
-          <div class="phase p1"><div class="hp">١٠٠٪ – ٦٦٪</div><b>الاستعراض</b><span>مراوح طلقات واسعة وحركة هادية رايحة جاية. دي فرصتك تضرب على راحتك.</span></div>
-          <div class="phase p2"><div class="hp">٦٦٪ – ٣٣٪</div><b>الاستدعاء</b><span>بينادي أسراب تساعده وبيصوّب عليك مباشرة. ما تخليش الأسراب تتراكم.</span></div>
-          <div class="phase p3"><div class="hp">أقل من ٣٣٪</div><b>الغضب الأعمى</b><span>دوّامات طلقات حلزونية واندفاعات مفاجئة. ركّز بـ<kbd>Shift</kbd> واصبر.</span></div>
-        </div>
-        <p style="margin-top:12px">إسقاط البوس = <b>٥٠٠٠ نقطة</b> مضروبة في الكومبو، كبسولتين، قنبلة إضافية، ومطر بلّورات. والموجة اللي تخلّصها من غير ما تتضرب بتديك مكافأة «موجة نضيفة».</p>
-      </section>
-
-      <section class="panel">
-        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>نصايح طيّار قديم</h2>
-        <ul class="tips">
-          <li><span><b>ما تقفش في النص على طول.</b> المدفعية والأشباح بيصوّبوا على مكانك الحالي، فالحركة المستمرة درع لوحدها.</span></li>
-          <li><span><b>الانتحاري بيومض قبل ما يندفع.</b> شفت الوميض الأصفر؟ اتحرك على جنب فورًا، هو خلاص قفل على مكانك القديم.</span></li>
-          <li><span><b>الحصن بطيء بس ناره عريضة.</b> سيبه لآخر حاجة ونضّف الصغيرين الأول، أو صاروخين موجّهين يخلّصوه وانت بعيد.</span></li>
-          <li><span><b>الكومبو بيحب الجرأة.</b> البلّورات بتقع في قلب الخطر، وقيمتها بمضاعف ×٨ تستاهل المخاطرة المحسوبة.</span></li>
-          <li><span><b>في «كابوس» الأعداء بيضربوا وهم بيموتوا.</b> أيوه، طلقة وداع أخيرة. ما تحتفلش بدري.</span></li>
-        </ul>
-      </section>
-    </div>
+<main id="stage" class="menu">
+  <div id="sky" hidden></div>
+  <div id="launch"></div>
+  <canvas id="dust" aria-hidden="true"></canvas>
+  <canvas id="game" aria-label="ساحة المعركة الفضائية" tabindex="-1" hidden></canvas>
+  <a id="home" class="icon" href="../index.html" title="كل الألعاب" aria-label="كل الألعاب">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v11h-6v-8H9v8H3Z"/></svg>
+  </a>
+  <div id="tools">
+    <button class="icon" id="btn-pause" title="إيقاف مؤقت (P)" aria-label="إيقاف مؤقت" hidden>
+      <svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="3" width="5" height="18" rx="1.5"/><rect x="14" y="3" width="5" height="18" rx="1.5"/></svg>
+    </button>
+    <button class="icon" id="btn-sound" title="الصوت (M)" aria-label="الصوت" aria-pressed="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor" stroke="none"/><path id="sound-waves" d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/><path id="mute" d="m16 9 6 6m0-6-6 6"/>
+      </svg>
+    </button>
+    <button class="icon" id="btn-full" title="ملء الشاشة" aria-label="ملء الشاشة" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+        <path id="expand" d="M9 3H3v6m12-6h6v6M9 21H3v-6m12 6h6v-6"/><path id="shrink" d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/>
+      </svg>
+    </button>
+    <button class="icon" id="btn-help" title="التحكم" aria-label="التحكم">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 8a5 5 0 1 1 8 4c-2 1.5-3 1.5-3 3m0 5v.2"/></svg>
+    </button>
   </div>
-  <p class="foot-note">حارسة الحلقة — سفينة واحدة، حلقة كاملة، وأسطول ما بيخلصش. أعلى نتيجة في الجلسة دي: <b id="best-score">لسه مفيش</b></p>
+  <div id="hud" hidden>
+    <div id="hud-lives" dir="ltr" title="الطاقة"></div>
+    <div class="stat points" title="النقاط">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 1 3.3 7 7.7 1-5.6 5.4 1.4 7.6L12 18.4 5.2 22l1.4-7.6L1 9l7.7-1Z"/></svg>
+      <b id="hud-score" dir="ltr">0</b>
+    </div>
+    <div class="stat" title="الموجة">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="m3 12 9-7 9 7M3 20l9-7 9 7"/></svg>
+      <b id="hud-wave" dir="ltr">1</b>
+    </div>
+    <div id="multi" class="stat"><b dir="ltr" id="hud-combo"></b><i id="combo-fill"></i></div>
+  </div>
+  <div id="effects" hidden></div>
+  <button class="icon" id="btn-bomb" hidden title="قنبلة (X)" aria-label="قنبلة">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="14" r="7"/><path d="m14 8 3-3M17 2v3M22 7h-2M21 2l-2 2M6 14q0-3 3-4"/></svg>
+    <span id="bomb-label"></span>
+  </button>
+
+  <section class="overlay" id="ov-menu">
+    <div class="menu-content">
+      <svg class="emblem" viewBox="0 0 200 42" fill="currentColor" aria-hidden="true">
+        <path d="M100 1 121 38 100 29 79 38Z"/><path d="M100 15 106 28 100 25 94 28Z" fill="#10182b"/>
+        <path d="m0 8 85 6-5 8L20 16Zm31 14 46 4-4 7-28-5zm169-14-85 6 5 8 60-6zm-31 14-46 4 4 7 28-5z"/>
+      </svg>
+      <h1>مقاتل <span>الفضاء</span></h1>
+      <div id="diff-grid" role="group" aria-label="الصعوبة"></div>
+      <button class="primary" id="btn-start">ابدأ المعركة
+        <svg viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="4"><path d="M30 2 21 12l9 10" opacity=".35"/><path d="M21 2 12 12l9 10" opacity=".65"/><path d="M12 2 3 12l9 10"/></svg>
+      </button>
+      <p class="best" id="best" hidden>أعلى نتيجة <bdi id="best-score"></bdi></p>
+    </div>
+  </section>
+
+  <section class="overlay modal" id="ov-pause" hidden>
+    <div class="sheet">
+      <h2>إيقاف مؤقت</h2>
+      <button class="primary" id="btn-resume">كمّل اللعب</button>
+      <button class="secondary" id="btn-quit">القائمة الرئيسية</button>
+    </div>
+  </section>
+  <section class="overlay modal" id="ov-over" hidden>
+    <div class="sheet">
+      <h2 id="over-title">انتهت المعركة</h2>
+      <div id="final-stats"></div>
+      <button class="primary" id="btn-again">العب تاني</button>
+      <button class="secondary" id="btn-menu">غيّر الصعوبة</button>
+    </div>
+  </section>
+  <dialog id="help" aria-labelledby="help-title">
+    <h2 id="help-title">التحكم</h2>
+    <p>الحركة <kbd dir="ltr">WASD / ←↑↓→</kbd></p>
+    <p>إطلاق النار <kbd>Space</kbd></p>
+    <p>حركة وإطلاق تلقائي <kbd>اسحب</kbd></p>
+    <p>قنبلة <kbd>X</kbd></p>
+    <p>حركة دقيقة <kbd>Shift</kbd></p>
+    <p>إيقاف مؤقت <kbd>P / Esc</kbd></p>
+    <form method="dialog"><button class="primary">تمام</button></form>
+  </dialog>
 </main>
-<script>
-"use strict";
-/* ================= حارسة الحلقة — Space Shooter ================= */
-var W = 480, H = 720;
-var canvas = document.getElementById("game");
-var ctx = canvas.getContext("2d");
-ctx.scale(2, 2); /* canvas backing store is 960x1440 */
-
-function $(id){ return document.getElementById(id); }
-function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
-function rand(a,b){ return a + Math.random()*(b-a); }
-function irand(a,b){ return Math.floor(rand(a,b+1)); }
-function dist2(x1,y1,x2,y2){ var dx=x2-x1, dy=y2-y1; return dx*dx+dy*dy; }
-function fmt(n){ return Math.round(n).toLocaleString("en-US"); }
-function fmtTime(s){ var m=Math.floor(s/60), ss=Math.floor(s%60); return m+":"+(ss<10?"0":"")+ss; }
-function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
-
-/* ---------- الصعوبات ---------- */
-var DIFFS = {
-  easy:      { label:"سهل",   desc:"٥ قلوب · نقاط ×1",        hp:.7,  speed:.82, fireGap:1.55, bullet:.85,  lives:5, score:1,   count:.8,  revenge:false },
-  normal:    { label:"متوسط", desc:"٤ قلوب · نقاط ×1.5",      hp:1,   speed:1,   fireGap:1,    bullet:1,    lives:4, score:1.5, count:1,   revenge:false },
-  hard:      { label:"صعب",   desc:"٣ قلوب · نقاط ×2.5",      hp:1.35,speed:1.16,fireGap:.76,  bullet:1.16, lives:3, score:2.5, count:1.2, revenge:false },
-  nightmare: { label:"كابوس", desc:"طلقة وداع · نقاط ×4",     hp:1.7, speed:1.32,fireGap:.58,  bullet:1.34, lives:3, score:4,   count:1.42,revenge:true  }
-};
-var diffKey = "normal";
-
-/* ---------- الأعداء ---------- */
-var ENEMIES = {
-  scout:    { name:"لص الغبار",     hp:2,  r:16, score:100, color:"#f87171", danger:["low","خطر بسيط"],
-              desc:"سفينة خفيفة بتنزل في صفوف وتشكيلات V. لوحده تافه، في سرب بيبقى جدار." },
-  weaver:   { name:"الأفعى الراقصة",hp:3,  r:16, score:150, color:"#c084fc", danger:["low","خطر بسيط"],
-              desc:"بتمشي في موجات يمين وشمال زي الأفعى، وتصويبها محتاج تتوقع مكانها الجاي مش الحالي." },
-  gunner:   { name:"المدفعي",       hp:5,  r:18, score:250, color:"#fb923c", danger:["mid","خطر متوسط"],
-              desc:"بيثبت فوق ويفضل يصوّب عليك مباشرة بطلقات مزدوجة. أولوية قصوى للإزالة." },
-  kamikaze: { name:"الانتحاري",     hp:2,  r:15, score:200, color:"#facc15", danger:["high","خطر عالي"],
-              desc:"بيقرب بهدوء، يومض، وبعدين يندفع على مكانك بسرعة جنونية. الوميض هو إنذارك الوحيد." },
-  phantom:  { name:"الشبح",         hp:4,  r:17, score:350, color:"#2dd4bf", danger:["high","خطر عالي"],
-              desc:"بيختفي ويظهر في مكان تاني كل كام ثانية وبيضرب دفعات ثلاثية مصوّبة. ما تطاردهوش، استناه." },
-  tank:     { name:"الحصن الطائر",  hp:20, r:31, score:600, color:"#94a3b8", danger:["mid","خطر متوسط"],
-              desc:"درع تقيل ومراوح نار عريضة وحركة سلحفاة. بيوقّع كبسولة قوة دايمًا لما يقع." }
-};
-var ENEMY_SVG = {
-  scout:'<svg viewBox="0 0 40 40"><path d="M20 34 8 12l7 3 5-8 5 8 7-3z" fill="#f87171"/><circle cx="20" cy="18" r="3.4" fill="#7f1d1d"/><circle cx="20" cy="18" r="1.6" fill="#fecaca"/></svg>',
-  weaver:'<svg viewBox="0 0 40 40"><path d="M6 10q14 10 28 0l-4 12q-10 7-20 0z" fill="#c084fc"/><path d="M20 34 15 24h10z" fill="#a855f7"/><circle cx="20" cy="17" r="3.2" fill="#3b0764"/><circle cx="20" cy="17" r="1.5" fill="#e9d5ff"/></svg>',
-  gunner:'<svg viewBox="0 0 40 40"><path d="M20 5 33 12v13L20 35 7 25V12z" fill="#fb923c"/><path d="M20 10 28 15v9l-8 6-8-6v-9z" fill="#9a3412"/><rect x="12" y="28" width="4" height="8" rx="2" fill="#fdba74"/><rect x="24" y="28" width="4" height="8" rx="2" fill="#fdba74"/><circle cx="20" cy="20" r="3.4" fill="#ffedd5"/></svg>',
-  kamikaze:'<svg viewBox="0 0 40 40"><path d="M20 3l3.5 8.5L32 8l-2.5 8.5L37 20l-7.5 3.5L32 32l-8.5-3.5L20 37l-3.5-8.5L8 32l2.5-8.5L3 20l7.5-3.5L8 8l8.5 3.5z" fill="#facc15"/><circle cx="20" cy="20" r="6" fill="#b45309"/><circle cx="20" cy="20" r="3" fill="#fef08a"/></svg>',
-  phantom:'<svg viewBox="0 0 40 40"><path d="M20 4 33 20 20 36 7 20z" fill="rgba(45,212,191,.35)" stroke="#2dd4bf" stroke-width="2"/><path d="M20 11 27 20 20 29 13 20z" fill="#2dd4bf"/><circle cx="20" cy="20" r="2.6" fill="#042f2e"/></svg>',
-  tank:'<svg viewBox="0 0 40 40"><rect x="6" y="9" width="28" height="20" rx="5" fill="#94a3b8"/><rect x="11" y="5" width="18" height="9" rx="4" fill="#64748b"/><rect x="9" y="27" width="5" height="8" rx="2" fill="#f87171"/><rect x="26" y="27" width="5" height="8" rx="2" fill="#f87171"/><circle cx="20" cy="19" r="5.5" fill="#1e293b"/><circle cx="20" cy="19" r="2.6" fill="#f87171"/></svg>'
-};
-
-/* ---------- القوى ---------- */
-var POWERS = {
-  spread:   { name:"نيران المروحة", letter:"م", color:"#38bdf8", dur:14, durTxt:"١٤ ثانية",
-              desc:"مدافعك بتفتح مروحة خمس طلقات تغطي نص الشاشة. ولو خدتها وهي شغالة، الوقت بيزيد." },
-  shield:   { name:"درع البلّورة",  letter:"د", color:"#34d399", dur:0,  durTxt:"لحد ما يصد ضربة",
-              desc:"فقاعة طاقة بتمتص ضربة كاملة من غير ما الكومبو يقع. أغلى كبسولة في اللعبة." },
-  missiles: { name:"صواريخ موجّهة", letter:"ص", color:"#f472b6", dur:14, durTxt:"١٤ ثانية",
-              desc:"صاروخين بيتتبعوا أقرب عدو وينفجروا فيه بضرر منطقة. الأشباح والحصون بيكرهوها." },
-  magnet:   { name:"جذب البلّورات", letter:"ج", color:"#fbbf24", dur:16, durTxt:"١٦ ثانية",
-              desc:"كل البلّورات والكبسولات على الشاشة بتطير لحد عندك. ركّز في النجاة والغنايم هتيجي لوحدها." },
-  heal:     { name:"إصلاح الهيكل",  letter:"+", color:"#fb7185", dur:0,  durTxt:"فوري",
-              desc:"قلب إضافي لحد خمسة كحد أقصى. نادرة، وبتظهر أكتر وانت على آخر قلب." },
-  bomb:     { name:"قنبلة نابضة",   letter:"ق", color:"#a78bfa", dur:0,  durTxt:"فوري",
-              desc:"قنبلة زيادة في مخزونك. دوس X وقت الزنقة وامسح الشاشة من طلقات الأعداء." }
-};
-var BOSS_NAMES = ["عين الرماد","ملكة الحطام","المذنّب الأسود","حارس الفراغ"];
-var BOSS_TITLES = ["قائد أسراب الغبار","سيدة مقبرة السفن","اللي ما بيرجعش من مداره حد","آخر أبواب الحلقة"];
-
-/* ---------- بناء الأدلة في الصفحة ---------- */
-(function buildGuides(){
-  var g = $("enemy-guide"), html = "";
-  Object.keys(ENEMIES).forEach(function(k){
-    var e = ENEMIES[k];
-    html += '<div class="row"><div class="icon">'+ENEMY_SVG[k]+'</div>'
-      + '<div class="txt"><b>'+e.name+'</b><span class="danger '+e.danger[0]+'">'+e.danger[1]+'</span>'
-      + '<span>'+e.desc+'</span></div>'
-      + '<div class="pts"><div class="v">'+e.score+'</div><div class="k">نقطة</div></div></div>';
-  });
-  g.innerHTML = html;
-  var p = $("power-guide"); html = "";
-  Object.keys(POWERS).forEach(function(k){
-    var w = POWERS[k];
-    html += '<div class="power"><div class="capsule" style="background:'+w.color+'">'+w.letter+'</div>'
-      + '<div><b>'+w.name+' <span class="dur">· '+w.durTxt+'</span></b><span>'+w.desc+'</span></div></div>';
-  });
-  p.innerHTML = html;
-  var dg = $("diff-grid"); html = "";
-  Object.keys(DIFFS).forEach(function(k){
-    html += '<button class="diff-btn'+(k==="nightmare"?" nightmare":"")+'" data-diff="'+k+'" aria-pressed="'+(k===diffKey)+'">'
-      + '<span class="t">'+DIFFS[k].label+'</span><span class="d">'+DIFFS[k].desc+'</span></button>';
-  });
-  dg.innerHTML = html;
-  dg.addEventListener("click", function(ev){
-    var b = ev.target.closest(".diff-btn"); if(!b) return;
-    diffKey = b.getAttribute("data-diff");
-    Array.prototype.forEach.call(dg.children, function(c){
-      c.setAttribute("aria-pressed", String(c.getAttribute("data-diff")===diffKey));
-    });
-    sfx("ui");
-  });
-})();
-
-/* ---------- الصوت ---------- */
-var audioCtx = null, soundOn = true, lastShootSfx = 0;
-function ensureAudio(){
-  if(!audioCtx){
-    try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ audioCtx = null; }
-  }
-  if(audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-}
-function tone(freq, dur, type, vol, slideTo, delay){
-  if(!soundOn || !audioCtx) return;
-  var t = audioCtx.currentTime + (delay||0);
-  var o = audioCtx.createOscillator(), g = audioCtx.createGain();
-  o.type = type||"square"; o.frequency.setValueAtTime(freq, t);
-  if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo), t+dur);
-  g.gain.setValueAtTime(vol||.06, t);
-  g.gain.exponentialRampToValueAtTime(.0001, t+dur);
-  o.connect(g); g.connect(audioCtx.destination);
-  o.start(t); o.stop(t+dur+.02);
-}
-function noiseBurst(dur, vol, low){
-  if(!soundOn || !audioCtx) return;
-  var n = Math.floor(audioCtx.sampleRate * dur);
-  var buf = audioCtx.createBuffer(1, n, audioCtx.sampleRate);
-  var d = buf.getChannelData(0);
-  for(var i=0;i<n;i++) d[i] = (Math.random()*2-1) * (1 - i/n);
-  var src = audioCtx.createBufferSource(); src.buffer = buf;
-  var f = audioCtx.createBiquadFilter(); f.type="lowpass"; f.frequency.value = low||900;
-  var g = audioCtx.createGain(); g.gain.value = vol||.16;
-  src.connect(f); f.connect(g); g.connect(audioCtx.destination); src.start();
-}
-function sfx(name){
-  if(!soundOn || !audioCtx) return;
-  if(name==="shoot"){
-    var now = performance.now(); if(now - lastShootSfx < 70) return; lastShootSfx = now;
-    tone(rand(880,980), .07, "square", .022, 320);
-  }
-  else if(name==="boom"){ noiseBurst(.22, .13, 700); tone(150,.18,"triangle",.08,55); }
-  else if(name==="bigBoom"){ noiseBurst(.7, .24, 420); tone(90,.6,"triangle",.14,34); tone(60,.8,"sine",.16,28,.05); }
-  else if(name==="hit"){ noiseBurst(.3,.18,600); tone(220,.25,"sawtooth",.09,70); }
-  else if(name==="shieldBreak"){ tone(1200,.25,"sine",.1,2400); tone(1800,.3,"sine",.06,900,.04); }
-  else if(name==="crystal"){ tone(rand(1500,1900), .09, "sine", .035, 2400); }
-  else if(name==="power"){ [523,659,784,1046].forEach(function(f,i){ tone(f,.14,"triangle",.07,null,i*.055); }); }
-  else if(name==="bomb"){ noiseBurst(.8,.22,300); tone(70,.7,"sine",.18,30); tone(1400,.5,"sine",.05,200); }
-  else if(name==="alarm"){ [0,.22,.44].forEach(function(d){ tone(392,.16,"sawtooth",.06,392,d); tone(311,.16,"sawtooth",.06,311,d+.11); }); }
-  else if(name==="wave"){ tone(440,.12,"triangle",.06); tone(660,.16,"triangle",.06,null,.1); }
-  else if(name==="ui"){ tone(700,.07,"triangle",.05,900); }
-  else if(name==="over"){ [392,330,262,196].forEach(function(f,i){ tone(f,.34,"triangle",.08,null,i*.19); }); }
-  else if(name==="missile"){ tone(300,.18,"sawtooth",.03,900); }
-}
-
-/* ---------- حالة اللعبة ---------- */
-var G = null;
-var bestScore = 0;
-function newGame(){
-  var d = DIFFS[diffKey];
-  return {
-    state:"playing", diff:d, diffKey:diffKey, time:0, score:0, wave:0,
-    player:{ x:W/2, y:H-110, r:7, lives:d.lives, invuln:1.2, fireT:0, missileT:0, tilt:0, dead:false },
-    powers:{ spread:0, missiles:0, magnet:0, shield:false },
-    bombs:2, combo:0, comboT:0, maxCombo:0,
-    bullets:[], ebullets:[], enemies:[], missilesArr:[], particles:[], pickups:[], crystals:[], floaters:[], rings:[],
-    queue:[], waveT:0, betweenT:1.1, boss:null, waveDamage:0, shake:0, flash:0, slowmo:0,
-    banner:null, bannerQ:[],
-    stats:{ kills:0, shots:0, hits:0, crystals:0, bosses:0, perfect:0, damage:0, bombsUsed:0, powersTaken:0 }
-  };
-}
-function multiplier(){ return G ? clamp(1 + Math.floor(G.combo/8), 1, 8) : 1; }
-function addScore(base, x, y, label){
-  var v = Math.round(base * multiplier() * G.diff.score);
-  G.score += v;
-  if(x !== undefined) G.floaters.push({ x:x, y:y, t:0, life:.9, txt:(label?label+" ":"")+"+"+fmt(v), color:"#fde68a", size:14 });
-  return v;
-}
-function banner(text, sub, color){
-  G.bannerQ.push({ text:text, sub:sub||"", color:color||"#ffffff", t:0, life:2.1 });
-}
-
-/* ---------- الخلفية ---------- */
-var stars = [];
-for(var i=0;i<150;i++) stars.push({ x:Math.random()*W, y:Math.random()*H, z:pick([.35,.35,.6,.6,1]), tw:rand(0,6.28) });
-var bgScroll = 0, planetY = -160;
-
-/* ---------- الإدخال ---------- */
-var keys = {}, pointer = { down:false, x:W/2, y:H-110, type:"mouse" };
-document.addEventListener("keydown", function(e){
-  var k = e.key.toLowerCase();
-  var gameKeys = [" ","arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"];
-  if(G && G.state==="playing" && gameKeys.indexOf(k) >= 0) e.preventDefault();
-  if(k===" " && G && G.state==="playing") e.preventDefault();
-  keys[k] = true; keys[e.key] = true;
-  if((k==="p" || k==="escape") && G){
-    if(G.state==="playing") pauseGame();
-    else if(G.state==="paused") resumeGame();
-  }
-  if((k==="x" || k==="b") && G && G.state==="playing") useBomb();
-  if(k==="m") toggleSound();
-  if(k==="enter" && (!G || G.state==="menu" || G.state==="over")){ ensureAudio(); startGame(); }
-});
-document.addEventListener("keyup", function(e){ keys[e.key.toLowerCase()] = false; keys[e.key] = false; });
-window.addEventListener("blur", function(){ keys = {}; if(G && G.state==="playing") pauseGame(); });
-document.addEventListener("visibilitychange", function(){ if(document.hidden && G && G.state==="playing") pauseGame(); });
-
-function pointerPos(e){
-  var r = canvas.getBoundingClientRect();
-  var x = (e.clientX - r.left) / r.width * W;
-  var y = (e.clientY - r.top) / r.height * H;
-  if(e.pointerType === "touch" || e.pointerType === "pen") y -= 74; /* السفينة فوق صباعك */
-  pointer.x = clamp(x, 18, W-18); pointer.y = clamp(y, 30, H-24); pointer.type = e.pointerType;
-}
-canvas.addEventListener("pointerdown", function(e){
-  ensureAudio();
-  if(!G || G.state !== "playing") return;
-  pointer.down = true; pointerPos(e);
-  try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
-  e.preventDefault();
-});
-canvas.addEventListener("pointermove", function(e){ if(pointer.down){ pointerPos(e); e.preventDefault(); } });
-["pointerup","pointercancel"].forEach(function(t){
-  canvas.addEventListener(t, function(){ pointer.down = false; });
-});
-/* ---------- توليد الأعداء والموجات ---------- */
-function waveHpScale(){ return G.diff.hp * (1 + (G.wave-1) * .07); }
-function waveSpeedScale(){ return G.diff.speed * (1 + Math.min(.45, (G.wave-1) * .025)); }
-function spawnEnemy(type, x, y, opts){
-  opts = opts || {};
-  var def = ENEMIES[type];
-  var hp = Math.max(1, Math.ceil(def.hp * waveHpScale()));
-  var e = {
-    type:type, x:x, y:y, baseX:x, r:def.r, hp:hp, maxHp:hp, score:def.score,
-    t:0, phase:opts.phase !== undefined ? opts.phase : rand(0,6.28),
-    fireT:rand(.9,1.8), flashT:0, dead:false, state:"enter", vx:0, vy:0,
-    targetY:opts.targetY || rand(110,200), auxT:rand(1.6,2.6), burst:0
-  };
-  G.enemies.push(e); return e;
-}
-function entry(dt,type,x,y,opts){ return { dt:dt, type:type, x:x, y:y, opts:opts||{} }; }
-
-function buildGroups(wave){
-  var c = G.diff.count + wave * .035;
-  function n(base){ return Math.max(2, Math.round(base * c)); }
-  var builders = [];
-  builders.push(function(){ /* صف لصوص */
-    var k=n(6), out=[];
-    for(var i=0;i<k;i++) out.push(entry(0,"scout", 50 + i*(W-100)/Math.max(1,k-1), -40, {phase:i*.7}));
-    return out;
-  });
-  builders.push(function(){ /* تشكيلة V */
-    var k=n(7), out=[], cx=rand(150,W-150);
-    for(var i=0;i<k;i++){
-      var off=i-Math.floor(k/2);
-      out.push(entry(0, wave>=2 && i%2 ? "weaver":"scout", clamp(cx+off*52,34,W-34), -40-Math.abs(off)*44, {phase:i*.5}));
-    }
-    return out;
-  });
-  builders.push(function(){ /* سيل متعرج */
-    var k=n(9), out=[], side=Math.random()<.5?90:W-90;
-    for(var i=0;i<k;i++) out.push(entry(i*.42,"weaver", side + Math.sin(i*1.2)*40, -36, {phase:i*.85}));
-    return out;
-  });
-  builders.push(function(){ /* قوس */
-    var k=n(7), out=[];
-    for(var i=0;i<k;i++){
-      var a=Math.PI*(i/(k-1));
-      out.push(entry(0,"scout", W/2+Math.cos(a)*185, -30-Math.sin(a)*70, {phase:i*.6}));
-    }
-    return out;
-  });
-  if(wave>=2){
-    builders.push(function(){ /* صف مدفعية بحراسة */
-      var k=Math.max(2,Math.round(3*c)), out=[];
-      for(var i=0;i<k;i++) out.push(entry(0,"gunner", 80+i*(W-160)/Math.max(1,k-1), -46, {targetY:120+(i%2)*46}));
-      for(var j=0;j<n(4);j++) out.push(entry(1.1+j*.3,"scout", rand(50,W-50), -36));
-      return out;
-    });
-    builders.push(function(){ /* انتحاريين من الجناب */
-      var k=n(6), out=[];
-      for(var i=0;i<k;i++) out.push(entry(i*.55,"kamikaze", i%2?36:W-36, rand(-30,60)+i*8));
-      out.push(entry(.4,"gunner", W/2, -46, {targetY:130}));
-      return out;
-    });
-  }
-  if(wave>=3){
-    builders.push(function(){ /* حصن ومرافقين */
-      var out=[entry(0,"tank", rand(130,W-130), -60, {targetY:138})];
-      for(var i=0;i<n(5);i++) out.push(entry(.8+i*.45, i%2?"weaver":"scout", rand(45,W-45), -36));
-      return out;
-    });
-    builders.push(function(){ /* حصنين لو الموجة كبيرة */
-      if(wave<7) return builders[0]();
-      return [entry(0,"tank",110,-60,{targetY:130}), entry(.5,"tank",W-110,-60,{targetY:168}),
-              entry(1.4,"kamikaze",W/2,-36), entry(2.2,"kamikaze",70,-36), entry(2.2,"kamikaze",W-70,-36)];
-    });
-  }
-  if(wave>=4){
-    builders.push(function(){ /* أشباح */
-      var k=Math.max(2,Math.round(2.4*c)), out=[];
-      for(var i=0;i<k;i++) out.push(entry(i*.7,"phantom", rand(70,W-70), -42, {targetY:rand(110,210)}));
-      for(var j=0;j<n(4);j++) out.push(entry(1+j*.4,"scout", rand(45,W-45), -36));
-      return out;
-    });
-    builders.push(function(){ /* خليط شرس */
-      var out=[entry(0,"gunner",90,-46,{targetY:125}), entry(0,"gunner",W-90,-46,{targetY:125}),
-               entry(.6,"phantom",W/2,-42,{targetY:170})];
-      for(var i=0;i<n(6);i++) out.push(entry(1.2+i*.38, i%3===2?"kamikaze":"weaver", rand(45,W-45), -36));
-      return out;
-    });
-  }
-  var groupCount = clamp(2 + Math.ceil(wave*.65), 3, 7);
-  var groups = [], last = -1;
-  for(var g=0; g<groupCount; g++){
-    var idx;
-    do{ idx = Math.floor(Math.random()*builders.length); } while(builders.length>1 && idx===last);
-    last = idx; groups.push(builders[idx]());
-  }
-  return groups;
-}
-
-function spawnBoss(){
-  var idx = Math.floor(G.wave/5);
-  var hp = Math.round((130 + idx*85 + G.wave*5) * G.diff.hp);
-  G.boss = {
-    isBoss:true, idx:idx, name:BOSS_NAMES[(idx-1)%BOSS_NAMES.length],
-    title:BOSS_TITLES[(idx-1)%BOSS_TITLES.length],
-    x:W/2, y:-90, r:58, hp:hp, maxHp:hp, t:0, phase:1, entered:false,
-    attackT:1.4, spiralT:0, spiralA:0, minionT:3.2, burst:0, burstT:0, flashT:0, dead:false
-  };
-  sfx("alarm");
-  banner("⚠ " + G.boss.name, G.boss.title + " — الموجة " + G.wave, "#f9a8d4");
-}
-
-function startWave(){
-  G.wave++; G.waveT = 0; G.waveDamage = 0; G.queue = []; G.pendingGroups = []; G.groupWait = 0;
-  G.waveActive = true;
-  if(G.wave % 5 === 0){ spawnBoss(); return; }
-  G.pendingGroups = buildGroups(G.wave);
-  var subs = ["قراصنة الغبار بيقربوا","التشكيلات بتتظبط عليك","الحلقة بتراهن عليك","ما تخليش الكومبو يقع",
-              "كل موجة أشرس من اللي قبلها","البوس الجاي بعد " + (5 - G.wave%5) + " موجات"];
-  banner("الموجة " + G.wave, G.wave===1 ? "دافع عن الواحة المدارية" : pick(subs), "#ffffff");
-  sfx("wave");
-}
-function waveCleared(){
-  G.waveActive = false; G.betweenT = 1.7;
-  var bonus = 250 + G.wave*50;
-  addScore(bonus, W/2, H*.38, "مكافأة موجة");
-  if(G.waveDamage === 0){
-    G.stats.perfect++;
-    addScore(750 + G.wave*75, W/2, H*.38+30, "موجة نضيفة!");
-    G.floaters.push({x:W/2,y:H*.38-32,t:0,life:1.4,txt:"من غير خدش واحد",color:"#6ee7b7",size:17});
-  }
-  G.ebullets.forEach(function(b){ if(Math.random()<.35) dropCrystal(b.x,b.y); });
-  G.ebullets = [];
-}
-
-/* ---------- الغنايم والقوى ---------- */
-function dropCrystal(x,y){
-  G.crystals.push({ x:x, y:y, vx:rand(-70,70), vy:rand(-60,30), t:0, r:8 });
-}
-function dropPower(x,y,forceKind){
-  var p = G.player, pool = ["spread","spread","missiles","missiles","magnet","shield","bomb"];
-  if(!G.powers.shield) pool.push("shield");
-  if(p.lives <= 2) pool.push("heal","heal","heal");
-  else if(p.lives < 5) pool.push("heal");
-  G.pickups.push({ kind:forceKind||pick(pool), x:x, y:y, vy:92, t:0, r:16 });
-}
-function applyPower(kind){
-  var def = POWERS[kind]; G.stats.powersTaken++;
-  if(kind==="spread")  G.powers.spread  = Math.min(24, G.powers.spread + def.dur);
-  if(kind==="missiles")G.powers.missiles= Math.min(24, G.powers.missiles + def.dur);
-  if(kind==="magnet")  G.powers.magnet  = Math.min(26, G.powers.magnet + def.dur);
-  if(kind==="shield")  G.powers.shield  = true;
-  if(kind==="heal")    G.player.lives   = Math.min(5, G.player.lives + 1);
-  if(kind==="bomb")    G.bombs          = Math.min(5, G.bombs + 1);
-  G.floaters.push({ x:G.player.x, y:G.player.y-42, t:0, life:1.2, txt:def.name+"!", color:def.color, size:17 });
-  G.rings.push({ x:G.player.x, y:G.player.y, r:8, max:58, t:0, color:def.color });
-  sfx("power"); updateToolbar();
-}
-
-/* ---------- الانفجارات ---------- */
-function explode(x,y,color,count,speed,size){
-  for(var i=0;i<count;i++){
-    var a = rand(0,6.28), s = rand(speed*.25, speed);
-    G.particles.push({ x:x, y:y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, t:0, life:rand(.35,.85),
-      color:Math.random()<.3 ? "#fde68a" : color, size:rand(1.6,size||4), drag:2.4 });
-  }
-}
-function sparks(x,y,color){
-  for(var i=0;i<4;i++) G.particles.push({ x:x, y:y, vx:rand(-140,140), vy:rand(-40,170), t:0,
-    life:rand(.12,.28), color:color||"#fde68a", size:rand(1.2,2.6), drag:1 });
-}
-
-/* ---------- إطلاق النار ---------- */
-function enemyBullet(x,y,angle,speed,color,r){
-  G.ebullets.push({ x:x, y:y, vx:Math.cos(angle)*speed, vy:Math.sin(angle)*speed,
-    r:r||5.5, color:color||"#f472b6", t:0 });
-}
-function aimedAngle(x,y){ return Math.atan2(G.player.y-y, G.player.x-x); }
-function playerShoot(){
-  var p = G.player;
-  if(G.powers.spread > 0){
-    [-.30,-.15,0,.15,.30].forEach(function(a){
-      G.bullets.push({ x:p.x+Math.sin(a)*16, y:p.y-18, vx:Math.sin(a)*660, vy:-Math.cos(a)*660, r:5, dmg:1 });
-      G.stats.shots++;
-    });
-  } else {
-    [-10,10].forEach(function(off){
-      G.bullets.push({ x:p.x+off, y:p.y-16, vx:off*1.4, vy:-680, r:5, dmg:1 });
-      G.stats.shots++;
-    });
-  }
-  sfx("shoot");
-}
-function useBomb(){
-  if(!G || G.state!=="playing" || G.bombs<=0 || G.player.dead) return;
-  G.bombs--; G.stats.bombsUsed++;
-  G.ebullets.forEach(function(b){ if(Math.random()<.3) dropCrystal(b.x,b.y); });
-  G.ebullets = [];
-  G.enemies.slice().forEach(function(e){ hurtEnemy(e, 9, true); });
-  if(G.boss && G.boss.entered) hurtBoss(26);
-  G.rings.push({ x:G.player.x, y:G.player.y, r:10, max:560, t:0, color:"#a78bfa", thick:true });
-  G.shake = Math.max(G.shake, 13); G.flash = .45; G.player.invuln = Math.max(G.player.invuln, 1.1);
-  sfx("bomb"); updateToolbar();
-}
-
-/* ---------- الضرر والقتل ---------- */
-function hurtEnemy(e, dmg, byBomb){
-  if(e.dead) return;
-  e.hp -= dmg; e.flashT = .09;
-  if(e.hp <= 0) killEnemy(e, byBomb);
-}
-function killEnemy(e, byBomb){
-  if(e.dead) return; e.dead = true;
-  var def = ENEMIES[e.type];
-  G.stats.kills++; G.combo++; G.comboT = 3.2;
-  G.maxCombo = Math.max(G.maxCombo, G.combo);
-  addScore(def.score, e.x, e.y);
-  explode(e.x, e.y, def.color, e.type==="tank"?44:20, e.type==="tank"?300:240, e.type==="tank"?5.5:4);
-  G.rings.push({ x:e.x, y:e.y, r:5, max:e.type==="tank"?86:46, t:0, color:def.color });
-  G.shake = Math.max(G.shake, e.type==="tank"?8:2.5);
-  sfx(e.type==="tank" ? "bigBoom" : "boom");
-  var crys = e.type==="tank" ? 7 : (Math.random()<.62 ? irand(1,3) : 0);
-  for(var i=0;i<crys;i++) dropCrystal(e.x+rand(-16,16), e.y+rand(-12,12));
-  var chance = { scout:.03, weaver:.04, gunner:.11, kamikaze:.05, phantom:.14, tank:1 }[e.type];
-  if(Math.random() < chance) dropPower(e.x, e.y);
-  if(G.diff.revenge && !byBomb && e.y > 0 && e.y < H-80 && !G.player.dead)
-    enemyBullet(e.x, e.y, aimedAngle(e.x,e.y), 185, "#facc15", 5);
-}
-function hurtBoss(dmg){
-  var b = G.boss; if(!b || b.dead) return;
-  b.hp -= dmg; b.flashT = .08;
-  if(b.hp <= 0){
-    b.dead = true; G.stats.bosses++; G.stats.kills++;
-    G.combo += 6; G.comboT = 3.2; G.maxCombo = Math.max(G.maxCombo, G.combo);
-    addScore(5000, b.x, b.y, "سقط " + b.name);
-    explode(b.x, b.y, "#f472b6", 130, 420, 6.5);
-    explode(b.x, b.y, "#38bdf8", 60, 300, 5);
-    G.rings.push({x:b.x,y:b.y,r:10,max:300,t:0,color:"#f9a8d4",thick:true});
-    G.rings.push({x:b.x,y:b.y,r:10,max:190,t:-.12,color:"#fde68a",thick:true});
-    G.shake = 20; G.flash = .7; G.slowmo = .55;
-    for(var i=0;i<22;i++) dropCrystal(b.x+rand(-70,70), b.y+rand(-40,40));
-    dropPower(b.x-46, b.y); dropPower(b.x+46, b.y, G.player.lives<=2 ? "heal" : null);
-    G.bombs = Math.min(5, G.bombs+1);
-    G.enemies.slice().forEach(function(e){ e.dead = true; explode(e.x,e.y,ENEMIES[e.type].color,16,220,4); });
-    G.ebullets = [];
-    banner("سقط " + b.name + "!", "الحلقة بتتنفس… مؤقتًا · قنبلة إضافية في مخزونك", "#6ee7b7");
-    sfx("bigBoom"); G.boss = null; updateToolbar();
-  }
-}
-function damagePlayer(){
-  var p = G.player;
-  if(p.invuln > 0 || p.dead) return;
-  if(G.powers.shield){
-    G.powers.shield = false; p.invuln = 1.4;
-    G.rings.push({x:p.x,y:p.y,r:14,max:80,t:0,color:"#34d399",thick:true});
-    G.floaters.push({x:p.x,y:p.y-44,t:0,life:1.1,txt:"الدرع صدّها!",color:"#6ee7b7",size:17});
-    G.ebullets = G.ebullets.filter(function(b){ return dist2(b.x,b.y,p.x,p.y) > 130*130; });
-    sfx("shieldBreak"); return;
-  }
-  p.lives--; G.stats.damage++; G.waveDamage++;
-  if(G.combo >= 8) G.floaters.push({x:p.x,y:p.y-52,t:0,life:1.2,txt:"الكومبو وقع!",color:"#fda4af",size:16});
-  G.combo = 0; G.comboT = 0; p.invuln = 2;
-  G.shake = 15; G.flash = .55; G.flashColor = "244,63,94";
-  explode(p.x, p.y, "#38bdf8", 34, 300, 5);
-  G.ebullets = G.ebullets.filter(function(b){ return dist2(b.x,b.y,p.x,p.y) > 150*150; });
-  sfx("hit");
-  if(p.lives <= 0){
-    p.dead = true; G.overT = 1.6; G.slowmo = .8; G.shake = 22;
-    explode(p.x, p.y, "#38bdf8", 120, 430, 6.5);
-    explode(p.x, p.y, "#fbbf24", 60, 300, 5);
-    G.rings.push({x:p.x,y:p.y,r:10,max:280,t:0,color:"#38bdf8",thick:true});
-    sfx("bigBoom");
-  }
-}
-/* ---------- تحديث الأعداء ---------- */
-function updateEnemy(e, dt){
-  var s = waveSpeedScale(), d = G.diff, p = G.player;
-  e.t += dt; e.flashT = Math.max(0, e.flashT - dt);
-  var canFire = e.y > 16 && e.y < H-140 && !p.dead;
-
-  if(e.type==="scout"){
-    e.y += 108*s*dt;
-    e.x = clamp(e.baseX + Math.sin(e.t*2.1+e.phase)*20, 20, W-20);
-    e.fireT -= dt;
-    if(canFire && G.wave>=2 && e.fireT<=0){
-      e.fireT = rand(2.2,3.4)*d.fireGap;
-      if(Math.random()<.6) enemyBullet(e.x, e.y+14, Math.PI/2 + rand(-.12,.12), 205*d.bullet, "#fb7185");
-    }
-  }
-  else if(e.type==="weaver"){
-    e.y += 84*s*dt;
-    e.x = clamp(e.baseX + Math.sin(e.t*3.1+e.phase)*74, 24, W-24);
-    e.fireT -= dt;
-    if(canFire && G.wave>=4 && e.fireT<=0){
-      e.fireT = rand(2.6,3.8)*d.fireGap;
-      enemyBullet(e.x, e.y+12, aimedAngle(e.x,e.y), 195*d.bullet, "#c084fc");
-    }
-  }
-  else if(e.type==="gunner"){
-    if(e.t > 11){ e.y += 135*s*dt; }
-    else if(e.y < e.targetY){ e.y += 145*s*dt; }
-    else {
-      e.x = clamp(e.baseX + Math.sin(e.t*.9+e.phase)*58, 30, W-30);
-      e.fireT -= dt;
-      if(canFire && e.fireT<=0){
-        e.fireT = 1.85*d.fireGap;
-        var a = aimedAngle(e.x,e.y);
-        enemyBullet(e.x-13, e.y+16, a-.05, 238*d.bullet, "#fb923c");
-        enemyBullet(e.x+13, e.y+16, a+.05, 238*d.bullet, "#fb923c");
-      }
-    }
-  }
-  else if(e.type==="kamikaze"){
-    if(e.state==="enter"){
-      e.y += 128*s*dt;
-      e.x += clamp(p.x-e.x, -60, 60)*dt*1.4;
-      if(e.t > 1.15 || e.y > 210){ e.state="warn"; e.auxT = .48; }
-    } else if(e.state==="warn"){
-      e.y += 26*dt; e.auxT -= dt;
-      if(e.auxT<=0){
-        e.state="dive";
-        var ang = aimedAngle(e.x,e.y), sp = 445*s;
-        e.vx = Math.cos(ang)*sp; e.vy = Math.sin(ang)*sp;
-        tone(980,.16,"sawtooth",.035,1800);
-      }
-    } else {
-      e.x += e.vx*dt; e.y += e.vy*dt;
-      if(Math.random()<.75) G.particles.push({x:e.x+rand(-5,5),y:e.y+rand(-5,5),vx:-e.vx*.12,vy:-e.vy*.12,
-        t:0,life:.32,color:"#facc15",size:rand(2,4),drag:0});
-    }
-  }
-  else if(e.type==="phantom"){
-    if(e.y < e.targetY) e.y += 150*s*dt;
-    else {
-      e.x = clamp(e.baseX + Math.sin(e.t*1.6+e.phase)*34, 30, W-30);
-      e.auxT -= dt;
-      if(e.auxT<=0){
-        explode(e.x,e.y,"#2dd4bf",14,170,3.5);
-        e.baseX = rand(60,W-60); e.x = e.baseX; e.y = rand(92,240); e.targetY = e.y;
-        e.auxT = rand(2.2,3.2); explode(e.x,e.y,"#2dd4bf",14,170,3.5);
-        tone(1400,.14,"sine",.03,500);
-      }
-      e.fireT -= dt;
-      if(canFire && e.fireT<=0 && e.burst<=0){ e.burst = 3; e.burstT = 0; e.fireT = 2.5*d.fireGap; }
-      if(e.burst>0){
-        e.burstT -= dt;
-        if(e.burstT<=0){ e.burst--; e.burstT = .14;
-          if(canFire) enemyBullet(e.x, e.y+14, aimedAngle(e.x,e.y), 252*d.bullet, "#2dd4bf"); }
-      }
-    }
-    if(e.t > 16) e.y += 120*s*dt;
-  }
-  else if(e.type==="tank"){
-    if(e.y < e.targetY) e.y += 52*s*dt;
-    else {
-      e.x = clamp(e.baseX + Math.sin(e.t*.45+e.phase)*46, 46, W-46);
-      e.fireT -= dt;
-      if(canFire && e.fireT<=0){
-        e.fireT = 2.15*d.fireGap;
-        for(var i=-2;i<=2;i++)
-          enemyBullet(e.x+i*11, e.y+26, Math.PI/2 + i*.24, 198*d.bullet, "#f87171", 6);
-      }
-    }
-  }
-}
-
-/* ---------- تحديث البوس ---------- */
-function updateBoss(b, dt){
-  var d = G.diff, p = G.player;
-  b.t += dt; b.flashT = Math.max(0, b.flashT-dt);
-  if(!b.entered){
-    b.y += 78*dt;
-    if(b.y >= 122){ b.y = 122; b.entered = true; b.t = 0; }
-    return;
-  }
-  var frac = b.hp / b.maxHp;
-  var phase = frac > .66 ? 1 : (frac > .33 ? 2 : 3);
-  if(phase !== b.phase){
-    b.phase = phase; b.attackT = .7; b.minionT = 1.2;
-    G.ebullets.forEach(function(x){ if(Math.random()<.4) dropCrystal(x.x,x.y); });
-    G.ebullets = []; G.shake = 12;
-    G.rings.push({x:b.x,y:b.y,r:12,max:210,t:0,color:phase===2?"#fbbf24":"#f472b6",thick:true});
-    banner(phase===2 ? "المرحلة التانية: الاستدعاء" : "المرحلة الأخيرة: الغضب الأعمى",
-           phase===2 ? b.name + " بينادي أسرابه" : "دوّامات نار — ركّز بـ Shift واصبر",
-           phase===2 ? "#fde68a" : "#f9a8d4");
-    sfx("alarm");
-  }
-  var swaySpeed = phase===3 ? 1.05 : .55, swayAmp = phase===3 ? 128 : 104;
-  b.x = W/2 + Math.sin(b.t*swaySpeed)*swayAmp;
-  b.y = 122 + Math.sin(b.t*(phase===3?1.7:.8))*(phase===3?34:16);
-  if(p.dead) return;
-
-  b.attackT -= dt;
-  if(phase===1 && b.attackT<=0){
-    b.attackT = 1.55*d.fireGap + .25;
-    b.burst = (b.burst+1) % 2;
-    if(b.burst===0){
-      for(var i=-4;i<=4;i++) enemyBullet(b.x, b.y+44, Math.PI/2 + i*.19, 202*d.bullet, "#f472b6", 6);
-    } else {
-      var a = aimedAngle(b.x,b.y);
-      [-.14,0,.14].forEach(function(off){ enemyBullet(b.x, b.y+40, a+off, 262*d.bullet, "#fb923c", 6); });
-    }
-    tone(180,.14,"sawtooth",.04,90);
-  }
-  else if(phase===2){
-    if(b.attackT<=0){
-      b.attackT = 1.25*d.fireGap + .2;
-      var a2 = aimedAngle(b.x,b.y);
-      [-.2,-.07,.07,.2].forEach(function(off){ enemyBullet(b.x, b.y+42, a2+off, 245*d.bullet, "#fbbf24", 6); });
-      for(var j=-3;j<=3;j+=3) enemyBullet(b.x+j*16, b.y+30, Math.PI/2 + j*.13, 188*d.bullet, "#f472b6", 5.5);
-    }
-    b.minionT -= dt;
-    if(b.minionT<=0){
-      b.minionT = 6.5;
-      if(G.enemies.length < 6){
-        var types = G.wave>=10 ? ["kamikaze","weaver","gunner"] : ["scout","weaver","kamikaze"];
-        for(var k=0;k<3;k++) spawnEnemy(pick(types), clamp(b.x+(k-1)*110,40,W-40), -36);
-        G.floaters.push({x:b.x,y:b.y+76,t:0,life:1,txt:"أسراب في الطريق!",color:"#fde68a",size:15});
-      }
-    }
-  }
-  else if(phase===3){
-    b.spiralT -= dt;
-    if(b.spiralT<=0){
-      b.spiralT = .115 * Math.sqrt(d.fireGap) + .018;
-      b.spiralA += .42;
-      [0, Math.PI].forEach(function(off){
-        var ang = b.spiralA + off;
-        if(Math.sin(ang) > -.55) enemyBullet(b.x, b.y+26, ang, 172*d.bullet, "#f472b6", 5.5);
-      });
-    }
-    if(b.attackT<=0){
-      b.attackT = 2.1*d.fireGap + .5;
-      var a3 = aimedAngle(b.x,b.y);
-      [-.1,0,.1].forEach(function(off){ enemyBullet(b.x, b.y+42, a3+off, 288*d.bullet, "#facc15", 6); });
-      tone(150,.18,"sawtooth",.05,70);
-    }
-  }
-}
-
-/* ---------- تحديث اللاعب ---------- */
-function updatePlayer(dt){
-  var p = G.player;
-  p.invuln = Math.max(0, p.invuln-dt);
-  if(p.dead) return;
-  var focus = keys["shift"] || keys["Shift"];
-  var dx = 0, dy = 0;
-  if(keys["arrowleft"]||keys["a"]) dx -= 1;
-  if(keys["arrowright"]||keys["d"]) dx += 1;
-  if(keys["arrowup"]||keys["w"]) dy -= 1;
-  if(keys["arrowdown"]||keys["s"]) dy += 1;
-  var vx = 0;
-  if(dx || dy){
-    var len = Math.hypot(dx,dy), sp = focus ? 158 : 352;
-    vx = dx/len*sp;
-    p.x += vx*dt; p.y += dy/len*sp*dt;
-  } else if(pointer.down){
-    var tx = pointer.x, ty = pointer.y;
-    var ddx = tx-p.x, ddy = ty-p.y, dist = Math.hypot(ddx,ddy);
-    if(dist > 2){
-      var step = Math.min(dist, 1050*dt);
-      vx = ddx/dist*Math.min(1050, dist*9);
-      p.x += ddx/dist*step; p.y += ddy/dist*step;
-    }
-  }
-  p.x = clamp(p.x, 18, W-18); p.y = clamp(p.y, 34, H-26);
-  p.tilt += ((clamp(vx/420,-1,1)*.34) - p.tilt) * Math.min(1, dt*10);
-  p.focus = !!focus;
-
-  /* عادم المحرك */
-  if(Math.random()<.9) G.particles.push({ x:p.x+rand(-4,4), y:p.y+22, vx:rand(-24,24), vy:rand(150,240),
-    t:0, life:rand(.18,.36), color:Math.random()<.5?"#38bdf8":"#fbbf24", size:rand(1.8,3.6), drag:0 });
-
-  var firing = keys[" "] || keys["z"] || keys["j"] || pointer.down;
-  p.fireT -= dt;
-  if(firing && p.fireT<=0){ p.fireT = .15; playerShoot(); }
-  if(!firing) p.fireT = Math.min(p.fireT, .03);
-
-  if(G.powers.missiles > 0){
-    p.missileT -= dt;
-    if(p.missileT<=0 && (G.enemies.length || G.boss)){
-      p.missileT = .68;
-      [-1,1].forEach(function(side){
-        G.missilesArr.push({ x:p.x+side*20, y:p.y+6, vx:side*190, vy:-160, t:0, r:7 });
-      });
-      sfx("missile");
-    }
-  }
-}
-
-/* ---------- التحديث العام ---------- */
-function update(dt){
-  bgScroll += dt * (G && G.state==="playing" ? 1 : .35);
-  planetY += dt * 7; if(planetY > H+220) planetY = -240;
-  if(!G || G.state!=="playing"){ updateFx(dt); return; }
-
-  if(G.slowmo > 0){ G.slowmo -= dt; dt *= .38; }
-  G.time += dt; G.waveT += dt;
-  G.shake = Math.max(0, G.shake - dt*46);
-  G.flash = Math.max(0, G.flash - dt*1.7);
-
-  /* عدّادات */
-  ["spread","missiles","magnet"].forEach(function(k){ G.powers[k] = Math.max(0, G.powers[k]-dt); });
-  if(G.combo > 0){ G.comboT -= dt; if(G.comboT<=0) G.combo = 0; }
-  if(G.banner && (G.banner.t += dt) > G.banner.life) G.banner = null;
-  if(!G.banner && G.bannerQ.length) G.banner = G.bannerQ.shift();
-
-  /* الموجات */
-  if(!G.waveActive && !G.player.dead){
-    G.betweenT -= dt;
-    if(G.betweenT<=0) startWave();
-  }
-  if(G.waveActive){
-    G.groupWait -= dt;
-    if(!G.queue.length && G.pendingGroups && G.pendingGroups.length &&
-       (G.enemies.length <= 2 || G.groupWait <= 0)){
-      var grp = G.pendingGroups.shift();
-      grp.forEach(function(en){ en.at = G.waveT + en.dt; G.queue.push(en); });
-      G.groupWait = 8;
-    }
-    G.queue = G.queue.filter(function(en){
-      if(G.waveT >= en.at){ spawnEnemy(en.type, en.x, en.y, en.opts); return false; }
-      return true;
-    });
-    if(!G.queue.length && !(G.pendingGroups||[]).length && !G.enemies.length && !G.boss && !G.player.dead)
-      waveCleared();
-  }
-
-  updatePlayer(dt);
-  G.enemies.forEach(function(e){ updateEnemy(e, dt); });
-  if(G.boss) updateBoss(G.boss, dt);
-  G.enemies = G.enemies.filter(function(e){
-    return !e.dead && e.y < H+80 && e.x > -110 && e.x < W+110;
-  });
-
-  var p = G.player;
-
-  /* طلقات اللاعب */
-  G.bullets = G.bullets.filter(function(b){
-    b.x += b.vx*dt; b.y += b.vy*dt;
-    if(b.y < -24 || b.x < -24 || b.x > W+24) return false;
-    if(G.boss && G.boss.entered && dist2(b.x,b.y,G.boss.x,G.boss.y) < Math.pow(G.boss.r+b.r,2)){
-      G.stats.hits++; sparks(b.x, b.y+8, "#f9a8d4"); hurtBoss(b.dmg); return false;
-    }
-    for(var i=0;i<G.enemies.length;i++){
-      var e = G.enemies[i];
-      if(!e.dead && e.y > -30 && dist2(b.x,b.y,e.x,e.y) < Math.pow(e.r+b.r,2)){
-        G.stats.hits++; sparks(b.x, b.y+6); hurtEnemy(e, b.dmg); return false;
-      }
-    }
-    return true;
-  });
-  G.enemies = G.enemies.filter(function(e){ return !e.dead; });
-
-  /* الصواريخ الموجّهة */
-  G.missilesArr = G.missilesArr.filter(function(m){
-    m.t += dt;
-    var targets = G.enemies.filter(function(e){ return e.y > -20; });
-    if(G.boss && G.boss.entered) targets.push(G.boss);
-    var best = null, bd = 1e12;
-    targets.forEach(function(e){ var dd = dist2(m.x,m.y,e.x,e.y); if(dd<bd){ bd=dd; best=e; } });
-    if(best){
-      var want = Math.atan2(best.y-m.y, best.x-m.x);
-      var cur = Math.atan2(m.vy, m.vx);
-      var diff = want - cur;
-      while(diff > Math.PI) diff -= Math.PI*2;
-      while(diff < -Math.PI) diff += Math.PI*2;
-      cur += clamp(diff, -6.2*dt, 6.2*dt);
-      var sp = Math.min(560, Math.hypot(m.vx,m.vy) + 900*dt);
-      m.vx = Math.cos(cur)*sp; m.vy = Math.sin(cur)*sp;
-    } else { m.vy -= 700*dt; }
-    m.x += m.vx*dt; m.y += m.vy*dt;
-    G.particles.push({x:m.x,y:m.y+6,vx:rand(-30,30),vy:rand(40,110),t:0,life:.3,color:"#f9a8d4",size:rand(1.8,3.4),drag:0});
-    if(m.y < -30 || m.x < -40 || m.x > W+40 || m.t > 4) return false;
-    var hit = null;
-    if(G.boss && G.boss.entered && dist2(m.x,m.y,G.boss.x,G.boss.y) < Math.pow(G.boss.r+8,2)) hit = G.boss;
-    if(!hit) for(var i=0;i<G.enemies.length;i++){
-      var e2 = G.enemies[i];
-      if(e2.y > -20 && dist2(m.x,m.y,e2.x,e2.y) < Math.pow(e2.r+8,2)){ hit = e2; break; }
-    }
-    if(hit){
-      explode(m.x, m.y, "#f472b6", 22, 280, 4.5);
-      G.rings.push({x:m.x,y:m.y,r:6,max:62,t:0,color:"#f472b6"});
-      G.enemies.slice().forEach(function(e3){
-        if(dist2(m.x,m.y,e3.x,e3.y) < 68*68) hurtEnemy(e3, 3);
-      });
-      if(G.boss && dist2(m.x,m.y,G.boss.x,G.boss.y) < 120*120) hurtBoss(4);
-      G.enemies = G.enemies.filter(function(e4){ return !e4.dead; });
-      sfx("boom"); return false;
-    }
-    return true;
-  });
-
-  /* طلقات الأعداء */
-  G.ebullets = G.ebullets.filter(function(b){
-    b.t += dt; b.x += b.vx*dt; b.y += b.vy*dt;
-    if(b.y > H+26 || b.y < -40 || b.x < -30 || b.x > W+30) return false;
-    if(!p.dead && p.invuln<=0 && dist2(b.x,b.y,p.x,p.y) < Math.pow(p.r+b.r,2)){
-      damagePlayer(); return false;
-    }
-    return true;
-  });
-
-  /* تصادم مباشر */
-  if(!p.dead && p.invuln<=0){
-    G.enemies.slice().forEach(function(e){
-      if(!e.dead && dist2(e.x,e.y,p.x,p.y) < Math.pow(e.r*.82+10,2)){
-        e.dead = true; explode(e.x,e.y,ENEMIES[e.type].color,26,280,4.5);
-        damagePlayer();
-      }
-    });
-    G.enemies = G.enemies.filter(function(e){ return !e.dead; });
-    if(G.boss && G.boss.entered && dist2(G.boss.x,G.boss.y,p.x,p.y) < Math.pow(G.boss.r*.85+10,2))
-      damagePlayer();
-  }
-
-  /* البلّورات */
-  G.crystals = G.crystals.filter(function(c){
-    c.t += dt;
-    var d2 = dist2(c.x,c.y,p.x,p.y);
-    if(!p.dead && (G.powers.magnet>0 || d2 < 86*86)){
-      var a = Math.atan2(p.y-c.y, p.x-c.x), pull = G.powers.magnet>0 ? 1500 : 900;
-      c.vx += Math.cos(a)*pull*dt; c.vy += Math.sin(a)*pull*dt;
-    } else { c.vy += 300*dt; c.vx *= (1-dt*1.6); c.vy = Math.min(c.vy, 190); }
-    c.x += c.vx*dt; c.y += c.vy*dt;
-    if(!p.dead && d2 < 30*30){
-      G.stats.crystals++; addScore(30);
-      sparks(p.x, p.y-8, "#67e8f9"); sfx("crystal"); return false;
-    }
-    return c.y < H+30;
-  });
-
-  /* الكبسولات */
-  G.pickups = G.pickups.filter(function(c){
-    c.t += dt;
-    if(!p.dead && G.powers.magnet>0){
-      var a = Math.atan2(p.y-c.y, p.x-c.x);
-      c.x += Math.cos(a)*340*dt; c.y += Math.sin(a)*340*dt;
-    } else {
-      c.y += c.vy*dt; c.x += Math.sin(c.t*3)*26*dt;
-    }
-    if(!p.dead && dist2(c.x,c.y,p.x,p.y) < 38*38){ applyPower(c.kind); return false; }
-    return c.y < H+36;
-  });
-
-  if(p.dead && G.overT !== undefined){
-    G.overT -= dt;
-    if(G.overT<=0){ G.overT = undefined; showGameOver(); }
-  }
-  updateFx(dt);
-}
-function updateFx(dt){
-  if(!G) return;
-  G.particles = G.particles.filter(function(q){
-    q.t += dt;
-    if(q.drag){ q.vx *= (1-dt*q.drag*.6); q.vy *= (1-dt*q.drag*.6); }
-    q.x += q.vx*dt; q.y += q.vy*dt;
-    return q.t < q.life;
-  });
-  G.floaters = G.floaters.filter(function(f){ f.t += dt; f.y -= 42*dt; return f.t < f.life; });
-  G.rings = G.rings.filter(function(r){
-    r.t += dt*2.4;
-    if(r.t < 0) return true;
-    r.r = 8 + (r.max-8) * (1-Math.pow(1-Math.min(1,r.t),3));
-    return r.t < 1;
-  });
-}
-/* ---------- الرسم ---------- */
-var bgGrad = null;
-function drawBackground(now){
-  if(!bgGrad){
-    bgGrad = ctx.createLinearGradient(0,0,0,H);
-    bgGrad.addColorStop(0,"#0a0f22"); bgGrad.addColorStop(.5,"#070a16"); bgGrad.addColorStop(1,"#0d0a20");
-  }
-  ctx.fillStyle = bgGrad; ctx.fillRect(0,0,W,H);
-
-  /* سُدم بعيدة */
-  [[110,150,230,"rgba(56,89,199,.20)"],[400,470,260,"rgba(124,58,180,.16)"],[70,640,200,"rgba(8,145,178,.13)"]]
-  .forEach(function(n,i){
-    var y = ((n[1] + bgScroll*9) % (H+340)) - 170;
-    var g = ctx.createRadialGradient(n[0],y,0,n[0],y,n[2]);
-    g.addColorStop(0,n[3]); g.addColorStop(1,"rgba(0,0,0,0)");
-    ctx.fillStyle = g; ctx.fillRect(n[0]-n[2], y-n[2], n[2]*2, n[2]*2);
-  });
-
-  /* كوكب الحلقة بيعدّي بهدوء */
-  ctx.save();
-  ctx.translate(392, planetY);
-  ctx.rotate(-.32);
-  ctx.strokeStyle = "rgba(203,183,150,.5)"; ctx.lineWidth = 7;
-  ctx.beginPath(); ctx.ellipse(0,0,118,26,0,Math.PI*.08,Math.PI*.92); ctx.stroke();
-  ctx.strokeStyle = "rgba(160,145,120,.35)"; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.ellipse(0,0,136,31,0,Math.PI*.08,Math.PI*.92); ctx.stroke();
-  var pg = ctx.createRadialGradient(-24,-24,8,0,0,74);
-  pg.addColorStop(0,"#e8dcc0"); pg.addColorStop(.55,"#b8a583"); pg.addColorStop(1,"#574c3a");
-  ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(0,0,68,0,6.29); ctx.fill();
-  ctx.save(); ctx.beginPath(); ctx.arc(0,0,68,0,6.29); ctx.clip();
-  ["rgba(146,124,92,.55)","rgba(216,199,168,.5)","rgba(120,102,76,.5)","rgba(200,182,148,.45)"].forEach(function(c,i){
-    ctx.fillStyle = c; ctx.fillRect(-70, -44+i*24, 140, 11);
-  });
-  var sh = ctx.createLinearGradient(-68,0,68,0);
-  sh.addColorStop(0,"rgba(0,0,0,0)"); sh.addColorStop(1,"rgba(5,6,16,.72)");
-  ctx.fillStyle = sh; ctx.fillRect(-70,-70,140,140);
-  ctx.restore();
-  ctx.strokeStyle = "rgba(222,203,170,.75)"; ctx.lineWidth = 7;
-  ctx.beginPath(); ctx.ellipse(0,0,118,26,0,Math.PI*1.08,Math.PI*1.92); ctx.stroke();
-  ctx.strokeStyle = "rgba(180,163,134,.5)"; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.ellipse(0,0,136,31,0,Math.PI*1.08,Math.PI*1.92); ctx.stroke();
-  ctx.restore();
-
-  /* نجوم بتلات طبقات */
-  stars.forEach(function(st){
-    var y = (st.y + bgScroll*66*st.z) % H;
-    var a = .35 + st.z*.6 + Math.sin(now*2.4+st.tw)*.18;
-    ctx.globalAlpha = clamp(a,0,1);
-    ctx.fillStyle = st.z===1 ? "#ffffff" : "#bcd2f5";
-    var sz = st.z*2.1;
-    if(st.z===1){ ctx.fillRect(st.x-sz/2, y-7, sz, 14); ctx.globalAlpha *= .5; ctx.fillRect(st.x-6, y-.7, 12, 1.4); }
-    else { ctx.beginPath(); ctx.arc(st.x,y,sz,0,6.29); ctx.fill(); }
-  });
-  ctx.globalAlpha = 1;
-}
-
-function poly(points, fill, stroke){
-  ctx.beginPath();
-  points.forEach(function(p,i){ i ? ctx.lineTo(p[0],p[1]) : ctx.moveTo(p[0],p[1]); });
-  ctx.closePath();
-  if(fill){ ctx.fillStyle = fill; ctx.fill(); }
-  if(stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = 1.6; ctx.stroke(); }
-}
-function glowDot(x,y,r,color,core){
-  ctx.globalAlpha = .28; ctx.fillStyle = color;
-  ctx.beginPath(); ctx.arc(x,y,r*2.3,0,6.29); ctx.fill();
-  ctx.globalAlpha = 1; ctx.fillStyle = color;
-  ctx.beginPath(); ctx.arc(x,y,r,0,6.29); ctx.fill();
-  ctx.fillStyle = core || "#ffffff";
-  ctx.beginPath(); ctx.arc(x,y,r*.48,0,6.29); ctx.fill();
-}
-
-function drawShip(x,y,tilt,now,opts){
-  opts = opts || {};
-  ctx.save(); ctx.translate(x,y); ctx.rotate(tilt||0);
-  /* لهب المحرك */
-  var fl = 16 + Math.sin(now*34)*5 + (opts.focus? -5:0);
-  var fg = ctx.createLinearGradient(0,14,0,14+fl+14);
-  fg.addColorStop(0,"rgba(186,240,255,.95)"); fg.addColorStop(.35,"rgba(56,189,248,.85)");
-  fg.addColorStop(1,"rgba(56,189,248,0)");
-  ctx.fillStyle = fg;
-  ctx.beginPath(); ctx.moveTo(-6,14); ctx.quadraticCurveTo(0,14+fl+16,6,14); ctx.closePath(); ctx.fill();
-  /* جناحات */
-  poly([[-6,2],[-30,18],[-33,24],[-13,19],[-8,12]], "#164e7e", "#38bdf8");
-  poly([[6,2],[30,18],[33,24],[13,19],[8,12]], "#164e7e", "#38bdf8");
-  poly([[-30,18],[-33,24],[-24,22],[-20,14]], "#f59e0b");
-  poly([[30,18],[33,24],[24,22],[20,14]], "#f59e0b");
-  /* الهيكل */
-  var hg = ctx.createLinearGradient(-13,0,13,0);
-  hg.addColorStop(0,"#7d93b8"); hg.addColorStop(.42,"#e8f1fd"); hg.addColorStop(.58,"#c4d5ee"); hg.addColorStop(1,"#5d739c");
-  ctx.beginPath();
-  ctx.moveTo(0,-30);
-  ctx.quadraticCurveTo(9,-14,11,4); ctx.quadraticCurveTo(12,14,8,20);
-  ctx.lineTo(-8,20); ctx.quadraticCurveTo(-12,14,-11,4); ctx.quadraticCurveTo(-9,-14,0,-30);
-  ctx.closePath(); ctx.fillStyle = hg; ctx.fill();
-  ctx.strokeStyle = "rgba(56,189,248,.8)"; ctx.lineWidth = 1.4; ctx.stroke();
-  /* قمرة القيادة */
-  var cg = ctx.createRadialGradient(-2,-14,1,0,-9,11);
-  cg.addColorStop(0,"#fef3c7"); cg.addColorStop(.5,"#f59e0b"); cg.addColorStop(1,"#92400e");
-  ctx.fillStyle = cg;
-  ctx.beginPath(); ctx.ellipse(0,-9,5.6,10.5,0,0,6.29); ctx.fill();
-  /* مدافع */
-  ctx.fillStyle = "#33476b";
-  [-13,9].forEach(function(off){ ctx.fillRect(off,-14,4.4,17); });
-  ctx.fillStyle = "#7dd3fc";
-  [-13,9].forEach(function(off){ ctx.fillRect(off+.8,-17,2.8,4); });
-  /* قلب السفينة — نقطة الضعف */
-  var pulse = 1 + Math.sin(now*7)*.18;
-  glowDot(0, 0, (opts.focus?5.2:4.2)*pulse, "#22d3ee");
-  if(opts.focus){
-    ctx.strokeStyle = "rgba(103,232,249,.85)"; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.arc(0,0,11,now*2.4,now*2.4+4.4); ctx.stroke();
-  }
-  ctx.restore();
-  if(opts.shield){
-    ctx.save(); ctx.translate(x,y);
-    ctx.strokeStyle = "rgba(52,211,153,"+(.65+Math.sin(now*5)*.25)+")"; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.arc(0,0,40,0,6.29); ctx.stroke();
-    ctx.strokeStyle = "rgba(52,211,153,.35)"; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.arc(0,0,40,now*1.4,now*1.4+2.1); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0,0,40,now*1.4+3.4,now*1.4+5.2); ctx.stroke();
-    ctx.restore();
-  }
-}
-
-function drawEnemy(e, now){
-  var def = ENEMIES[e.type];
-  ctx.save(); ctx.translate(e.x,e.y);
-  if(e.type==="scout"){
-    ctx.rotate(Math.sin(e.t*2.1+e.phase)*.16);
-    poly([[0,20],[-17,-6],[-8,-2],[-5,-16],[5,-16],[8,-2],[17,-6]], "#991b1b", "#f87171");
-    poly([[0,15],[-7,-4],[0,-12],[7,-4]], "#dc2626");
-    glowDot(0,1,4,"#f87171","#fee2e2");
-  }
-  else if(e.type==="weaver"){
-    ctx.rotate(Math.cos(e.t*3.1+e.phase)*.5);
-    ctx.beginPath();
-    ctx.moveTo(-22,-12); ctx.quadraticCurveTo(0,4,22,-12);
-    ctx.quadraticCurveTo(18,8,7,10); ctx.lineTo(0,22); ctx.lineTo(-7,10);
-    ctx.quadraticCurveTo(-18,8,-22,-12); ctx.closePath();
-    ctx.fillStyle = "#6d28d9"; ctx.fill(); ctx.strokeStyle="#c084fc"; ctx.lineWidth=1.8; ctx.stroke();
-    poly([[0,16],[-6,-2],[0,-8],[6,-2]], "#a855f7");
-    glowDot(0,2,4,"#c084fc","#f3e8ff");
-  }
-  else if(e.type==="gunner"){
-    poly([[0,-21],[18,-11],[18,10],[0,21],[-18,10],[-18,-11]], "#9a3412", "#fb923c");
-    poly([[0,-14],[12,-7],[12,7],[0,14],[-12,7],[-12,-7]], "#c2410c");
-    ctx.save(); ctx.rotate(G && !G.player.dead ? aimedAngle(e.x,e.y)-Math.PI/2 : 0);
-    ctx.fillStyle = "#431407"; ctx.fillRect(-15,8,5,15); ctx.fillRect(10,8,5,15);
-    ctx.fillStyle = "#fdba74"; ctx.fillRect(-14,20,3,4); ctx.fillRect(11,20,3,4);
-    ctx.restore();
-    glowDot(0,0,5.5,"#fb923c","#ffedd5");
-  }
-  else if(e.type==="kamikaze"){
-    var warn = e.state==="warn";
-    ctx.rotate(e.t*(e.state==="dive"?9:2.4));
-    var pts = [];
-    for(var i=0;i<16;i++){
-      var a=i*Math.PI/8, r=i%2?10.5:18.5;
-      pts.push([Math.cos(a)*r, Math.sin(a)*r]);
-    }
-    poly(pts, warn && Math.sin(now*30)>0 ? "#fef08a" : "#a16207", "#facc15");
-    ctx.beginPath(); ctx.arc(0,0,9,0,6.29); ctx.fillStyle="#713f12"; ctx.fill();
-    glowDot(0,0,warn?6.5:4.6,"#facc15","#fefce8");
-    if(warn){
-      ctx.rotate(-e.t*2.4);
-      ctx.strokeStyle = "rgba(250,204,21,"+(.5+Math.sin(now*30)*.5)+")"; ctx.lineWidth=2;
-      ctx.beginPath(); ctx.arc(0,0,26+Math.sin(now*18)*4,0,6.29); ctx.stroke();
-    }
-  }
-  else if(e.type==="phantom"){
-    var fade = .62 + Math.sin(e.t*4.4)*.3;
-    ctx.globalAlpha = fade;
-    poly([[0,-24],[19,0],[0,24],[-19,0]], "rgba(13,84,78,.75)", "#2dd4bf");
-    ctx.save(); ctx.rotate(e.t*1.8);
-    poly([[0,-14],[10,0],[0,14],[-10,0]], "rgba(45,212,191,.5)", "#5eead4");
-    ctx.restore();
-    glowDot(0,0,4.6,"#2dd4bf","#ccfbf1");
-    ctx.globalAlpha = 1;
-  }
-  else if(e.type==="tank"){
-    poly([[-38,-8],[-30,-26],[30,-26],[38,-8],[34,22],[16,30],[-16,30],[-34,22]], "#3d4a63", "#94a3b8");
-    poly([[-24,-30],[24,-30],[29,-14],[-29,-14]], "#55647f", "#aab8cf");
-    ctx.fillStyle = "#232e45";
-    [-31,-11,6,26].forEach(function(off){ ctx.fillRect(off,20,6,15); });
-    ctx.fillStyle = "#f87171";
-    [-31,-11,6,26].forEach(function(off){ ctx.fillRect(off+1.2,32,3.6,4.5); });
-    ctx.beginPath(); ctx.arc(0,2,15,0,6.29); ctx.fillStyle="#1e293b"; ctx.fill();
-    ctx.strokeStyle="#f87171"; ctx.lineWidth=2; ctx.stroke();
-    glowDot(0,2,6.5,"#ef4444","#fee2e2");
-    ctx.fillStyle = "rgba(248,113,113,.9)";
-    [-26,26].forEach(function(off){ ctx.beginPath(); ctx.arc(off,-4,3.4,0,6.29); ctx.fill(); });
-  }
-  if(e.flashT > 0){
-    ctx.globalAlpha = Math.min(1, e.flashT*9);
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath(); ctx.arc(0,0,e.r*.96,0,6.29); ctx.fill();
-    ctx.globalAlpha = 1;
-  }
-  ctx.restore();
-  if(e.maxHp >= 5 && e.hp < e.maxHp){
-    var w = e.type==="tank" ? 62 : 36;
-    ctx.fillStyle = "rgba(8,12,26,.75)"; ctx.fillRect(e.x-w/2-1, e.y-e.r-13, w+2, 6);
-    ctx.fillStyle = e.hp/e.maxHp > .35 ? "#f87171" : "#facc15";
-    ctx.fillRect(e.x-w/2, e.y-e.r-12, w*clamp(e.hp/e.maxHp,0,1), 4);
-  }
-}
-
-function drawBoss(b, now){
-  var phaseColor = ["#38bdf8","#fbbf24","#f472b6"][b.phase-1];
-  ctx.save(); ctx.translate(b.x,b.y);
-  /* حلقة دوّارة */
-  ctx.save(); ctx.rotate(now*(b.phase===3?1.5:.6));
-  ctx.strokeStyle = phaseColor; ctx.globalAlpha = .55; ctx.lineWidth = 3;
-  for(var i=0;i<6;i++){ ctx.beginPath(); ctx.arc(0,0,76, i*1.047, i*1.047+.62); ctx.stroke(); }
-  ctx.globalAlpha = 1; ctx.restore();
-  /* جناحات ضخمة */
-  poly([[-18,-6],[-86,-34],[-96,-8],[-78,26],[-40,30],[-22,14]], "#2a1a3e", "#a78bfa");
-  poly([[18,-6],[86,-34],[96,-8],[78,26],[40,30],[22,14]], "#2a1a3e", "#a78bfa");
-  poly([[-86,-34],[-96,-8],[-78,2],[-66,-18]], "#7c3aed");
-  poly([[86,-34],[96,-8],[78,2],[66,-18]], "#7c3aed");
-  /* مدافع الجناحات */
-  ctx.fillStyle = "#17102a";
-  [-72,-46,40,66].forEach(function(off){ ctx.fillRect(off,18,7,24); });
-  ctx.fillStyle = phaseColor;
-  [-72,-46,40,66].forEach(function(off){ ctx.fillRect(off+1.6,39,3.8,5); });
-  /* الهيكل الرئيسي */
-  var hg = ctx.createLinearGradient(-44,0,44,0);
-  hg.addColorStop(0,"#31224f"); hg.addColorStop(.5,"#5b437f"); hg.addColorStop(1,"#241840");
-  ctx.beginPath();
-  ctx.moveTo(0,58);
-  ctx.quadraticCurveTo(34,38,40,4); ctx.quadraticCurveTo(44,-30,24,-50);
-  ctx.lineTo(-24,-50); ctx.quadraticCurveTo(-44,-30,-40,4);
-  ctx.quadraticCurveTo(-34,38,0,58); ctx.closePath();
-  ctx.fillStyle = hg; ctx.fill(); ctx.strokeStyle="#c4b5fd"; ctx.lineWidth=2; ctx.stroke();
-  poly([[0,-58],[15,-38],[-15,-38]], "#7c3aed", "#c4b5fd");
-  /* العين / النواة */
-  ctx.beginPath(); ctx.arc(0,2,26,0,6.29); ctx.fillStyle="#120a24"; ctx.fill();
-  ctx.strokeStyle=phaseColor; ctx.lineWidth=2.6; ctx.stroke();
-  ctx.save(); ctx.rotate(-now*1.1);
-  ctx.strokeStyle = phaseColor; ctx.globalAlpha=.7; ctx.lineWidth=3;
-  for(var j=0;j<4;j++){ ctx.beginPath(); ctx.arc(0,2,20, j*1.571, j*1.571+.8); ctx.stroke(); }
-  ctx.restore(); ctx.globalAlpha=1;
-  var look = G.player.dead ? 0 : clamp((G.player.x-b.x)/160,-1,1)*6;
-  glowDot(look, 6, 10+Math.sin(now*6)*1.6, phaseColor, "#ffffff");
-  /* نوى جانبية */
-  glowDot(-52, 6, 6, "#a78bfa"); glowDot(52, 6, 6, "#a78bfa");
-  if(b.phase===3 && Math.random()<.6)
-    G.particles.push({x:b.x+rand(-70,70),y:b.y+rand(-24,30),vx:rand(-40,40),vy:rand(30,110),
-      t:0,life:.5,color:"#f472b6",size:rand(2,4.4),drag:0});
-  if(b.flashT > 0){
-    ctx.globalAlpha = Math.min(.75, b.flashT*8); ctx.fillStyle="#fff";
-    ctx.beginPath(); ctx.arc(0,0,62,0,6.29); ctx.fill(); ctx.globalAlpha=1;
-  }
-  ctx.restore();
-
-  /* شريط صحة البوس */
-  if(b.entered || b.y > 0){
-    var w = W-72, x = 36, y = 30;
-    ctx.textAlign = "center"; ctx.direction = "rtl";
-    ctx.font = "700 17px Changa, Tajawal, sans-serif";
-    ctx.fillStyle = "rgba(5,8,18,.65)"; ctx.fillText(b.name + "  ·  المرحلة " + ["الأولى","التانية","الأخيرة"][b.phase-1], W/2+1, 22+1);
-    ctx.fillStyle = "#fbcfe8"; ctx.fillText(b.name + "  ·  المرحلة " + ["الأولى","التانية","الأخيرة"][b.phase-1], W/2, 22);
-    ctx.fillStyle = "rgba(8,12,26,.82)";
-    ctx.beginPath(); ctx.roundRect(x-2,y-2,w+4,15,8); ctx.fill();
-    ctx.strokeStyle = "rgba(244,114,182,.65)"; ctx.lineWidth=1.4;
-    ctx.beginPath(); ctx.roundRect(x-2,y-2,w+4,15,8); ctx.stroke();
-    var frac = clamp(b.hp/b.maxHp,0,1);
-    var grad = ctx.createLinearGradient(x,0,x+w,0);
-    grad.addColorStop(0,"#e11d48"); grad.addColorStop(.6,"#f472b6"); grad.addColorStop(1,"#fbbf24");
-    ctx.fillStyle = grad;
-    if(frac>0){ ctx.beginPath(); ctx.roundRect(x,y,Math.max(10,w*frac),11,6); ctx.fill(); }
-    ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth=1.6;
-    [.33,.66].forEach(function(f){ ctx.beginPath(); ctx.moveTo(x+w*f,y-1); ctx.lineTo(x+w*f,y+12); ctx.stroke(); });
-  }
-}
-var ambient = [
-  {type:"scout",x:74,off:0,sp:46},{type:"weaver",x:150,off:260,sp:38},
-  {type:"gunner",x:392,off:120,sp:30},{type:"phantom",x:318,off:430,sp:34},
-  {type:"scout",x:238,off:560,sp:52},{type:"kamikaze",x:428,off:640,sp:42},
-  {type:"tank",x:96,off:480,sp:24}
-];
-function draw(){
-  var now = performance.now()/1000;
-  ctx.save();
-  drawBackground(now);
-
-  if(!G){
-    ambient.forEach(function(a){
-      var y = ((a.off + now*a.sp) % (H+180)) - 90;
-      drawEnemy({ type:a.type, x:a.x+Math.sin(now*.7+a.off)*16, y:y, t:now+a.off,
-        phase:a.off, r:ENEMIES[a.type].r, hp:9, maxHp:9, flashT:0, state:"enter" }, now);
-    });
-    drawShip(W/2, H-128+Math.sin(now*1.6)*7, Math.sin(now*.8)*.08, now, { shield:true });
-    ctx.restore(); return;
-  }
-
-  if(G.shake > .3) ctx.translate(rand(-G.shake,G.shake)*.6, rand(-G.shake,G.shake)*.6);
-  var p = G.player;
-
-  /* البلّورات */
-  G.crystals.forEach(function(c){
-    ctx.save(); ctx.translate(c.x,c.y); ctx.rotate(c.t*4);
-    ctx.globalAlpha = .3; ctx.fillStyle="#22d3ee";
-    ctx.beginPath(); ctx.arc(0,0,13,0,6.29); ctx.fill(); ctx.globalAlpha=1;
-    poly([[0,-10],[6.5,0],[0,10],[-6.5,0]], "#0891b2", "#67e8f9");
-    poly([[0,-10],[6.5,0],[0,0]], "#a5f3fc");
-    ctx.restore();
-  });
-
-  /* الكبسولات */
-  G.pickups.forEach(function(c){
-    var def = POWERS[c.kind], bob = Math.sin(c.t*5)*3;
-    ctx.save(); ctx.translate(c.x, c.y+bob);
-    ctx.globalAlpha=.32; ctx.fillStyle=def.color;
-    ctx.beginPath(); ctx.arc(0,0,25+Math.sin(c.t*6)*4,0,6.29); ctx.fill(); ctx.globalAlpha=1;
-    ctx.beginPath(); ctx.arc(0,0,16.5,0,6.29); ctx.fillStyle=def.color; ctx.fill();
-    ctx.strokeStyle="rgba(255,255,255,.92)"; ctx.lineWidth=2.6; ctx.stroke();
-    ctx.beginPath(); ctx.arc(0,0,12.5,0,6.29); ctx.fillStyle="rgba(7,12,24,.88)"; ctx.fill();
-    ctx.fillStyle=def.color; ctx.textAlign="center"; ctx.textBaseline="middle";
-    ctx.font="800 16px Changa, Tajawal, sans-serif";
-    ctx.fillText(def.letter, 0, 1.5);
-    ctx.textBaseline="alphabetic";
-    ctx.restore();
-  });
-
-  G.enemies.forEach(function(e){ drawEnemy(e, now); });
-  if(G.boss) drawBoss(G.boss, now);
-
-  /* صواريخ اللاعب */
-  G.missilesArr.forEach(function(m){
-    ctx.save(); ctx.translate(m.x,m.y); ctx.rotate(Math.atan2(m.vy,m.vx)+Math.PI/2);
-    poly([[0,-13],[5,4],[8,10],[3,8],[-3,8],[-8,10],[-5,4]], "#831843", "#f472b6");
-    glowDot(0,-3,3.4,"#f472b6");
-    ctx.restore();
-  });
-
-  /* طلقات اللاعب */
-  G.bullets.forEach(function(b){
-    var a = Math.atan2(b.vy,b.vx);
-    ctx.save(); ctx.translate(b.x,b.y); ctx.rotate(a+Math.PI/2);
-    ctx.globalAlpha=.35; ctx.fillStyle="#38bdf8";
-    ctx.beginPath(); ctx.ellipse(0,3,6,15,0,0,6.29); ctx.fill(); ctx.globalAlpha=1;
-    ctx.fillStyle="#7dd3fc";
-    ctx.beginPath(); ctx.ellipse(0,0,3.2,11,0,0,6.29); ctx.fill();
-    ctx.fillStyle="#ffffff";
-    ctx.beginPath(); ctx.ellipse(0,-3,1.6,6.5,0,0,6.29); ctx.fill();
-    ctx.restore();
-  });
-
-  /* طلقات الأعداء — واضحة وخطيرة */
-  G.ebullets.forEach(function(b){ glowDot(b.x,b.y,b.r*(1+Math.sin(now*12+b.x)*.12),b.color); });
-
-  /* السفينة */
-  if(!p.dead){
-    if(p.invuln > 0 && Math.sin(now*26) > .1) ctx.globalAlpha = .32;
-    drawShip(p.x, p.y, p.tilt, now, { shield:G.powers.shield, focus:p.focus });
-    ctx.globalAlpha = 1;
-  }
-
-  /* جسيمات وحلقات */
-  G.particles.forEach(function(q){
-    ctx.globalAlpha = clamp(1-q.t/q.life,0,1);
-    ctx.fillStyle = q.color;
-    ctx.beginPath(); ctx.arc(q.x,q.y,q.size*(1-q.t/q.life*.5),0,6.29); ctx.fill();
-  });
-  ctx.globalAlpha = 1;
-  G.rings.forEach(function(r){
-    if(r.t < 0) return;
-    ctx.globalAlpha = clamp(1-r.t,0,1)*.9;
-    ctx.strokeStyle = r.color; ctx.lineWidth = r.thick ? 5*(1-r.t)+1.5 : 2.6*(1-r.t)+1;
-    ctx.beginPath(); ctx.arc(r.x,r.y,r.r,0,6.29); ctx.stroke();
-  });
-  ctx.globalAlpha = 1;
-
-  /* أرقام طايرة */
-  ctx.textAlign="center"; ctx.direction="rtl";
-  G.floaters.forEach(function(f){
-    ctx.globalAlpha = clamp(1-Math.pow(f.t/f.life,2),0,1);
-    ctx.font = "700 "+(f.size||14)+"px Changa, Tajawal, sans-serif";
-    ctx.fillStyle="rgba(5,8,18,.8)"; ctx.fillText(f.txt, f.x+1, f.y+1);
-    ctx.fillStyle=f.color; ctx.fillText(f.txt, f.x, f.y);
-  });
-  ctx.globalAlpha = 1;
-
-  /* بانر الموجة / البوس */
-  if(G.banner){
-    var bn = G.banner;
-    var aIn = clamp(bn.t/.22,0,1), aOut = clamp((bn.life-bn.t)/.4,0,1);
-    ctx.globalAlpha = Math.min(aIn,aOut);
-    var cy = H*.30;
-    ctx.fillStyle="rgba(5,8,18,.55)"; ctx.fillRect(0,cy-58,W,116);
-    ctx.strokeStyle=bn.color; ctx.lineWidth=1.6; ctx.globalAlpha *= .8;
-    ctx.beginPath(); ctx.moveTo(36,cy-58); ctx.lineTo(W-36,cy-58); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(36,cy+58); ctx.lineTo(W-36,cy+58); ctx.stroke();
-    ctx.globalAlpha = Math.min(aIn,aOut);
-    ctx.font="800 37px Changa, Tajawal, sans-serif";
-    ctx.fillStyle="rgba(0,0,0,.7)"; ctx.fillText(bn.text, W/2+2, cy+8+2);
-    ctx.fillStyle=bn.color; ctx.fillText(bn.text, W/2, cy+8);
-    if(bn.sub){
-      ctx.font="700 16.5px Tajawal, sans-serif"; ctx.fillStyle="#aebddb";
-      ctx.fillText(bn.sub, W/2, cy+40);
-    }
-    ctx.globalAlpha=1;
-  }
-
-  if(G.flash > 0){
-    ctx.fillStyle = "rgba("+(G.flashColor||"255,255,255")+","+clamp(G.flash,0,.75)+")";
-    ctx.fillRect(-30,-30,W+60,H+60);
-    if(G.flash <= .02) G.flashColor = "255,255,255";
-  }
-  ctx.restore();
-}
-
-/* ---------- مزامنة الواجهة ---------- */
-var lastHud = 0;
-function updateHUD(force){
-  var now = performance.now();
-  if(!force && now-lastHud < 90) return;
-  lastHud = now;
-  if(!G){
-    $("hud-score").textContent = "0"; $("hud-wave").textContent = "—";
-    $("hud-combo").textContent = "×1"; $("combo-fill").style.width = "0%";
-    $("hud-lives").textContent = "♥".repeat(DIFFS[diffKey].lives);
-    $("effects").innerHTML = '<span class="none">القوى النشطة هتظهر هنا لما تلقط كبسولات</span>';
-    return;
-  }
-  var p = G.player, m = multiplier();
-  $("hud-score").textContent = fmt(G.score);
-  $("hud-wave").innerHTML = G.wave ? G.wave + (G.boss ? ' <small>بوس</small>' : "") : "—";
-  var comboEl = $("hud-combo");
-  comboEl.innerHTML = "×"+m + (G.combo>1 ? ' <small>· '+G.combo+"</small>" : "");
-  comboEl.className = "v" + (m>=4 ? " hot" : "");
-  $("combo-fill").style.width = (G.combo ? clamp(G.comboT/3.2,0,1)*100 : 0) + "%";
-  $("hud-lives").innerHTML = p.lives>0
-    ? "♥".repeat(p.lives) + '<span class="off">'+"♥".repeat(Math.max(0,5-p.lives))+"</span>"
-    : '<span class="off">♥♥♥♥♥</span>';
-
-  var st = G.stats;
-  $("st-kills").textContent = st.kills;
-  $("st-acc").textContent = st.shots ? Math.round(st.hits/st.shots*100)+"٪" : "—";
-  $("st-combo").innerHTML = G.maxCombo + (G.maxCombo>=8 ? ' <small>×'+clamp(1+Math.floor(G.maxCombo/8),1,8)+"</small>" : "");
-  $("st-crystals").textContent = st.crystals;
-  $("st-bosses").textContent = st.bosses;
-  $("st-perfect").textContent = st.perfect;
-  $("st-damage").textContent = st.damage;
-  $("st-time").textContent = fmtTime(G.time);
-  $("stats-sub").textContent = "الصعوبة: " + G.diff.label + " · الموجة " + Math.max(1,G.wave)
-    + " · قنابل في المخزون: " + G.bombs + " · كبسولات اتلقطت: " + st.powersTaken
-    + (G.boss ? " · " + G.boss.name + " على الشاشة دلوقتي!" : "");
-
-  var chips = "";
-  [["spread",14],["missiles",14],["magnet",16]].forEach(function(pair){
-    var k = pair[0];
-    if(G.powers[k] > 0) chips += '<span class="chip '+k+'">'+POWERS[k].name+" "+Math.ceil(G.powers[k])+'ث'
-      + '<span class="bar"><i style="width:'+clamp(G.powers[k]/pair[1],0,1)*100+'%"></i></span></span>';
-  });
-  if(G.powers.shield) chips += '<span class="chip shield">درع البلّورة جاهز<span class="bar"><i style="width:100%"></i></span></span>';
-  $("effects").innerHTML = chips || '<span class="none">مفيش قوى نشطة — الحصون الطائرة بتوقّع كبسولة دايمًا</span>';
-}
-function updateToolbar(){
-  var playing = G && (G.state==="playing" || G.state==="paused");
-  $("btn-pause").disabled = !playing;
-  $("btn-pause").querySelector("span").textContent = G && G.state==="paused" ? "رجوع" : "إيقاف";
-  $("btn-bomb").disabled = !(G && G.state==="playing" && G.bombs>0);
-  $("bomb-label").textContent = "قنبلة ×" + (G ? G.bombs : 2);
-}
-
-/* ---------- سير اللعبة ---------- */
-function showOverlay(id){
-  ["ov-menu","ov-pause","ov-over"].forEach(function(o){ $(o).hidden = o !== id; });
-}
-function startGame(){
-  ensureAudio();
-  G = newGame();
-  showOverlay(null);
-  updateToolbar(); updateHUD(true);
-  sfx("wave");
-}
-function pauseGame(){
-  if(!G || G.state!=="playing") return;
-  G.state = "paused"; pointer.down = false;
-  $("pause-summary").textContent = "الموجة " + Math.max(1,G.wave) + " · " + fmt(G.score) + " نقطة · "
-    + G.stats.kills + " سفينة اتدمّرت · صعوبة " + G.diff.label + ". خد نفسك، الأعداء مستنيينك.";
-  showOverlay("ov-pause"); updateToolbar();
-}
-function resumeGame(){
-  if(!G || G.state!=="paused") return;
-  G.state = "playing"; showOverlay(null); updateToolbar(); ensureAudio();
-}
-function goMenu(){
-  G = null; pointer.down = false;
-  showOverlay("ov-menu"); updateToolbar(); updateHUD(true);
-  $("stats-sub").textContent = "لسه مبدأتش. اختار صعوبة وادخل، والأرقام هتتحرك هنا لحظة بلحظة.";
-}
-function showGameOver(){
-  G.state = "over"; pointer.down = false;
-  var isBest = G.score > bestScore;
-  if(isBest){ bestScore = G.score; $("best-score").textContent = fmt(bestScore) + " نقطة"; }
-  var w = G.wave;
-  var rank = w>=15 ? "أسطورة الحلقة الحية" : w>=10 ? "حارس الحلقة الأول" : w>=8 ? "طيّار نخبة الواحة"
-    : w>=5 ? "قاتل بوسات معتمد" : w>=3 ? "مدافع الواحة المدارية" : "متدرب شجاع… لسه بيبدأ";
-  $("over-tag").textContent = isBest && G.score>0 ? "رقم قياسي جديد في الجلسة!" : "سقطت النيزك في الموجة " + w;
-  $("over-title").textContent = w>=10 ? "الحلقة فاكرة اسمك" : w>=5 ? "معركة تليق بحارس" : "انتهت المعركة";
-  $("over-rank").textContent = "الرتبة: " + rank;
-  var st = G.stats;
-  var acc = st.shots ? Math.round(st.hits/st.shots*100)+"٪" : "—";
-  $("final-stats").innerHTML = [
-    ["النقاط", fmt(G.score)], ["وصلت للموجة", w], ["وقت الصمود", fmtTime(G.time)],
-    ["سفن اتدمّرت", st.kills], ["أعلى كومبو", G.maxCombo], ["دقة التصويب", acc],
-    ["بوسات سقطوا", st.bosses], ["بلّورات", st.crystals], ["موجات نضيفة", st.perfect]
-  ].map(function(s){ return '<div><div class="k">'+s[0]+'</div><div class="v">'+s[1]+"</div></div>"; }).join("");
-  var line;
-  if(G.diffKey==="nightmare" && w>=5) line = "وصلت لبوس في الكابوس؟ دي مش لعبة، دي شهادة شجاعة.";
-  else if(st.bosses>=2) line = "بوسين وقعوا على إيدك في جولة واحدة. أسطول القراصنة بيهمس باسمك دلوقتي.";
-  else if(st.shots && st.hits/st.shots > .55) line = "دقتك مرعبة. جرّب صعوبة أعلى وخلي الكومبو يعيش أطول.";
-  else if(G.maxCombo>=24) line = "كومبو " + G.maxCombo + " قتلة ورا بعض! لو حافظت عليه قدام البوس، النقاط هتنفجر.";
-  else if(st.bombsUsed===0 && G.bombs>0) line = "متّ ومعاك " + G.bombs + " قنبلة في جيبك. القنبلة اللي ما بتتستخدمش ديكور — دوس X وقت الزنقة.";
-  else line = "الواحة لسه صامدة بفضلك. ارجع تاني وخلي الموجة " + (w+1) + " تخاف منك.";
-  $("over-line").textContent = line;
-  showOverlay("ov-over"); updateToolbar(); updateHUD(true);
-  sfx("over");
-}
-function toggleSound(){
-  soundOn = !soundOn;
-  $("btn-sound").setAttribute("aria-pressed", String(soundOn));
-  $("sound-label").textContent = soundOn ? "الصوت شغال" : "الصوت مقفول";
-  $("sound-waves").style.display = soundOn ? "" : "none";
-  if(soundOn){ ensureAudio(); sfx("ui"); }
-}
-
-$("btn-start").addEventListener("click", startGame);
-$("btn-again").addEventListener("click", startGame);
-$("btn-menu").addEventListener("click", goMenu);
-$("btn-quit").addEventListener("click", goMenu);
-$("btn-resume").addEventListener("click", resumeGame);
-$("btn-pause").addEventListener("click", function(){
-  if(!G) return;
-  G.state==="playing" ? pauseGame() : resumeGame();
-});
-$("btn-bomb").addEventListener("click", function(){ ensureAudio(); useBomb(); });
-$("btn-sound").addEventListener("click", toggleSound);
-document.addEventListener("pointerdown", ensureAudio, { once:true });
-
-/* ---------- الحلقة الرئيسية ---------- */
-var lastT = performance.now();
-function loop(t){
-  var dt = Math.min(.033, (t-lastT)/1000 || .016);
-  lastT = t;
-  update(dt);
-  draw();
-  updateHUD(false);
-  requestAnimationFrame(loop);
-}
-updateHUD(true); updateToolbar();
-requestAnimationFrame(loop);
-</script>
+<script src="space/graphics.js"></script>
+<script src="space/game.js"></script>
 </body>
 </html>
