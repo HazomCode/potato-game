@@ -89,7 +89,7 @@
         "./games/potato-game/index.html": ["Golden Potato Chase", "Catch golden potatoes and stars while dodging knives and hot pans."],
         "./games/chess.html": ["Chess", "Full chess against an AI with move evaluation."],
         "./games/sudoku.html": ["Sudoku", "Puzzles with a guaranteed unique solution and hints that teach the idea."],
-        "./games/tower-defense/index.html": ["Tower Defense", "30 waves, 6 towers, bosses, then an endless mode."],
+        "./games/tower-defense/index.html": ["Tower Defense – Frontline", "6 battlefields, 9 towers and 30 waves of enemy convoys. Survive to unlock endless mode."],
         "./games/space-shooter.html": ["Space Shooter", "Varied enemies, homing missiles, and a boss every 5 waves."],
         "./games/pac-man.html": ["Pac-Man", "A neon maze and four ghosts, each with its own style."],
         "./games/connect-four.html": ["Connect 4", "Challenge the AI and dodge double traps."],

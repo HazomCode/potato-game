@@ -1,183 +1,154 @@
-import { W, H, CELL, COLS, ROWS, TOWERS, TOWER_KEYS } from "./config.js";
-import { S, diffKey, createState, canBuild, towerAt, upgradeCost } from "./state.js";
-import { audio, SND, isSoundOn, setSoundOn } from "./audio.js";
-import { Renderer } from "./renderer.js";
-import { bindEngineHooks, startWave, update, burst } from "./engine.js";
-import {
-  banner, buildDock, refreshAll, refreshHUD, refreshDock,
-  showOverlay, buildGuides, renderBestiaryPreviews,
-  openModal, closeModal, setModalTab, buildDifficultyRow
-} from "./ui.js";
+import { TOWERS, TOWER_KEYS } from "./config.js?v=front1";
+import { W, H, CELL, MAPS, map, SECTOR_WAVES } from "./maps.js?v=front1";
+import { S, diffKey, createState, towerAt, buildTower, place, savePlan, restorePlan } from "./state.js?v=front1";
+import { audio, SND, isSoundOn, setSoundOn } from "./audio.js?v=front1";
+import { Renderer } from "./renderer.js?v=front1";
+import { mapImage } from "./textures.js?v=front1";
+import { bindEngineHooks, startWave, update, burst } from "./engine.js?v=front1";
+import { $, banner, initUI, refreshAll, refreshHUD, refreshDock, showOverlay, selectWeapon } from "./ui.js?v=front1";
 
-const $ = (id) => document.getElementById(id);
 const cv = $("game");
 const renderer = new Renderer(cv);
 
-function reset(dk) {
-  createState(dk, S ? S.speed : 1);
+function reset(dk, resume = false) {
+  const speed = S?.speed || 1;
+  $("banner").classList.remove("show");
+  if (!resume || !restorePlan()) {
+    createState(dk, speed);
+    savePlan();
+  } else if (S.wave && !(S.won && !S.endless)) {
+    banner("رجعنا لآخر حفظ · الموجة " + (S.wave + 1));
+  }
+  $("overlay").close();
   renderer.clearDecals();
-  $("overlay").className = "";
-  $("pausedTag").style.display = "none";
-  $("pauseBtn").textContent = "⏸";
   refreshAll();
+  if (S.won && !S.endless) showOverlay(true, reset);
 }
 
 bindEngineHooks({
-  banner,
-  refreshAll,
-  refreshHUD,
-  refreshDock,
-  showOverlay: (won) => showOverlay(won, reset),
-  onDecal: (kind, x, y, size) => renderer.stampDecal(kind, x, y, size)
+  banner, refreshAll, refreshHUD, refreshDock,
+  showOverlay: won => showOverlay(won, reset),
+  onDecal: (...args) => renderer.stampDecal(...args)
 });
 
-/* ---- إدخال الخريطة (ماوس ولمس) ---- */
-function cellFromEvent(ev) {
-  const r = cv.getBoundingClientRect();
-  const x = ((ev.clientX - r.left) / r.width) * W;
-  const y = ((ev.clientY - r.top) / r.height) * H;
-  const c = Math.floor(x / CELL);
-  const row = Math.floor(y / CELL);
-  return c >= 0 && c < COLS && row >= 0 && row < ROWS ? { c, r: row } : null;
+// Make the hit target larger than the steel pad on touch screens.
+function platform(ev) {
+  const box = cv.getBoundingClientRect();
+  const x = (ev.clientX - box.left) / box.width * W;
+  const y = (ev.clientY - box.top) / box.height * H;
+  let best = null, distance = ev.pointerType === "touch" ? 41 : 32;
+  for (const [c, r] of map.pads) {
+    const d = Math.hypot(x - (c + 0.5) * CELL, y - (r + 0.5) * CELL);
+    if (d < distance) { best = { c, r }; distance = d; }
+  }
+  return best;
 }
 
-cv.addEventListener("pointermove", (ev) => {
-  if (ev.pointerType === "mouse") S.hover = cellFromEvent(ev);
+cv.addEventListener("pointermove", ev => {
+  if (ev.pointerType !== "mouse") return;
+  S.hover = platform(ev);
+  cv.style.cursor = S.hover ? "pointer" : "default";
 });
 cv.addEventListener("pointerleave", () => { S.hover = null; });
-
-cv.addEventListener("pointerdown", (ev) => {
+cv.addEventListener("pointerdown", ev => {
+  if (!ev.isPrimary || ev.button !== 0 || S.over) return;
   audio();
-  if (S.over) return;
-  const cell = cellFromEvent(ev);
-  if (!cell) return;
-
-  const existing = towerAt(cell.c, cell.r);
-  if (existing) {
-    S.selected = existing;
-    S.hover = null;
+  const pad = platform(ev);
+  if (!pad) {
+    if (S.selected) selectWeapon(S.shop);
+    else banner("ابني على المنصات اللي عليها علامة +", 1300);
+    return;
+  }
+  const { c, r } = pad;
+  const existing = towerAt(c, r);
+  S.hover = null;
+  if (existing && !S.moving) {
+    S.selected = S.selected === existing ? null : existing;
+    S.moving = false;
     refreshAll();
     return;
   }
-
-  if (!canBuild(cell.c, cell.r)) {
-    if (S.selected) {
-      S.selected = null;
-      refreshAll();
-    } else {
-      banner("مينفعش تبني هنا!");
+  if (S.moving && S.selected && !S.waveActive) {
+    if (existing) place(existing, S.selected.c, S.selected.r);
+    place(S.selected, c, r);
+    S.moving = false;
+    SND.build();
+  } else if (S.selected) {
+    selectWeapon(S.shop);
+    return;
+  } else {
+    const t = buildTower(S.shop, c, r);
+    if (!t) {
+      banner("محتاج " + (TOWERS[S.shop].cost - S.gold) + " ذهب كمان");
       SND.error();
+      return;
     }
-    return;
+    SND.build();
+    burst(t.x, t.y, TOWERS[t.type].color, 16);
   }
-
-  const d = TOWERS[S.shop];
-  if (S.gold < d.cost) {
-    banner(`الذهب مش كفاية لـ ${d.name}`);
-    SND.error();
-    return;
-  }
-
-  S.gold -= d.cost;
-  const t = {
-    type: S.shop, c: cell.c, r: cell.r,
-    x: (cell.c + 0.5) * CELL, y: (cell.r + 0.5) * CELL,
-    lvl: 1, cool: 0, ang: -Math.PI / 2, mode: "first",
-    invested: d.cost, recoil: 0, target: null
-  };
-  S.towers.push(t);
-  S.selected = t;
-  SND.build();
-  burst(t.x, t.y + 4, d.color, 18, 130);
+  savePlan();
   refreshAll();
 });
 
-/* ---- أزرار التحكم والنوافذ ---- */
-$("startBtn").onclick = () => { audio(); startWave(); };
-$("speedBtn").onclick = function () {
-  S.speed = (S.speed % 3) + 1;
-  this.textContent = `${S.speed}×`;
+$("startBtn").onclick = () => {
+  audio();
+  if (S.paused) { $("pauseBtn").click(); return; }
+  if (!S.waveActive && S.wave % SECTOR_WAVES === SECTOR_WAVES - 1) mapImage(MAPS[(S.sector + 1) % MAPS.length].id);
+  startWave();
 };
-$("pauseBtn").onclick = function () {
-  if (S.over) return;
+$("speedBtn").onclick = () => {
+  S.speed = S.speed % 3 + 1;
+  savePlan(); refreshHUD();
+};
+$("pauseBtn").onclick = $("pausedTag").onclick = () => {
   S.paused = !S.paused;
-  $("pausedTag").style.display = S.paused ? "block" : "none";
-  this.textContent = S.paused ? "▶" : "⏸";
+  refreshAll();
 };
-$("soundBtn").onclick = function () {
-  const next = !isSoundOn();
-  setSoundOn(next);
-  this.textContent = next ? "🔊" : "🔇";
-  this.classList.toggle("on", next);
-  if (next) { audio(); SND.coin(); }
+$("soundBtn").onclick = () => {
+  setSoundOn(!isSoundOn());
+  try { localStorage.setItem("frontline_sound", String(isSoundOn())); } catch {}
+  if (isSoundOn()) { audio(); SND.coin(); }
+  refreshAll();
 };
-$("infoBtn").onclick = () => openModal("settings");
-$("bestiaryBtn").onclick = () => openModal("bestiary");
-$("modalX").onclick = () => closeModal();
-$("modalClose").onclick = () => closeModal();
-$("restartBtn").onclick = () => { closeModal(); reset(diffKey); };
-$("modal").addEventListener("pointerdown", (ev) => {
-  if (ev.target === $("modal")) closeModal();
-});
-$("modal").querySelectorAll(".tab-btn").forEach((b) => {
-  b.onclick = () => setModalTab(b.dataset.tab);
-});
 
-/* ---- اختصارات الكيبورد ---- */
-document.addEventListener("keydown", (ev) => {
-  if (ev.key >= "1" && ev.key <= "6") {
-    S.shop = TOWER_KEYS[Number(ev.key) - 1];
-    S.selected = null;
-    refreshAll();
-  } else if (ev.code === "Space") {
-    ev.preventDefault();
-    audio();
-    startWave();
-  } else if (ev.key === "p" || ev.key === "P" || ev.key === "ح") {
-    $("pauseBtn").click();
-  } else if (ev.key === "f" || ev.key === "F" || ev.key === "ب") {
-    $("speedBtn").click();
-  } else if (ev.key === "Escape") {
-    S.selected = null;
-    closeModal();
-    refreshAll();
-  }
+document.addEventListener("keydown", ev => {
+  if (ev.repeat || ev.altKey || ev.ctrlKey || ev.metaKey || $("modal").open || $("overlay").open) return;
+  if (ev.key >= "1" && ev.key <= "9") selectWeapon(TOWER_KEYS[Number(ev.key) - 1]);
+  else if (ev.code === "Space") { ev.preventDefault(); $("startBtn").click(); }
+  else if (ev.code === "KeyP") $("pauseBtn").click();
+  else if (ev.code === "KeyF") $("speedBtn").click();
+  else if (ev.key === "Escape") selectWeapon(S.shop);
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && S.waveActive && !S.paused) $("pauseBtn").click();
 });
 
-/* ---- التشغيل ---- */
-buildDock(refreshAll);
-buildGuides();
-reset("normal");
-buildDifficultyRow(reset);
+try { setSoundOn(localStorage.getItem("frontline_sound") !== "false"); } catch {}
+initUI(reset);
+reset("normal", true);
 
-let last = performance.now();
-let uiT = 0;
-
+let last = performance.now(), uiTime = 0, lastDraw = 0;
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const dt = Math.min(0.075, (now - last) / 1000);
   last = now;
-
-  let scaled = dt * S.speed;
-  while (scaled > 0) {
-    const step = Math.min(0.033, scaled);
-    update(step);
-    scaled -= step;
-  }
-
-  renderer.draw(now, dt);
-  renderBestiaryPreviews(now);
-
-  uiT += dt;
-  if (uiT > 0.2) {
-    uiT = 0;
-    refreshHUD();
-    refreshDock();
-    const ub = $("upBtn");
-    if (ub && S.selected) {
-      ub.disabled = S.gold < (upgradeCost(S.selected) || Infinity);
+  if (!$("modal").open && !$("overlay").open) {
+    let scaled = dt * S.speed;
+    while (scaled > 0) {
+      const step = Math.min(1 / 40, scaled);
+      update(step);
+      scaled -= step;
+    }
+    if ((S.waveActive && !S.paused) || now - lastDraw >= 40) {
+      renderer.draw(now, Math.min(0.08, (now - lastDraw) / 1000));
+      lastDraw = now;
+    }
+    uiTime += dt;
+    if (uiTime > 0.14) {
+      uiTime = 0;
+      refreshHUD();
+      refreshDock();
     }
   }
   requestAnimationFrame(frame);
 }
-
 requestAnimationFrame(frame);

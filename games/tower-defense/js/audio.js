@@ -2,6 +2,8 @@ let AC = null;
 let lastShootSnd = 0;
 let lastArmorSnd = 0;
 let soundOn = true;
+let lastBoom = 0, lastZap = 0;
+const buffers = new Map();
 
 export function isSoundOn() { return soundOn; }
 
@@ -40,11 +42,14 @@ function tone(freq, dur, type = "sine", vol = 0.06, slideTo = null, delay = 0) {
 function noiseBurst(dur, vol = 0.04, lowpass = 900) {
   if (!soundOn || !audio()) return;
   const len = Math.max(1, Math.floor(AC.sampleRate * dur));
-  const buf = AC.createBuffer(1, len, AC.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  if (!buffers.has(len)) {
+    const buf = AC.createBuffer(1, len, AC.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    buffers.set(len, buf);
+  }
   const src = AC.createBufferSource();
-  src.buffer = buf;
+  src.buffer = buffers.get(len);
   const f = AC.createBiquadFilter();
   f.type = "lowpass";
   f.frequency.value = lowpass;
@@ -66,8 +71,17 @@ export const SND = {
       tone(520, 0.14, "sawtooth", 0.04, 110);
     } else if (type === "frost") {
       tone(1180 + Math.random() * 160, 0.08, "sine", 0.022, 680);
+    } else if (type === "rockets") {
+      noiseBurst(0.31, 0.068, 1700);
+      tone(160, 0.24, "triangle", 0.027, 780);
+    } else if (type === "flame") {
+      noiseBurst(0.21, 0.078, 880);
+    } else if (type === "cannon") {
+      noiseBurst(0.14, 0.07, 850);
+      tone(140, 0.16, "triangle", 0.065, 45);
     } else {
-      tone(760 + Math.random() * 200, 0.06, "triangle", 0.018, 290);
+      noiseBurst(0.055, 0.073, 2900);
+      tone(type === "flak" ? 310 : 230, 0.075, "triangle", 0.046, 62);
     }
   },
   armorClank() {
@@ -77,10 +91,14 @@ export const SND = {
     tone(980, 0.06, "square", 0.012, 420);
   },
   boom() {
+    if (performance.now() - lastBoom < 85) return;
+    lastBoom = performance.now();
     noiseBurst(0.28, 0.075, 540);
     tone(125, 0.24, "sawtooth", 0.05, 42);
   },
   zap() {
+    if (performance.now() - lastZap < 100) return;
+    lastZap = performance.now();
     tone(1320 + Math.random() * 220, 0.09, "sawtooth", 0.02, 260);
     noiseBurst(0.05, 0.02, 3400);
   },

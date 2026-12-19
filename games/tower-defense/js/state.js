@@ -1,21 +1,20 @@
 import {
-  COLS, ROWS, DIFFS, TOWERS, LVL_DMG, LVL_RANGE, LVL_RATE, LVL_INCOME,
-  UPGRADE_MULT, PATH_CELLS, DECOR_SET, waveComp
-} from "./config.js";
+  DIFFS, TOWERS, LVL_DMG, LVL_RANGE, LVL_RATE, LVL_INCOME,
+  UPGRADE_MULT, waveComp
+} from "./config.js?v=front1";
 
+import { map, center, setMap, sectorFor, TOTAL_WAVES } from "./maps.js?v=front1";
+
+const CHECKPOINT = "frontline_td_checkpoint_v1";
 const SAVE_KEY = "sadeem_td_best_v2";
 
 export let S = null;
 export let diffKey = "normal";
 
-export function setDiffKey(dk) {
-  if (DIFFS[dk]) diffKey = dk;
-}
-
 export function loadBest() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    return raw ? JSON.parse(raw) : { score: 0, wave: 0, diff: "" };
+    return (raw && JSON.parse(raw)) || { score: 0, wave: 0, diff: "" };
   } catch (_) {
     return { score: 0, wave: 0, diff: "" };
   }
@@ -39,6 +38,7 @@ export function createState(dk, prevSpeed = 1) {
   const d = DIFFS[diffKey];
   S = {
     gold: d.gold,
+    sector: 0, moving: false,
     lives: d.lives,
     wave: 0,
     score: 0,
@@ -69,6 +69,10 @@ export function createState(dk, prevSpeed = 1) {
     hover: null,
     stats: { kills: 0, leaked: 0, earned: 0, interest: 0, bosses: 0, perfect: 0 }
   };
+  setMap(0);
+  // Start with a working defence. Both guns count towards the starting budget.
+  buildTower("archer", 5, 4);
+  buildTower("cannon", 9, 3);
   return S;
 }
 
@@ -80,13 +84,76 @@ export function towerAt(c, r) {
 }
 
 export function canBuild(c, r) {
-  return (
-    c >= 0 && c < COLS &&
-    r >= 0 && r < ROWS &&
-    !PATH_CELLS[`${c},${r}`] &&
-    !DECOR_SET[`${c},${r}`] &&
-    !towerAt(c, r)
-  );
+  return map.pads.some(([x, y]) => c === x && r === y) && !towerAt(c, r);
+}
+
+export function place(t, c, r) {
+  Object.assign(t, { c, r, ...center([c, r]), target: null, jammed: false, recoil: 0 });
+}
+
+export function buildTower(type, c, r) {
+  const cost = TOWERS[type].cost;
+  if (cost > S.gold || !canBuild(c, r)) return;
+  const t = { type, lvl: 1, cool: 0, ang: Math.PI, mode: "first", invested: cost };
+  place(t, c, r);
+  S.towers.push(t);
+  S.gold -= cost;
+  return t;
+}
+
+// Reserve matching coordinates first, then move displaced towers to the nearest free platform.
+export function redeploy(index) {
+  S.sector = index;
+  setMap(index);
+  S.selected = S.hover = null;
+  S.moving = false;
+  S.projs = []; S.parts = []; S.bolts = []; S.beams = []; S.texts = [];
+  const available = map.pads.filter(([c, r]) => !towerAt(c, r));
+  for (const t of S.towers) {
+    if (map.pads.some(([c, r]) => t.c === c && t.r === r)) {
+      place(t, t.c, t.r);
+      continue;
+    }
+    const distance = ([c, r]) => (t.c - c) ** 2 + (t.r - r) ** 2;
+    available.sort((a, b) => distance(a) - distance(b));
+    place(t, ...available.shift());
+  }
+}
+
+// Persist only the planning phase. Refreshing during combat retries that wave.
+export function savePlan() {
+  if (S.waveActive || S.over) return;
+  const { gold, lives, wave, score, stats, cooldowns, endless, speed } = S;
+  const towers = S.towers.map(({ type, c, r, lvl, mode, invested }) =>
+    ({ type, c, r, lvl, mode, invested }));
+  try {
+    localStorage.setItem(CHECKPOINT, JSON.stringify({
+      diffKey, gold, lives, wave, score, stats, cooldowns, endless, speed, towers
+    }));
+  } catch {}
+}
+
+export function restorePlan() {
+  try {
+    const p = JSON.parse(localStorage.getItem(CHECKPOINT));
+    if (!p || !Object.hasOwn(DIFFS, p.diffKey) || !Number.isInteger(p.wave) || p.wave < 0 ||
+        p.wave > 10000 || p.lives < 1 || !Number.isFinite(p.gold) || ![1, 2, 3].includes(p.speed) ||
+        !p.stats || !p.cooldowns || !Array.isArray(p.towers)) return false;
+    createState(p.diffKey, p.speed);
+    S.towers = [];
+    S.won = p.wave >= TOTAL_WAVES;
+    S.sector = sectorFor(S.won && !p.endless ? TOTAL_WAVES : p.wave + 1);
+    setMap(S.sector);
+    for (const key of ["gold", "lives", "wave", "score", "stats", "cooldowns", "endless"]) S[key] = p[key];
+    for (const { type, c, r, lvl, mode, invested } of p.towers) {
+      if (!Object.hasOwn(TOWERS, type) || !canBuild(c, r) || ![1, 2, 3, 4].includes(lvl) ||
+          !Number.isFinite(invested) || !["first", "strong", "close"].includes(mode)) return false;
+      const t = { type, lvl, mode, invested, ang: Math.PI, cool: 0 };
+      place(t, c, r);
+      S.towers.push(t);
+    }
+    return true;
+  } catch { return false; }
 }
 
 export function statsFor(type, lvl) {

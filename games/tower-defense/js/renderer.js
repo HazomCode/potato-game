@@ -1,7 +1,8 @@
-import { W, H, CELL, DPR, TOWERS, seeded } from "./config.js";
-import { S, canBuild, statsFor, towerAt } from "./state.js";
-import { buildTerrainCanvas } from "./textures.js";
-import { drawPortal, drawCitadel, drawTower, drawEnemy, drawProjectile } from "./entities.js";
+import { DPR, TOWERS, seeded } from "./config.js?v=front1";
+import { W, H, CELL, map } from "./maps.js?v=front1";
+import { S, canBuild, statsFor } from "./state.js?v=front1";
+import { buildTerrainCanvas, terrainKey } from "./textures.js?v=front1";
+import { drawGates, drawTower, drawEnemy, drawProjectile, drawAura, drawFlame } from "./entities.js?v=front1";
 
 function rr(ctx, x, y, w, h, rad) {
   ctx.beginPath();
@@ -17,7 +18,8 @@ export class Renderer {
   constructor(canvas) {
     this.cv = canvas;
     this.ctx = canvas.getContext("2d");
-    this.terrain = buildTerrainCanvas();
+    canvas.width = W * DPR;
+    canvas.height = H * DPR;
 
     this.decalCv = document.createElement("canvas");
     this.decalCv.width = W * DPR;
@@ -65,7 +67,7 @@ export class Renderer {
       g.addColorStop(1, "rgba(0,0,0,0)");
       c.fillStyle = g;
       c.beginPath(); c.arc(x, y, size, 0, Math.PI * 2); c.fill();
-    } else if (kind === "ichor") {
+    } else if (kind === "debris") {
       c.fillStyle = "rgba(35,16,18,0.22)";
       c.beginPath(); c.ellipse(x, y, size * 0.6, size * 0.45, Math.random() * 3, 0, Math.PI * 2); c.fill();
     }
@@ -82,40 +84,38 @@ export class Renderer {
     }
 
     /* 1. الخريطة المخبوزة مسبقًا + آثار الانفجارات الدائمة */
+    const key = terrainKey();
+    if (this.key !== key) {
+      if (map !== this.map) {
+        this.clearDecals();
+        this.map = map;
+      }
+      this.terrain = buildTerrainCanvas();
+      this.key = key;
+    }
     ctx.drawImage(this.terrain, 0, 0, W, H);
     ctx.drawImage(this.decalCv, 0, 0, W, H);
 
-    /* 2. بوابة الوحوش وبلّورة القلعة */
-    drawPortal(ctx, now);
-    drawCitadel(ctx, now);
-
-    /* 3. شبح معاينة البناء */
-    if (S.hover && !S.over) {
+    drawGates(ctx, now);
+    if (S.hover && (!S.selected || S.moving) && !S.over && canBuild(S.hover.c, S.hover.r)) {
       const { c, r } = S.hover;
-      const x = (c + 0.5) * CELL;
-      const y = (r + 0.5) * CELL;
-      if (!towerAt(c, r)) {
-        const ok = canBuild(c, r) && S.gold >= TOWERS[S.shop].cost;
-        const st = statsFor(S.shop, 1);
-        if (st.range) {
-          ctx.fillStyle = ok ? "rgba(45,212,191,0.10)" : "rgba(251,113,133,0.10)";
-          ctx.strokeStyle = ok ? "rgba(45,212,191,0.68)" : "rgba(251,113,133,0.68)";
-          ctx.lineWidth = 1.6;
-          ctx.setLineDash([6, 6]);
-          ctx.beginPath(); ctx.arc(x, y, st.range, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.setLineDash([]);
-        }
-        ctx.fillStyle = ok ? "rgba(250,204,21,0.18)" : "rgba(251,113,133,0.24)";
-        rr(ctx, c * CELL + 3, r * CELL + 3, CELL - 6, CELL - 6, 9);
-        ctx.fill();
-        if (canBuild(c, r)) {
-          drawTower(ctx, { type: S.shop, c, r, x, y, lvl: 1, ang: -Math.PI / 2, recoil: 0 }, now, true, false);
-        }
+      const x = (c + 0.5) * CELL, y = (r + 0.5) * CELL;
+      const type = S.moving ? S.selected.type : S.shop;
+      const ok = S.moving || S.gold >= TOWERS[type].cost;
+      const st = statsFor(type, S.moving ? S.selected.lvl : 1);
+      if (st.range) {
+        ctx.fillStyle = ok ? "#2dd4bf30" : "#fb718541";
+        ctx.strokeStyle = ok ? "#baffff" : "#ff4848";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath(); ctx.arc(x, y, st.range, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.setLineDash([]);
       }
+      if (ok) drawTower(ctx, { type, x, y, lvl: 1, ang: Math.PI, recoil: 0 }, now, true);
     }
 
     /* 4. تحديد البرج المختار */
-    if (S.selected) {
+    if (S.selected && !S.moving) {
       const sst = statsFor(S.selected.type, S.selected.lvl);
       if (sst.range) {
         ctx.fillStyle = "rgba(250,204,21,0.08)";
@@ -132,20 +132,15 @@ export class Renderer {
       ctx.stroke();
     }
 
-    /* 5. ترتيب العمق (Y-sorting) للأبراج والأعداء */
     const frozen = S.freezeT > 0;
-    const drawables = [];
-    S.towers.forEach((t) => {
-      drawables.push({ y: t.y, f: () => drawTower(ctx, t, now, false, S.overdriveT > 0) });
-    });
-    S.enemies.forEach((e) => {
-      drawables.push({ y: e.y + (e.def.flying ? 120 : 0), f: () => drawEnemy(ctx, e, now, { frozen }) });
-    });
-    drawables.sort((a, b) => a.y - b.y);
-    for (let i = 0; i < drawables.length; i++) drawables[i].f();
+    if (!frozen) for (const e of S.enemies) drawAura(ctx, e, now);
+    for (const t of S.towers) drawTower(ctx, t, now, false, S.overdriveT > 0);
+    for (const e of S.enemies) if (!e.def.flying) drawEnemy(ctx, e, now);
+    for (const e of S.enemies) if (e.def.flying) drawEnemy(ctx, e, now);
 
     /* 6. أشعة القناص + صواعق البرق المتفرعة */
     S.beams.forEach((b) => {
+      if (b.flame) return drawFlame(ctx, b);
       ctx.save();
       ctx.globalAlpha = Math.max(0, b.ttl / b.max);
       ctx.strokeStyle = "rgba(250,204,21,0.45)";
@@ -188,11 +183,13 @@ export class Renderer {
       ctx.restore();
     });
 
-    /* 8. غبار/يراع جوي متطاير لإحساس العمق */
+    /* 8. غبار الميدان والثلج */
     if (!S.paused) {
       this.motes.forEach((m) => {
         m.x += m.vx * dt;
         m.y += m.vy * dt;
+        if (map.id === "ice") m.y -= m.vy * dt * 3;
+        if (m.y > H + 9) m.y = -8;
         if (m.y < -10) { m.y = H + 8; m.x = Math.random() * W; }
         if (m.x < -10) m.x = W + 8;
         if (m.x > W + 10) m.x = -8;
@@ -200,12 +197,12 @@ export class Renderer {
     }
     this.motes.forEach((m) => {
       const a = m.a * (0.65 + 0.35 * Math.sin(now / 700 + m.x));
-      ctx.fillStyle = `rgba(${m.hue},${a.toFixed(3)})`;
+      ctx.fillStyle = `rgba(${map.id === "ice" ? "255,255,255" : m.hue},${a.toFixed(3)})`;
       ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
     });
 
     /* 9. أرقام الذهب العائمة */
-    ctx.font = "800 15px Changa, Tajawal, sans-serif";
+    ctx.font = "bold 16px Arial, sans-serif";
     ctx.textAlign = "center";
     S.texts.forEach((t) => {
       ctx.globalAlpha = Math.min(1, t.ttl / 0.35);

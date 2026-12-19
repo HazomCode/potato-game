@@ -1,17 +1,14 @@
-import {
-  CELL, TOTAL_WAVES, DIFFS, TOWERS, TOWER_KEYS, ENEMIES, ENEMY_KEYS, ABILITIES, icon
-} from "./config.js";
-import { S, diffKey, statsFor, upgradeCost, interestNow, nextWavePreview, fmt, loadBest } from "./state.js";
-import { SND, audio } from "./audio.js";
-import { burst, useAbility } from "./engine.js";
-import { drawEnemy } from "./entities.js";
+import { DIFFS, TOWERS, TOWER_KEYS, ENEMIES, ENEMY_KEYS, ABILITIES } from "./config.js?v=front1";
+import { CELL, W, H, TOTAL_WAVES, SECTOR_WAVES, MAPS, map, center } from "./maps.js?v=front1";
+import { S, diffKey, statsFor, upgradeCost, interestNow, nextWavePreview, fmt, loadBest, savePlan } from "./state.js?v=front1";
+import { SND, audio, isSoundOn } from "./audio.js?v=front1";
+import { burst, useAbility, continueEndless } from "./engine.js?v=front1";
+import { icon, picture } from "./icons.js?v=front1";
 
-const $ = (id) => document.getElementById(id);
+export const $ = id => document.getElementById(id);
+let bannerTimer, previewKey;
 
-let bannerTimer = null;
-let bestiaryCanvases = [];
-
-export function banner(html, ms = 2500) {
+export function banner(html, ms = 2300) {
   const b = $("banner");
   b.innerHTML = html;
   b.classList.add("show");
@@ -19,287 +16,246 @@ export function banner(html, ms = 2500) {
   bannerTimer = setTimeout(() => b.classList.remove("show"), ms);
 }
 
-export function refreshHUD() {
-  $("hGold").textContent = fmt(S.gold);
-  $("hInterest").textContent = fmt(interestNow());
-  $("hLives").textContent = S.lives;
-  $("hWave").textContent = S.wave + (S.endless ? " ∞" : `/${TOTAL_WAVES}`);
+function label(id, value) {
+  if ($(id).textContent !== String(value)) $(id).textContent = value;
+}
 
-  const btn = $("startBtn");
-  const pv = $("wavePreview");
-  if (S.over || (S.won && !S.endless)) {
-    btn.disabled = true;
-    btn.textContent = S.over ? "انتهت" : "فزت!";
-    pv.innerHTML = "";
-  } else if (S.waveActive) {
-    btn.disabled = true;
-    btn.textContent = `باقي ${S.queue.length + S.enemies.length}`;
-    pv.innerHTML = "";
-  } else {
-    btn.disabled = false;
-    btn.textContent = `▶ الموجة ${S.wave + 1}`;
-    const entries = nextWavePreview();
-    pv.innerHTML = entries
-      .map(([k, cnt]) => {
-        const d = ENEMIES[k];
-        return `<span class="wp-chip${d.boss ? " boss" : ""}"><i class="wp-dot" style="background:${d.color}"></i>${cnt}× ${d.name.split(" ")[0]}</span>`;
-      })
-      .join("");
+export function refreshHUD() {
+  const n = S.wave + (S.waveActive || S.over || (S.won && !S.endless) ? 0 : 1);
+  label("hGold", fmt(S.gold));
+  label("hInterest", "+" + fmt(interestNow()));
+  label("hLives", S.lives);
+  label("hWave", n + (S.endless ? " / ∞" : " / " + TOTAL_WAVES));
+  label("hScore", fmt(S.score));
+  label("mapName", map.name);
+  label("speedBtn", S.speed + "×");
+  const key = [S.sector, n, S.waveActive, S.paused, S.over, S.endless].join("/");
+  if (previewKey !== key) {
+    previewKey = key;
+    $("route").innerHTML = MAPS.map((m, i) => `<i class="${i <= S.sector ? "lit" : ""}"></i>`).join("");
+    $("mapBtn").ariaLabel = `${map.name}، الخريطة ${S.sector + 1} من ${MAPS.length}، اعرض الحملة`;
+    $("startBtn").disabled = S.waveActive && !S.paused;
+    $("startBtn").innerHTML = S.paused ? icon("play") + "كمّل اللعب" :
+      S.waveActive ? '<span id="remaining"></span>' : icon("play") + "ابدأ الموجة " + n;
+    const list = S.waveActive ? [] : nextWavePreview();
+    $("wavePreview").classList.remove("boss");
+    $("wavePreview").innerHTML = S.waveActive
+      ? '<strong>تقدّم الموجة</strong><progress id="progress" max="1" value="0"></progress>'
+      : '<strong>القادم</strong><span class="group">' + list.map(([k, count]) =>
+          `<span class="chip" title="${ENEMIES[k].name} × ${count}">${picture(ENEMIES[k].sprite)}${count}</span>`
+        ).join("") + '</span>';
+  }
+  if (S.waveActive) {
+    const boss = S.enemies.find(e => !e.dead && e.def.boss);
+    const title = $("wavePreview").firstElementChild;
+    const message = boss ? boss.def.name + " " + Math.ceil(100 * boss.hp / boss.maxHp) + "٪" : "تقدّم الموجة";
+    if (title.textContent !== message) title.textContent = message;
+    $("wavePreview").classList.toggle("boss", Boolean(boss));
+    const remaining = S.queue.length + S.enemies.filter(e => !e.dead).length;
+    if ($("remaining")) label("remaining", `باقي ${remaining}`);
+    $("progress").value = boss ? boss.hp / boss.maxHp : Math.max(0, 1 - remaining / S.waveSize);
   }
 }
 
-export function buildDock(onChange) {
-  const dock = $("dock");
-  const towersHtml = TOWER_KEYS.map((k, i) => {
+export function selectWeapon(key) {
+  S.shop = key;
+  S.selected = null;
+  S.moving = false;
+  refreshAll();
+}
+
+function buildDock() {
+  $("dock").innerHTML = TOWER_KEYS.map((k, i) => {
     const d = TOWERS[k];
-    return (
-      `<button type="button" class="t-btn" data-type="${k}" title="${d.special}">` +
-      `<span class="hot">${i + 1}</span>` +
-      `<span class="ico" style="background:${d.dark}">${icon(k, d.color)}</span>` +
-      `<span class="nm">${d.short}</span>` +
-      `<span class="cost">${d.cost}◆</span>` +
-      `</button>`
-    );
+    return `<button class="weapon" data-type="${k}" title="${d.special}" style="--accent:${d.color}">
+      <span class="hot">${i + 1}</span>${picture(d.sprite)}
+      <span class="name">${d.short}</span><span class="cost">${icon("coin")}${d.cost}</span>
+    </button>`;
   }).join("");
-
-  const absHtml = Object.keys(ABILITIES).map((k) => {
-    const a = ABILITIES[k];
-    return (
-      `<button type="button" class="ab-btn" data-ab="${k}" title="${a.fullName}: ${a.desc}">` +
-      `${icon(k, a.color)}<span>${a.name}</span><span class="cd"></span></button>`
-    );
-  }).join("");
-
-  dock.innerHTML = towersHtml + '<span class="dock-sep"></span>' + absHtml;
-
-  dock.querySelectorAll(".t-btn").forEach((b) => {
-    b.onclick = () => {
-      S.shop = b.dataset.type;
-      S.selected = null;
-      audio();
-      onChange();
-    };
+  $("dock").querySelectorAll("button").forEach(b => {
+    b.onclick = () => { audio(); selectWeapon(b.dataset.type); };
   });
-  dock.querySelectorAll(".ab-btn").forEach((b) => {
+  $("abilities").innerHTML = Object.entries(ABILITIES).map(([key, a]) =>
+    `<button data-ab="${key}" title="${a.desc}" style="--accent:${a.color}">
+      ${icon(key)}<span>${a.name}</span><b></b></button>`).join("");
+  for (const b of $("abilities").children) {
     b.onclick = () => {
       audio();
+      if (!S.waveActive || S.paused) return banner(ABILITIES[b.dataset.ab].desc + " أثناء القتال");
       useAbility(b.dataset.ab);
     };
-  });
+  }
 }
 
 export function refreshDock() {
-  const dock = $("dock");
-  dock.querySelectorAll(".t-btn").forEach((b) => {
-    b.classList.toggle("sel", b.dataset.type === S.shop && !S.selected);
+  for (const b of $("dock").children) {
     b.classList.toggle("cant", S.gold < TOWERS[b.dataset.type].cost);
-  });
-  dock.querySelectorAll(".ab-btn").forEach((b) => {
+  }
+  for (const b of $("abilities").children) {
     const cd = S.cooldowns[b.dataset.ab];
-    b.classList.toggle("cooling", cd > 0);
-    b.querySelector(".cd").textContent = cd > 0 ? Math.ceil(cd) : "";
-  });
+    b.disabled = cd > 0;
+    const timer = cd > 0 ? String(Math.ceil(cd)) : "";
+    if (b.lastElementChild.textContent !== timer) b.lastElementChild.textContent = timer;
+  }
+  if (S.selected && $("upBtn")) $("upBtn").disabled = S.gold < (upgradeCost(S.selected) || Infinity);
 }
 
-export function refreshSelected() {
-  const p = $("selCard");
+function selectedCard() {
   const t = S.selected;
-  if (!t) {
-    p.classList.remove("show");
-    return;
-  }
-  p.classList.add("show");
-  const d = TOWERS[t.type];
-  const st = statsFor(t.type, t.lvl);
+  const card = $("selCard");
+  $("shop").hidden = Boolean(t);
+  card.hidden = !t;
+  if (!t) { card.replaceChildren(); return; }
+  const d = TOWERS[t.type], st = statsFor(t.type, t.lvl);
   const next = t.lvl < 4 ? statsFor(t.type, t.lvl + 1) : null;
   const cost = upgradeCost(t);
-
-  const statsHtml = d.income
-    ? `<div><b>+${st.income}${next ? ` <span class="up">→${next.income}</span>` : ""}</b><span>دهب/موجة</span></div>` +
-      `<div><b>${t.invested}</b><span>مدفوع</span></div>` +
-      `<div><b>${t.lvl}/4</b><span>مستوى</span></div>`
-    : `<div><b>${st.dmg}${next ? ` <span class="up">→${next.dmg}</span>` : ""}</b><span>ضرر</span></div>` +
-      `<div><b>${(st.range / CELL).toFixed(1)}</b><span>مدى</span></div>` +
-      `<div><b>${st.rate}/ث</b><span>سرعة</span></div>`;
-
   const modes = [["first", "الأول"], ["strong", "الأقوى"], ["close", "الأقرب"]];
-  p.innerHTML =
-    `<div class="sel-top">` +
-      `<span class="ico" style="background:${d.dark}">${icon(t.type, d.color)}</span>` +
-      `<div><div class="nm">${d.name}</div>` +
-      `<div class="sel-sub">${d.special.split(".")[0]}</div>` +
-      `<div class="pips">${[1, 2, 3, 4].map((i) => `<i class="${i <= t.lvl ? "on" : ""}"></i>`).join("")}</div></div>` +
-      `<button type="button" class="sel-close" id="selClose">✕</button>` +
-    `</div>` +
-    `<div class="sel-stats">${statsHtml}</div>` +
-    (d.income
-      ? ""
-      : `<div class="modes" id="modeSeg">${modes.map(([m, label]) => `<button type="button" data-mode="${m}" class="${t.mode === m ? "on" : ""}">${label}</button>`).join("")}</div>`) +
-    `<div class="sel-btns">` +
-      (cost
-        ? `<button type="button" class="up-btn" id="upBtn" ${S.gold < cost ? "disabled" : ""}>طوّر ${cost} ◆</button>`
-        : `<button type="button" class="up-btn" disabled>أقصى مستوى</button>`) +
-      `<button type="button" class="sell-btn" id="sellBtn">بيع +${Math.floor(t.invested * 0.7)}</button>` +
-    `</div>`;
-
-  $("selClose").onclick = () => { S.selected = null; refreshAll(); };
-  const seg = $("modeSeg");
-  if (seg) {
-    Array.from(seg.children).forEach((b) => {
-      b.onclick = () => { t.mode = b.dataset.mode; refreshSelected(); };
-    });
-  }
-  const up = $("upBtn");
-  if (up) {
-    up.onclick = () => {
-      const c2 = upgradeCost(t);
-      if (!c2 || S.gold < c2) return;
-      S.gold -= c2;
-      t.invested += c2;
-      t.lvl++;
-      SND.upgrade();
-      burst(t.x, t.y - 12, "#fde047", 20, 145);
-      refreshAll();
-    };
-  }
+  const stat = (title, value) => `<div>${title}<b dir="ltr">${value}</b></div>`;
+  const progress = key => st[key] + (next ? " → " + next[key] : "");
+  card.innerHTML = `
+    <div class="section-head">
+      <h2>${d.name}</h2>
+      <button id="selClose" class="close" aria-label="الرجوع للترسانة">${icon("close")}</button>
+    </div>
+    <div class="inspect">${picture(d.sprite)}<div><strong>المستوى <b dir="ltr">${t.lvl} / 4</b></strong><p>${d.special}</p></div></div>
+    <div class="values">${d.income ? stat("دخل الموجة", progress("income")) + stat("التكلفة", t.invested)
+      : stat("الضرر", progress("dmg")) + stat("المدى", (st.range / CELL).toFixed(1)) + stat("طلقة / ث", st.rate)}</div>
+    ${d.income ? "" : `<div class="modes">${modes.map(([m, title]) =>
+      `<button data-mode="${m}" class="${t.mode === m ? "on" : ""}">${title}</button>`).join("")}</div>`}
+    <button id="upBtn" class="primary-btn" ${!cost || cost > S.gold ? "disabled" : ""}>
+      ${cost ? "تطوير " + cost + " " + icon("coin") : "أقصى مستوى"}</button>
+    <div class="actions">
+      ${S.waveActive ? "" : `<button id="moveBtn">${icon("move")} ${S.moving ? "إلغاء النقل" : "نقل"}</button>`}
+      <button id="sellBtn">بيع +${Math.floor(t.invested * 0.7)}</button>
+    </div>`;
+  $("selClose").onclick = () => selectWeapon(S.shop);
+  card.querySelectorAll("[data-mode]").forEach(b => {
+    b.onclick = () => { t.mode = b.dataset.mode; savePlan(); selectedCard(); };
+  });
+  $("upBtn").onclick = () => {
+    if (!cost || cost > S.gold) return;
+    S.gold -= cost; t.invested += cost; t.lvl++;
+    SND.upgrade(); burst(t.x, t.y - 10, "#ffe28d", 18);
+    savePlan(); refreshAll();
+  };
   $("sellBtn").onclick = () => {
     S.gold += Math.floor(t.invested * 0.7);
-    S.towers = S.towers.filter((o) => o !== t);
-    S.selected = null;
-    SND.coin();
-    refreshAll();
+    S.towers.splice(S.towers.indexOf(t), 1);
+    SND.coin(); savePlan(); selectWeapon(S.shop);
   };
+  if ($("moveBtn")) $("moveBtn").onclick = () => { S.moving = !S.moving; refreshAll(); };
 }
 
 export function refreshAll() {
   refreshHUD();
+  selectedCard();
+  for (const b of $("dock").children) b.setAttribute("aria-pressed", String(b.dataset.type === S.shop));
+  $("pausedTag").hidden = !S.paused;
+  $("pauseBtn").innerHTML = icon(S.paused ? "play" : "pause");
+  $("pauseBtn").ariaLabel = S.paused ? "كمّل اللعب" : "إيقاف مؤقت";
+  $("pauseBtn").title = $("pauseBtn").ariaLabel + " (P)";
+  $("soundBtn").innerHTML = icon(isSoundOn() ? "sound" : "mute");
+  $("soundBtn").setAttribute("aria-pressed", String(isSoundOn()));
+  const d = TOWERS[S.shop];
+  $("hint").innerHTML = S.moving ? "اختار منصة فاضية أو برج لتبديل المكان" :
+    S.selected ? "" : S.waveActive ? "" :
+    `<b>${d.name}</b> <span></span> اضغط على علامة <em>+</em> للبناء`;
   refreshDock();
-  refreshSelected();
-  refreshBestLine();
 }
 
-export function refreshBestLine() {
-  const b = loadBest();
-  const el = $("bestLine");
-  if (b.score > 0) {
-    el.textContent = `أعلى رقم مسجّل: ${fmt(b.score)} نقطة · موجة ${b.wave}${b.diff ? ` (${b.diff})` : ""}`;
-    el.classList.add("show");
-  } else {
-    el.classList.remove("show");
-  }
-}
-
-export function showOverlay(won, onRestart) {
+export function showOverlay(won, reset) {
   const o = $("overlay");
-  o.innerHTML =
-    `<div class="m-card">` +
-      `<h2>${won ? "🏆 سَديم انتصرت!" : "💔 المدينة وقعت"}</h2>` +
-      `<p>${won ? "عدّيت الـ30 موجة كلهم! تكمل في اللانهائي؟" : `وصلت للموجة ${S.wave} على صعوبة ${DIFFS[diffKey].name}`}</p>` +
-      `<div class="m-stats">` +
-        `<div><b>${fmt(S.score)}</b><span>النقاط</span></div>` +
-        `<div><b>${fmt(S.stats.kills)}</b><span>قتل</span></div>` +
-        `<div><b>${S.stats.perfect}</b><span>موجة نظيفة</span></div>` +
-      `</div>` +
-      (won ? '<button type="button" class="primary-btn" id="endlessBtn">كمّل لانهائي ∞</button>' : "") +
-      `<button type="button" class="${won ? "secondary-btn" : "primary-btn"}" id="againBtn">العب من الأول</button>` +
-    `</div>`;
-  o.className = "show";
-  $("againBtn").onclick = () => onRestart(diffKey);
-  const eb = $("endlessBtn");
-  if (eb) eb.onclick = () => { S.endless = true; o.className = ""; refreshAll(); };
+  o.innerHTML = `<div class="result">
+    ${picture(won ? 9 : 10)}
+    <h2>${won ? "انتصار! أمّنت الجبهات الست" : "القاعدة سقطت"}</h2>
+    <p>الموجة ${S.wave} · ${DIFFS[diffKey].name}</p>
+    <div class="values"><div>النقاط<b>${fmt(S.score)}</b></div>
+    <div>الأعداء المدمّرة<b>${S.stats.kills}</b></div><div>موجات مثالية<b>${S.stats.perfect}</b></div></div>
+    <button class="primary-btn" id="continueBtn">${won ? "كمّل في الوضع اللانهائي" : "أعد المحاولة من آخر حفظ"}</button>
+    <button class="secondary-btn" id="againBtn">العب من الأول</button>
+    <a href="../../index.html">الرجوع للألعاب</a></div>`;
+  $("againBtn").onclick = () => reset(diffKey);
+  $("continueBtn").onclick = () => {
+    o.close();
+    if (won) continueEndless();
+    else reset(diffKey, true);
+  };
+  o.showModal();
 }
 
-export function buildGuides() {
-  const bg = $("bestiaryGrid");
-  bestiaryCanvases = [];
-  bg.innerHTML = ENEMY_KEYS.map((k) => {
+function guideItem(d, stats, desc, tag = "") {
+  return `<div class="entry">${picture(d.sprite)}<div>
+    <strong>${d.name}</strong> <small>${tag}</small><div class="data">${stats}</div>
+    <p>${desc}</p></div></div>`;
+}
+
+function buildGuides() {
+  $("bestiaryGrid").innerHTML = ENEMY_KEYS.map(k => {
     const d = ENEMIES[k];
-    return (
-      `<div class="b-item">` +
-        `<canvas class="b-cv" width="112" height="112" data-ek="${k}"></canvas>` +
-        `<div class="b-meta">` +
-          `<div class="b-name">${d.name} <span class="b-tag">${d.tag}</span></div>` +
-          `<div class="b-stats">❤ ${d.hp} · ⚡ ${d.speed} · ◆ ${d.reward} · موجة ${d.from}+</div>` +
-          `<div class="b-desc">${d.trait}</div>` +
-        `</div>` +
-      `</div>`
-    );
+    return guideItem(d, `صحة ${d.hp} · سرعة ${d.speed} · موجة ${d.from}`, d.trait, d.tag);
   }).join("");
-
-  bg.querySelectorAll("canvas.b-cv").forEach((cv) => {
-    bestiaryCanvases.push({
-      cv, ctx: cv.getContext("2d"), key: cv.dataset.ek
-    });
-  });
-
-  $("towerGuide").innerHTML = TOWER_KEYS.map((k) => {
+  $("towerGuide").innerHTML = TOWER_KEYS.map(k => {
     const d = TOWERS[k];
-    const info = d.income
-      ? `دخل: +${d.income}/موجة · تكلفة: ${d.cost}◆`
-      : `ضرر: ${d.dmg} · مدى: ${(d.range / CELL).toFixed(1)} · ${d.air ? "بري/جوي" : "بري فقط"} · ${d.cost}◆`;
-    return (
-      `<div class="tg-item">` +
-        `<span class="tg-ico" style="background:${d.dark}">${icon(k, d.color)}</span>` +
-        `<div class="b-meta">` +
-          `<div class="b-name">${d.name}</div>` +
-          `<div class="b-stats">${info}</div>` +
-          `<div class="b-desc">${d.special}</div>` +
-        `</div>` +
-      `</div>`
-    );
-  }).join("");
+    const stats = d.income ? "دخل " + d.income + " في الموجة" : `ضرر ${d.dmg} · مدى ${(d.range / CELL).toFixed(1)} · ${d.airOnly ? "جوي" : d.air ? "بري وجوي" : "بري"}`;
+    return guideItem(d, stats, d.special, d.cost + " ◆");
+  }).join("") + Object.entries(ABILITIES).map(([key, d]) =>
+    `<div class="entry"><i style="color:${d.color}">${icon(key)}</i><div><strong>${d.name}</strong>
+    <div class="data">تجهيز ${d.cd} ثانية</div><p>${d.desc}</p></div></div>`).join("");
 }
 
-export function renderBestiaryPreviews(now) {
-  if (!$("modal").classList.contains("show")) return;
-  bestiaryCanvases.forEach(({ ctx, key }) => {
-    ctx.setTransform(2, 0, 0, 2, 0, 0);
-    ctx.clearRect(0, 0, 56, 56);
-    const d = ENEMIES[key];
-    ctx.save();
-    ctx.translate(28, key === "boss" ? 33 : 29);
-    const scale = key === "boss" ? 0.68 : 1.0;
-    ctx.scale(scale, scale);
-    drawEnemy(
-      ctx,
-      { type: key, def: d, hp: d.hp, maxHp: d.hp, x: 0, y: 0, ang: 0, wob: 0.4, flash: 0, slowT: 0 },
-      now,
-      { preview: true }
-    );
-    ctx.restore();
-  });
+function routePreview(m) {
+  const points = m.route.map(center);
+  const coords = points.map(p => p.x + "," + p.y).join(" ");
+  const dots = m.pads.map(center).map(p =>
+    `<circle cx="${p.x}" cy="${p.y}" r="14" fill="#f7e8c6" stroke="#2e322f" stroke-width="6"/>`).join("");
+  return `<div class="route-preview">
+    <img src="art/${m.id}.webp" alt="">
+    <svg viewBox="0 0 ${W} ${H}" stroke-linejoin="round" fill="none" aria-hidden="true">
+      <polyline points="${coords}" stroke="#2b241dee" stroke-width="50"/>
+      <polyline points="${coords}" stroke="${m.road}" stroke-width="40"/>
+      <polyline points="${coords}" stroke="#fce7a8" stroke-width="6" stroke-dasharray="18 14"/>
+      ${dots}
+      <circle cx="${points[0].x}" cy="${points[0].y}" r="26" fill="#f23c28" stroke="#fff" stroke-width="5"/>
+      <circle cx="${points.at(-1).x}" cy="${points.at(-1).y}" r="26" fill="#1783f6" stroke="#fff" stroke-width="5"/>
+    </svg>
+  </div>`;
 }
 
 export function openModal(tab = "settings") {
-  $("modal").classList.add("show");
-  setModalTab(tab);
+  const best = loadBest();
+  $("bestLine").textContent = `أعلى نتيجة  •  ${fmt(best.score)} نقطة  •  الموجة ${best.wave}${best.diff ? "  •  " + best.diff : ""}`;
+  $("mapsGuide").innerHTML = MAPS.map((m, i) =>
+    `<div class="location ${S.sector === i ? "here" : ""}">
+    ${routePreview(m)}<div><strong>${i + 1} · ${m.name}</strong>
+    <p>${i === S.sector ? "الموقع الحالي" : "الموجات"} <b dir="ltr">${i * SECTOR_WAVES + 1} – ${(i + 1) * SECTOR_WAVES}</b></p></div></div>`).join("");
+  for (const b of $("diffRow").children) b.classList.toggle("on", b.dataset.diff === diffKey);
+  setTab(tab);
+  $("modal").showModal();
 }
 
-export function closeModal() {
-  $("modal").classList.remove("show");
+function setTab(tab) {
+  document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  document.querySelectorAll("[data-panel]").forEach(p => { p.hidden = p.dataset.panel !== tab; });
+  $("modal").scrollTop = 0;
 }
 
-export function setModalTab(tab) {
-  $("modal").querySelectorAll(".tab-btn").forEach((b) => {
-    b.classList.toggle("on", b.dataset.tab === tab);
-  });
-  $("modal").querySelectorAll(".tab-panel").forEach((p) => {
-    p.classList.toggle("show", p.dataset.panel === tab);
-  });
-}
-
-export function buildDifficultyRow(onPick) {
-  const row = $("diffRow");
-  row.innerHTML = Object.keys(DIFFS).map((k) => `<button type="button" data-diff="${k}">${DIFFS[k].name}</button>`).join("");
-  const sync = () => {
-    Array.from(row.children).forEach((b) => b.classList.toggle("on", b.dataset.diff === diffKey));
+export function initUI(reset) {
+  document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML = icon(el.dataset.icon); });
+  buildDock();
+  buildGuides();
+  $("mapBtn").onclick = () => openModal("maps");
+  $("guideBtn").onclick = () => openModal("towers");
+  $("wavePreview").onclick = () => openModal("bestiary");
+  $("infoBtn").onclick = () => openModal();
+  $("modalX").onclick = $("modalClose").onclick = () => $("modal").close();
+  $("overlay").oncancel = e => e.preventDefault();
+  document.querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => setTab(b.dataset.tab); });
+  const restart = dk => {
+    if (!confirm("تبدأ جولة جديدة على " + DIFFS[dk].name + "؟ ده هيمسح تقدّم الجولة الحالية.")) return;
+    $("modal").close();
+    reset(dk);
   };
-  Array.from(row.children).forEach((b) => {
-    b.onclick = () => {
-      onPick(b.dataset.diff);
-      sync();
-      closeModal();
-    };
-  });
-  sync();
+  $("restartBtn").onclick = () => restart(diffKey);
+  $("diffRow").innerHTML = Object.keys(DIFFS).map(k => `<button data-diff="${k}">${DIFFS[k].name}</button>`).join("");
+  for (const b of $("diffRow").children) b.onclick = () => { if (b.dataset.diff !== diffKey) restart(b.dataset.diff); };
 }
