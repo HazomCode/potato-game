@@ -9,7 +9,8 @@ import {loadSurfaces,applySurfaces,loadTerrain} from "./surfaces.js?v=patrol-202
 import {parseOptimizedModel,V1_VERSION} from "./v1-loader.js?v=patrol-20261219";
 import {prepareGlbMap,installGlbMap} from "./map-v1.js?v=patrol-20261219";
 
-import {disposeMaterials,bakeGeometry} from "./model-assets.js?v=patrol-20261219";
+import {rigSoldier} from "./npc-rig.js?v=npc1";
+import {disposeMaterials} from "./model-assets.js?v=patrol-20261219";
 export {V1_VERSION};
 const legacyShared=new Set(["m4","ak","drum","tt","operator"]);
 const files=new Map(), bank={};
@@ -141,25 +142,6 @@ function lazyViewModel(spec,fallback){
   return group;
 }
 
-const upper=new T.Vector3(),temp=new T.Vector3(),pole=new T.Vector3(),elbow=new T.Vector3(),inverse=new T.Quaternion();
-// Two-link pose in torso space. Both wrists follow the weapon during aim and recoil.
-export function reachWeapon(model){
-  const gun=model.gun;
-  for(const {sh,el,side,hand,target} of model.arms){
-    temp.copy(target).applyQuaternion(gun.quaternion).add(gun.position).sub(sh.position);
-    const dist=T.MathUtils.clamp(temp.length(),.09,.587);
-    temp.normalize();
-    pole.set(side*.8,-1,-.28);
-    pole.addScaledVector(temp,-pole.dot(temp)).normalize();
-    const along=(.3*.3-.29*.29+dist*dist)/(2*dist);
-    elbow.copy(temp).multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,.09-along*along)));
-    sh.quaternion.setFromUnitVectors(DOWN,upper.copy(elbow).normalize());
-    temp.multiplyScalar(dist).sub(elbow).normalize().applyQuaternion(inverse.copy(sh.quaternion).invert());
-    el.quaternion.setFromUnitVectors(DOWN,temp);
-    hand.rotation.set(.4,0,-side*.52);
-  }
-}
-
 function cloneFinishes(prop,mats){
   const finishes=new Map();
   prop.traverse(m=>{
@@ -170,19 +152,25 @@ function cloneFinishes(prop,mats){
   mats.push(...finishes.values());
 }
 
-function soldier(type,flashTexture,hitGeo,hitMaterial){
+function soldier(type,flashTexture,hitGeo,hitMaterial,weapons){
   const root=bank.operator.clone(), get=name=>root.getObjectByName(name);
   const body=get("Body"),torso=get("Torso"),headG=get("Head"),legs=[],arms=[],hit=[],mats=[];
   const heavy=type==="heavy",rusher=type==="rusher",warden=type==="warden";
   const tint=warden?0x59636e:heavy?0x8d9dac:rusher?0xffad77:0xffffff;
-  const uniform=body.getObjectByProperty("isMesh",true).material.clone();
-  uniform.color.setHex(tint);mats.push(uniform);
-  body.traverse(m=>{
-    if(!m.isMesh)return;
-    m.material=uniform;
-    m.castShadow=true;
-    m.receiveShadow=true;
-  });
+  const elite=warden&&bank.blacksquad&&bank.bullpup?bank.blacksquad:null;
+  if(elite){
+    const pieces=[];
+    body.traverse(m=>{if(m.isMesh)pieces.push(m);});
+    for(const piece of pieces)piece.removeFromParent();
+  }else{
+    const uniform=body.getObjectByProperty("isMesh",true).material.clone();
+    uniform.color.setHex(tint);mats.push(uniform);
+    body.traverse(m=>{
+      if(!m.isMesh)return;
+      m.material=uniform;
+      m.castShadow=m.receiveShadow=true;
+    });
+  }
   function volume(joint,x,y,z,w,h,d,part="body"){
     const proxy=new T.Mesh(hitGeo,hitMaterial);
     proxy.position.set(x,y,z);proxy.scale.set(w,h,d);proxy.userData.part=part;
@@ -190,7 +178,7 @@ function soldier(type,flashTexture,hitGeo,hitMaterial){
   }
   volume(body,0,1,0,.39,.25,.26);
   volume(torso,0,.23,.013,.44,.45,.35);
-  volume(headG,0,.154,.005,.238,.305,.25,"head");
+  volume(headG,0,elite?.114:.154,.005,elite?.27:.25,elite?.37:.305,.27,"head");
   for(const [suffix,side] of [["L",-1],["R",1]]){
     const hip=get("Hip"+suffix),shin=get("Shin"+suffix);
     const sh=get("Shoulder"+suffix),el=get("Elbow"+suffix),hand=get("Hand"+suffix);
@@ -198,7 +186,8 @@ function soldier(type,flashTexture,hitGeo,hitMaterial){
     volume(hip,0,-.2,0,.19,.45,.22);volume(shin,0,-.244,.01,.17,.54,.21);
     volume(sh,0,-.12,0,.155,.36,.16);volume(el,0,-.135,0,.12,.31,.12);
     legs.push({hip,shin});
-    arms.push({sh,el,hand,side,target:new T.Vector3(side*.02,side>0?-.065:-.055,side>0?-.09:.14)});
+    volume(hand,0,-.07,0,.115,.16,.115);
+    arms.push({sh,el,hand,side});
   }
   const gun=new T.Group(),id=heavy?"drum":rusher?"m4":warden&&bank.bullpup?"bullpup":"ak",prop=bank[id].clone();
   cloneFinishes(prop,mats);
@@ -209,93 +198,7 @@ function soldier(type,flashTexture,hitGeo,hitMaterial){
   const flash=new T.Sprite(new T.SpriteMaterial({map:flashTexture,transparent:true,
     depthWrite:false,blending:T.AdditiveBlending,fog:false}));
   flash.position.copy(muzzle.position);flash.visible=false;gun.add(flash);
-  const model={root,body,torso,headG,legs,arms,gun,muzzle,flash,hit,mats,articulated:true};
-  reachWeapon(model);
-  return model;
-}
-
-// Pose the static elite once, in metres after the FBX and quantization
-// transforms. Share its baked geometry across enemies and deployments.
-let eliteTemplate;
-function poseElite(source){
-  source.updateMatrixWorld(true);
-  const template=new T.Group(),point=new T.Vector3(),rel=point.clone(),rotated=point.clone();
-  const arms=[-1,1].map(side=>{
-    const shoulder=new T.Vector3(side*.28,1.52,0);
-    const target=side>0?new T.Vector3(.08,1.28,.31):new T.Vector3(-.045,1.34,.61);
-    const direction=target.sub(shoulder).normalize();
-    return {shoulder,q:new T.Quaternion().setFromUnitVectors(new T.Vector3(side,0,0),direction)};
-  });
-  source.traverse(o=>{
-    if(!o.isMesh)return;
-    const g=bakeGeometry(o),pos=g.attributes.position;
-    for(let i=0;i<pos.count;i++){
-      point.fromBufferAttribute(pos,i);
-      const x=Math.abs(point.x);
-      if(x<.25||point.y<1.14)continue;
-      const {shoulder,q}=arms[point.x>0?1:0];
-      rel.copy(point).sub(shoulder);
-      rotated.copy(rel).applyQuaternion(q);
-      point.copy(shoulder).add(rel.lerp(rotated,T.MathUtils.smoothstep(x,.25,.49)));
-      pos.setXYZ(i,point.x,point.y,point.z);
-    }
-    g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
-    const part=new T.Mesh(g,o.material);
-    part.castShadow=part.receiveShadow=true;
-    template.add(part);
-  });
-  const bounds=new T.Box3().setFromObject(template,true);
-  const scale=1.86/(bounds.max.y-bounds.min.y);
-  template.scale.setScalar(scale);template.position.y=-bounds.min.y*scale;
-  return template;
-}
-
-function blackSquad(flashTexture,hitGeo,hitMaterial){
-  const root=new T.Group(),body=new T.Group();root.add(body);
-  eliteTemplate??=poseElite(bank.blacksquad);
-  const mesh=eliteTemplate.clone(),mats=[],hit=[];
-  body.add(mesh);
-  mesh.traverse(m=>{
-    if(!m.isMesh)return;
-    m.material=m.material.clone();mats.push(m.material);
-  });
-  const torso=new T.Group();torso.position.set(0,1.12,0);body.add(torso);
-  const headG=new T.Group();headG.position.set(0,1.62,0);body.add(headG);
-  const legs=[],arms=[];
-  for(const side of [-1,1]){
-    const hip=new T.Group();hip.position.set(side*.12,.98,0);body.add(hip);
-    const shin=new T.Group();shin.position.set(0,-.46,0);hip.add(shin);
-    legs.push({hip,shin});
-    const sh=new T.Group();sh.position.set(side*.27,1.52,0);body.add(sh);
-    const el=new T.Group();el.position.set(0,-.3,0);sh.add(el);
-    const hand=new T.Group();hand.position.set(0,-.3,0);el.add(hand);
-    arms.push({sh,el,hand,side,target:new T.Vector3()});
-  }
-  function volume(x,y,z,w,h,d,part="body"){
-    const proxy=new T.Mesh(hitGeo,hitMaterial);
-    proxy.position.set(x,y,z);proxy.scale.set(w,h,d);proxy.userData.part=part;
-    proxy.visible=false;body.add(proxy);hit.push(proxy);
-  }
-  volume(0,.62,0,.46,1.05,.34);
-  volume(0,1.28,0,.52,.62,.38);
-  volume(0,1.72,0,.3,.36,.3,"head");
-  volume(-.14,.42,0,.22,.82,.26);
-  volume(.14,.42,0,.22,.82,.26);
-
-  const gun=new T.Group();gun.position.set(0,1.3,.38);body.add(gun);
-  if(bank.bullpup){
-    const prop=bank.bullpup.clone();
-    prop.scale.setScalar(.84);
-    prop.rotation.y=0;
-    cloneFinishes(prop,mats);
-    gun.add(prop);
-  }
-  const muzzle=new T.Object3D();muzzle.position.set(0,.067,.33);gun.add(muzzle);
-  const flash=new T.Sprite(new T.SpriteMaterial({map:flashTexture,transparent:true,
-    depthWrite:false,blending:T.AdditiveBlending,fog:false}));
-  flash.position.copy(muzzle.position);flash.visible=false;gun.add(flash);
-  return {root,body,torso,headG,legs,arms,gun,muzzle,flash,hit,mats,
-          articulated:false,staticElite:true};
+  return rigSoldier({root,body,torso,headG,legs,arms,gun,muzzle,flash,hit,mats},weapons[id],elite);
 }
 
 export async function installEquipment(A,C,onProgress){
@@ -365,14 +268,15 @@ export async function installEquipment(A,C,onProgress){
     if(def.glb) A.layouts[def.id]=()=>installGlbMap(A,def);
   }
 
+  const weapons=Object.fromEntries(C.weapons.map(w=>[w.id==="ar"?"m4":w.id,w]));
   if(bank.operator&&bank.ak&&bank.m4&&bank.drum){
     const geo=new T.BoxGeometry(),mat=new T.MeshBasicMaterial();
     const dispose=A.release,resources=new WeakMap();
     A.buildSoldier=type=>{
-      const m=type==="warden"&&bank.blacksquad&&bank.bullpup
-        ? blackSquad(A.TEX.flash,geo,mat)
-        : soldier(type,A.TEX.flash,geo,mat);
-      resources.set(m.root,[...m.mats,...(m.geometries||[]),m.flash.material]);
+      const m=soldier(type,A.TEX.flash,geo,mat,weapons);
+      const owned=[...m.mats,m.flash.material];
+      if(m.skeleton)owned.push(m.skeleton);
+      resources.set(m.root,owned);
       return m;
     };
     A.release=group=>{
@@ -382,5 +286,8 @@ export async function installEquipment(A,C,onProgress){
       for(const m of local) m.dispose();
       resources.delete(group);
     };
+  }else{
+    const procedural=A.buildSoldier;
+    A.buildSoldier=type=>rigSoldier(procedural(type),weapons[type==="heavy"?"drum":type==="rusher"?"m4":"ak"]);
   }
 }

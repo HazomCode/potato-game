@@ -1,3 +1,4 @@
+import {tickWeapon,recordNpcShot,hitReaction} from "./npc-motion.js?v=npc1";
 // Friendly actors share the navigation, visibility and animation rules of the opposition.
 export function createSquad({C,P,G,enemies,A,V,THREE,Snd,rand,damp,clamp,nearest,patrol,steerMove,faceToward,hasLOS,damageEnemy}){
   const cfg=C.squad,allies=[];
@@ -33,6 +34,7 @@ export function createSquad({C,P,G,enemies,A,V,THREE,Snd,rand,damp,clamp,nearest
   function wound(a,dmg){
     if(a.dead)return;
     a.hp=Math.max(0,a.hp-dmg);a.flashT=1;a.stagger=.42;
+    hitReaction(a,"body",a.pos);
     a.dead=a.hp<=0;a.perceiveT=0;
     if(a.dead){a.model.flash.visible=false;a.target=null;a.marked=false;}
   }
@@ -45,6 +47,7 @@ export function createSquad({C,P,G,enemies,A,V,THREE,Snd,rand,damp,clamp,nearest
       else a.model.root.visible=false;
       return;
     }
+    tickWeapon(a,dt,P,Snd);
     a.stagger=Math.max(0,a.stagger-3*dt);
     a.flashT=Math.max(0,a.flashT-6*dt);
     a.fireT-=dt;a.muzzleT-=dt;a.perceiveT-=dt;
@@ -83,7 +86,8 @@ export function createSquad({C,P,G,enemies,A,V,THREE,Snd,rand,damp,clamp,nearest
     a.lastKnown.copy(e.pos);
     const angle=Math.atan2(e.pos.x-a.pos.x,e.pos.z-a.pos.z);
     faceToward(a,angle,dt,5.5);
-    if(G.time>C.director.openingGrace&&a.fireT<=0&&Math.cos(a.yaw-angle)>.985&&a.stagger<.3){
+    V.animateSoldier(a,dt,G.time,1,!move&&a.hp<cfg.health*.4?.65:0);
+    if(!a.reloadLeft&&a.rounds>0&&a.aim>=.8&&G.time>C.director.openingGrace&&a.fireT<=0&&Math.cos(a.yaw-angle)>.985&&a.stagger<.3){
       const from=a.model.muzzle.getWorldPosition(new THREE.Vector3()),to=chest(e);
       if(!patrol.visible(a,eye,to,Math.min(cfg.range,A.W.def.sight))||!hasLOS(eye,from)||!hasLOS(from,to)){
         a.perceiveT=0;a.fireT=.2;
@@ -93,13 +97,14 @@ export function createSquad({C,P,G,enemies,A,V,THREE,Snd,rand,damp,clamp,nearest
         const shotRange=from.distanceTo(to);
         const hit=Math.random()<clamp(cfg.spread*(move?.55:1)*(1.18-shotRange/55),.12,.68);
         if(!hit){to.x+=rand(-1,1);to.y+=rand(.58,1.24);}
+        recordNpcShot(a);
         a.muzzleT=.05;a.model.flash.visible=true;
+        a.model.flash.scale.setScalar(.48);
         V.spawnTracer(from,to,0x8dfaff,.009,.08);
         Snd.shot("ak",clamp(3/(dist+6),.06,.47),clamp((a.pos.x-P.pos.x)*.1,-1,1));
         if(hit)damageEnemy(e,cfg.damage,"body",to,null,{ally:a});
       }
     }
-    V.animateSoldier(a,dt,G.time,1,!move&&a.hp<cfg.health*.4?.65:0);
   }
   function tick(dt){for(const a of allies)update(a,dt);}
   return {allies,clear,assemble,tick,wound};
