@@ -1,7 +1,7 @@
-import { DIFFS, TOWERS, ENEMIES, ABILITIES, hpScale, waveComp } from "./config.js?v=front1";
-import { path, pathLength, posAt, TOTAL_WAVES, sectorFor, map } from "./maps.js?v=front1";
-import { S, diffKey, statsFor, interestNow, maybeSaveBest, redeploy, savePlan } from "./state.js?v=front1";
-import { SND } from "./audio.js?v=front1";
+import { DIFFS, TOWERS, ENEMIES, ABILITIES, hpScale, waveComp } from "./config.js?v=front2";
+import { path, pathLength, posAt, TOTAL_WAVES, sectorFor, map } from "./maps.js?v=front2";
+import { S, diffKey, statsFor, interestNow, maybeSaveBest, redeploy, savePlan } from "./state.js?v=front2";
+import { SND } from "./audio.js?v=front2";
 
 let hooks = {
   banner: () => {},

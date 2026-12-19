@@ -1,6 +1,6 @@
-import { TOWERS } from "./config.js?v=front1";
-import { path, W } from "./maps.js?v=front1";
-import { sprite } from "./textures.js?v=front1";
+import { TOWERS } from "./config.js?v=front2";
+import { path, W } from "./maps.js?v=front2";
+import { sprite } from "./textures.js?v=front2";
 
 function ellipse(ctx, x, y, rx, ry, color) {
   ctx.fillStyle = color;

@@ -1,8 +1,8 @@
-import { DPR, TOWERS, seeded } from "./config.js?v=front1";
-import { W, H, CELL, map } from "./maps.js?v=front1";
-import { S, canBuild, statsFor } from "./state.js?v=front1";
-import { buildTerrainCanvas, terrainKey } from "./textures.js?v=front1";
-import { drawGates, drawTower, drawEnemy, drawProjectile, drawAura, drawFlame } from "./entities.js?v=front1";
+import { DPR, TOWERS, seeded } from "./config.js?v=front2";
+import { W, H, CELL, map } from "./maps.js?v=front2";
+import { S, canBuild, statsFor } from "./state.js?v=front2";
+import { buildTerrainCanvas, terrainKey } from "./textures.js?v=front2";
+import { drawGates, drawTower, drawEnemy, drawProjectile, drawAura, drawFlame } from "./entities.js?v=front2";
 
 function rr(ctx, x, y, w, h, rad) {
   ctx.beginPath();

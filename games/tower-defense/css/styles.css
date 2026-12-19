@@ -136,7 +136,7 @@ h2 svg { width: 1.26em; height: 1.26em; }
 }
 .weapon[aria-pressed=true] .hot { color: var(--gold); }
 .sprite {
-  display: inline-block; background: url("../art/units.webp") 0 0/400% 600% no-repeat;
+  display: inline-block; background: var(--units-art, url("../art/units.webp")) 0 0/400% 600% no-repeat;
   aspect-ratio: 1; flex: none; filter: drop-shadow(0 2px 1px #0007);
 }
 .weapon .sprite { height: 57%; max-width: 82%; }

@@ -1,11 +1,11 @@
-import { TOWERS, TOWER_KEYS } from "./config.js?v=front1";
-import { W, H, CELL, MAPS, map, SECTOR_WAVES } from "./maps.js?v=front1";
-import { S, diffKey, createState, towerAt, buildTower, place, savePlan, restorePlan } from "./state.js?v=front1";
-import { audio, SND, isSoundOn, setSoundOn } from "./audio.js?v=front1";
-import { Renderer } from "./renderer.js?v=front1";
-import { mapImage } from "./textures.js?v=front1";
-import { bindEngineHooks, startWave, update, burst } from "./engine.js?v=front1";
-import { $, banner, initUI, refreshAll, refreshHUD, refreshDock, showOverlay, selectWeapon } from "./ui.js?v=front1";
+import { TOWERS, TOWER_KEYS } from "./config.js?v=front2";
+import { W, H, CELL, MAPS, map, SECTOR_WAVES } from "./maps.js?v=front2";
+import { S, diffKey, createState, towerAt, buildTower, place, savePlan, restorePlan } from "./state.js?v=front2";
+import { audio, SND, isSoundOn, setSoundOn } from "./audio.js?v=front2";
+import { Renderer } from "./renderer.js?v=front2";
+import { mapImage } from "./textures.js?v=front2";
+import { bindEngineHooks, startWave, update, burst } from "./engine.js?v=front2";
+import { $, banner, initUI, refreshAll, refreshHUD, refreshDock, showOverlay, selectWeapon } from "./ui.js?v=front2";
 
 const cv = $("game");
 const renderer = new Renderer(cv);

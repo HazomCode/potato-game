@@ -1,9 +1,9 @@
 import {
   DIFFS, TOWERS, LVL_DMG, LVL_RANGE, LVL_RATE, LVL_INCOME,
   UPGRADE_MULT, waveComp
-} from "./config.js?v=front1";
+} from "./config.js?v=front2";
 
-import { map, center, setMap, sectorFor, TOTAL_WAVES } from "./maps.js?v=front1";
+import { map, center, setMap, sectorFor, TOTAL_WAVES } from "./maps.js?v=front2";
 
 const CHECKPOINT = "frontline_td_checkpoint_v1";
 const SAVE_KEY = "sadeem_td_best_v2";

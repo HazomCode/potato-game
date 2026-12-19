@@ -1,16 +1,21 @@
-import { DPR, seeded } from "./config.js?v=front1";
-import { W, H, center, map, path, segments } from "./maps.js?v=front1";
+import { DPR, seeded } from "./config.js?v=front2";
+import { W, H, center, map, path, segments } from "./maps.js?v=front2";
+import { UNITS_DATA, BASE_DATA } from "./art-data.js?v=front2";
 
 const cache = new Map();
 function image(id) {
   if (!cache.has(id)) {
     const img = new Image();
-    img.src = new URL("../art/" + id + ".webp", import.meta.url);
+    img.src = id === "units" ? UNITS_DATA : id === "base" ? BASE_DATA
+      : new URL("../art/" + id + ".webp", import.meta.url);
     cache.set(id, img);
   }
   return cache.get(id);
 }
 const atlas = image("units");
+if (typeof document !== "undefined") {
+  document.documentElement.style.setProperty("--units-art", `url("${UNITS_DATA}")`);
+}
 export const loaded = img => img.complete && img.naturalWidth > 0;
 export const mapImage = id => image(id);
 

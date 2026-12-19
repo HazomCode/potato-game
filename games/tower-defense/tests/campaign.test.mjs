@@ -1,11 +1,11 @@
 // Run with Node 22+ using node --test games/tower-defense/tests/campaign.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TOWER_KEYS, ENEMY_KEYS, waveComp, seeded } from "../js/config.js?v=front1";
-import { MAPS, map, center, posAt, pathLength, sectorFor } from "../js/maps.js?v=front1";
-import { S, createState, buildTower, canBuild, redeploy, restorePlan, savePlan } from "../js/state.js?v=front1";
-import { damage, spawn, update, startWave, continueEndless, useAbility } from "../js/engine.js?v=front1";
-import { setSoundOn } from "../js/audio.js?v=front1";
+import { TOWER_KEYS, ENEMY_KEYS, waveComp, seeded } from "../js/config.js?v=front2";
+import { MAPS, map, center, posAt, pathLength, sectorFor } from "../js/maps.js?v=front2";
+import { S, createState, buildTower, canBuild, redeploy, restorePlan, savePlan } from "../js/state.js?v=front2";
+import { damage, spawn, update, startWave, continueEndless, useAbility } from "../js/engine.js?v=front2";
+import { setSoundOn } from "../js/audio.js?v=front2";
 
 const store = new Map();
 Object.defineProperty(globalThis, "localStorage", {
@@ -19,7 +19,7 @@ test("all maps keep an entire upgraded arsenal clear of the route and obstacles"
   S.gold = 8000;
   for (const [c, r] of map.pads) if (canBuild(c, r)) buildTower("archer", c, r);
   S.towers[0].lvl = 4;
-  for (const i of [0, 1, 2, 3, 4, 5, 0]) {
+  for (const i of [0, 1, 2, 3, 4, 5, 6, 0]) {
     redeploy(i);
     assert.equal(map.pads.length, 22);
     assert.equal(S.towers.length, 22);
@@ -92,7 +92,7 @@ test("loss stops the wave and retry restores base health", () => {
   assert.equal(S.lives, 20);
 });
 
-test("simulate all thirty waves, victory, endless and checkpoint reload", t => {
+test("simulate all thirty-five waves, victory, endless and checkpoint reload", t => {
   const random = Math.random;
   t.after(() => { Math.random = random; });
   Math.random = seeded(47);
@@ -105,7 +105,7 @@ test("simulate all thirty waves, victory, endless and checkpoint reload", t => {
   }
   S.towers.forEach(t => { t.lvl = 4; });
   const seen = new Set();
-  for (let w = 1; w <= 31; w++) {
+  for (let w = 1; w <= 36; w++) {
     assert.equal(map, MAPS[sectorFor(w)]);
     startWave();
     assert.deepEqual(S.queue, waveComp(w));
@@ -116,7 +116,7 @@ test("simulate all thirty waves, victory, endless and checkpoint reload", t => {
     }
     assert.ok(!S.waveActive && !S.over, "wave " + w);
     assert.equal(S.wave, w);
-    if (w === 30) {
+    if (w === 35) {
       assert.ok(S.won && restorePlan() && S.won);
       continueEndless();
       assert.ok(S.endless);

@@ -1,9 +1,10 @@
-import { DIFFS, TOWERS, TOWER_KEYS, ENEMIES, ENEMY_KEYS, ABILITIES } from "./config.js?v=front1";
-import { CELL, W, H, TOTAL_WAVES, SECTOR_WAVES, MAPS, map, center } from "./maps.js?v=front1";
-import { S, diffKey, statsFor, upgradeCost, interestNow, nextWavePreview, fmt, loadBest, savePlan } from "./state.js?v=front1";
-import { SND, audio, isSoundOn } from "./audio.js?v=front1";
-import { burst, useAbility, continueEndless } from "./engine.js?v=front1";
-import { icon, picture } from "./icons.js?v=front1";
+import { DIFFS, TOWERS, TOWER_KEYS, ENEMIES, ENEMY_KEYS, ABILITIES } from "./config.js?v=front2";
+import { CELL, W, H, TOTAL_WAVES, SECTOR_WAVES, MAPS, map, center } from "./maps.js?v=front2";
+import { S, diffKey, statsFor, upgradeCost, interestNow, nextWavePreview, fmt, loadBest, savePlan } from "./state.js?v=front2";
+import { SND, audio, isSoundOn } from "./audio.js?v=front2";
+import { burst, useAbility, continueEndless } from "./engine.js?v=front2";
+import { icon, picture } from "./icons.js?v=front2";
+import { BASE_DATA } from "./art-data.js?v=front2";
 
 export const $ = id => document.getElementById(id);
 let bannerTimer, previewKey;
@@ -167,7 +168,7 @@ export function showOverlay(won, reset) {
   const o = $("overlay");
   o.innerHTML = `<div class="result">
     ${picture(won ? 9 : 10)}
-    <h2>${won ? "انتصار! أمّنت الجبهات الست" : "القاعدة سقطت"}</h2>
+    <h2>${won ? "انتصار! أمّنت الجبهات السبع" : "القاعدة سقطت"}</h2>
     <p>الموجة ${S.wave} · ${DIFFS[diffKey].name}</p>
     <div class="values"><div>النقاط<b>${fmt(S.score)}</b></div>
     <div>الأعداء المدمّرة<b>${S.stats.kills}</b></div><div>موجات مثالية<b>${S.stats.perfect}</b></div></div>
@@ -209,7 +210,7 @@ function routePreview(m) {
   const dots = m.pads.map(center).map(p =>
     `<circle cx="${p.x}" cy="${p.y}" r="14" fill="#f7e8c6" stroke="#2e322f" stroke-width="6"/>`).join("");
   return `<div class="route-preview">
-    <img src="art/${m.id}.webp" alt="">
+    <img src="${m.id === "base" ? BASE_DATA : "art/" + m.id + ".webp"}" alt="">
     <svg viewBox="0 0 ${W} ${H}" stroke-linejoin="round" fill="none" aria-hidden="true">
       <polyline points="${coords}" stroke="#2b241dee" stroke-width="50"/>
       <polyline points="${coords}" stroke="${m.road}" stroke-width="40"/>

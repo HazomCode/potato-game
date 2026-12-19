@@ -88,8 +88,10 @@ export const ABILITIES = {
 };
 
 export function hpScale(w) {
-  const n = w - 1;
-  return 1 + n * 0.24 + n * n * 0.028 + Math.max(0, n - 9) ** 2 * 0.016;
+  const n = Math.min(w, 30) - 1;
+  const base = 1 + n * 0.24 + n * n * 0.028 + Math.max(0, n - 9) ** 2 * 0.016;
+  // The seventh sector (waves 31-35) grows gently so a full arsenal can hold it.
+  return w > 30 ? base * (0.94 + (w - 30) * 0.02) : base;
 }
 
 export function seeded(seed) {
