@@ -1,6 +1,6 @@
 import {canvasPreview} from "./preview-canvas.js";
-import {THREE as T} from "./assets.js?v=v1-20261219";
-import {loadModel} from "./equipment.js?v=v1-20261219";
+import {THREE as T} from "./assets.js?v=v2-20261219";
+import {loadModel} from "./equipment.js?v=v2-20261219";
 
 const $=id=>document.getElementById(id);
 let ar=true;
@@ -47,7 +47,7 @@ for(const [x,y,z,tint,power] of [[-2,4,4,0xffedce,2.1],[3,2,-3,0xf0f7ff,3.5],[2,
 }
 const turntable=new T.Group();
 scene.add(turntable);
-const downloadURL=id=>new URL("../models/optimized/"+id+".glb.b64?v=v1-20261219",import.meta.url).href;
+const downloadURL=id=>new URL("../models/optimized/"+id+".glb.b64?v=v2-20261219",import.meta.url).href;
 let index=0,spin=false,zoom=1,yaw=0,pitch=0,size=new T.Vector3(1,1,1),dirty=true,serial=0;
 function fit(){
   const w=viewport.clientWidth,h=viewport.clientHeight;

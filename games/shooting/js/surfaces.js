@@ -1,12 +1,12 @@
 // Each runtime sheet contains 3 x 2 tiles in the order below. Crop once so
 // Three can repeat the tiles independently without sampling adjacent surfaces.
-import {THREE as T} from "./assets.js";
+import {THREE as T} from "./assets.js?v=v2-20261219";
 
 const tiles=["gunmetal","walnut","olive-paint","desert-fabric","rubber","concrete"];
 async function sheet(channel){
-  const url=new URL("../textures/runtime/"+channel+".jpg?v=v1-20261219",import.meta.url);
+  const url=new URL("../textures/runtime/"+channel+".jpg?v=v2-20261219",import.meta.url);
   if(typeof createImageBitmap!=="function")return new T.ImageLoader().loadAsync(url.href);
-  const response=await fetch(url);
+  const response=await fetch(url,{signal:globalThis.AbortSignal?.timeout?.(15000)});
   if(!response.ok)throw new Error(channel+" texture unavailable ("+response.status+")");
   return createImageBitmap(await response.blob(),{colorSpaceConversion:"none"});
 }
@@ -20,21 +20,23 @@ function crop(source,index,color){
   const map=new T.CanvasTexture(canvas);
   map.wrapS=map.wrapT=T.RepeatWrapping;
   map.anisotropy=4;
-  map.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;
+  map.colorSpace=color?T.SRGBColorSpace:T.LinearSRGBColorSpace;
   return map;
 }
 
 export async function loadSurfaces(){
   const sheets=await Promise.allSettled(["basecolor","normal-gl","orm"].map(sheet));
   const images=sheets.map(entry=>entry.value);
+  const created=[];
   try{
     for(const entry of sheets)if(entry.status==="rejected")throw entry.reason;
     if(images.some(image=>image.width!==1536||image.height!==1024))throw new Error("Unexpected surface sheet size");
     return Object.fromEntries(tiles.map((name,index)=>{
-      const [map,normalMap,orm]=images.map((image,i)=>crop(image,index,i===0));
+      const [map,normalMap,orm]=images.map((image,i)=>{const t=crop(image,index,i===0);created.push(t);return t;});
       return [name,{map,normalMap,roughnessMap:orm,metalnessMap:orm,aoMap:orm}];
     }));
   }catch(error){
+    for(const t of created)t.dispose();
     // The original generated materials are still available if a download fails.
     console.warn("BLACKLINE using built-in surfaces",error);
     return null;
@@ -47,7 +49,7 @@ export function applySurfaces({M,GM},cloth,surfaces){
   if(!surfaces)return;
   // Keep the shared materials, tint variants and world-space UV scale.
   function finish(material,key,color=0xffffff,strength=.8){
-    Object.assign(material,surfaces[key],{bumpMap:null,roughness:1,metalness:key==="gunmetal" ? .68 : 1,aoMapIntensity:.72});
+    Object.assign(material,surfaces[key],{bumpMap:null,roughness:1,metalness:key==="gunmetal" ? .68 : .35,aoMapIntensity:.72});
     material.color.setHex(color);
     material.normalScale.setScalar(strength);
     material.needsUpdate=true;

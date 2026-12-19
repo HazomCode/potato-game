@@ -4,11 +4,12 @@
 // placeholder viewmodel is registered immediately, the optimized model is
 // fetched on first equip (and warmed sequentially while idle), then attached
 // without rebuilding the HUD or weapon state.
-import {THREE as T} from "./assets.js";
-import {loadSurfaces,applySurfaces} from "./surfaces.js?v=v1-20261219";
-import {parseOptimizedModel,V1_VERSION} from "./v1-loader.js?v=v1-20261219";
-import {prepareGlbMap,installGlbMap} from "./map-v1.js?v=v1-20261219";
+import {THREE as T} from "./assets.js?v=v2-20261219";
+import {loadSurfaces,applySurfaces} from "./surfaces.js?v=v2-20261219";
+import {parseOptimizedModel,V1_VERSION} from "./v1-loader.js?v=v2-20261219";
+import {prepareGlbMap,installGlbMap} from "./map-v1.js?v=v2-20261219";
 
+import {disposeMaterials,bakeGeometry} from "./model-assets.js?v=v2-20261219";
 export {V1_VERSION};
 const legacyShared=new Set(["m4","ak","drum","tt","operator"]);
 const files=new Map(), bank={};
@@ -18,25 +19,16 @@ const pendingWeapons=new Map();
 export function loadModel(id,onProgress){
   if(!files.has(id)){
     const request=parseOptimizedModel(id,onProgress).then(scene=>{
-      scene.traverse(m=>{
-        if(!m.isMesh) return;
-        m.frustumCulled=true;
-        const materials=Array.isArray(m.material)?m.material:[m.material];
-        for(const material of materials){
-          if(!material) continue;
-          material.envMapIntensity=Math.max(material.envMapIntensity||0,legacyShared.has(id)?1.25:1.05);
-          for(const value of Object.values(material)){
-            if(value?.isTexture) value.anisotropy=4;
-          }
-        }
-        if(legacyShared.has(id)){
-          // Existing models share one embedded atlas; keep one GPU copy.
-          if(sharedFinish){ m.material=sharedFinish; return; }
-          sharedFinish=m.material;
-          sharedFinish.metalness=.71;
-          sharedFinish.envMapIntensity=1.25;
-        }
-      });
+      if(legacyShared.has(id)){
+        const unused=new Set();
+        scene.traverse(m=>{
+          if(!m.isMesh)return;
+          sharedFinish??=m.material;
+          if(m.material!==sharedFinish)unused.add(m.material);
+          m.material=sharedFinish;
+        });
+        disposeMaterials(unused);
+      }
       bank[id]=scene;
       return scene;
     }).catch(error=>{ files.delete(id); throw error; });
@@ -88,9 +80,6 @@ function grip(g,x,y,z,left,cloth){
 
 function viewModel(spec,source,cloth){
   const g=new T.Group(),prop=source.clone();
-  // Quantized geometry bounds are in normalized space; never frustum-cull a
-  // camera-attached viewmodel against those bounds.
-  prop.traverse(m=>{if(m.isMesh)m.frustumCulled=false;});
   const scale=spec.viewScale||1;
   g.add(prop);
   prop.scale.setScalar(scale);
@@ -111,8 +100,9 @@ function viewModel(spec,source,cloth){
   const magazine=prop.getObjectByName("Magazine"),slide=prop.getObjectByName("Slide");
   const hand=spec.hand||[.12,-.07];
   const [gripZ,gripY,supportZ,supportY]=hand;
-  grip(g,.006,gripY*scale,gripZ*scale,false,cloth);
-  if(supportZ!=null) grip(g,-.014,supportY*scale,supportZ*scale,true,cloth);
+  const gripScale=spec.id==="psg1"?1:scale;
+  grip(g,.006,gripY*gripScale,gripZ*gripScale,false,cloth);
+  if(supportZ!=null) grip(g,-.014,supportY*gripScale,supportZ*gripScale,true,cloth);
   const rest=magazine?.position.y, slideRest=slide?.position.x;
   g.userData.pose=(reload,shot)=>{
     if(magazine) magazine.position.y=rest-(.27/Math.max(scale,.01))*reload;
@@ -121,14 +111,17 @@ function viewModel(spec,source,cloth){
   return g;
 }
 
-function lazyViewModel(spec){
+function lazyViewModel(spec,fallback){
   const group=new T.Group();
+  const placeholder=fallback();
+  group.add(placeholder);
   group.userData.loading=true;
   const ensure=()=>{
     if(group.userData.ready) return Promise.resolve(group);
     if(!pendingWeapons.has(spec.id)){
       const request=loadModel(spec.model).then(source=>{
         const built=viewModel(spec,source,clothRef);
+        group.remove(placeholder);
         while(built.children.length) group.add(built.children[0]);
         group.userData.pose=built.userData.pose;
         group.userData.ready=true;
@@ -167,6 +160,16 @@ export function reachWeapon(model){
   }
 }
 
+function cloneFinishes(prop,mats){
+  const finishes=new Map();
+  prop.traverse(m=>{
+    if(!m.isMesh)return;
+    if(!finishes.has(m.material))finishes.set(m.material,m.material.clone());
+    m.material=finishes.get(m.material);m.receiveShadow=true;
+  });
+  mats.push(...finishes.values());
+}
+
 function soldier(type,flashTexture,hitGeo,hitMaterial){
   const root=bank.operator.clone(), get=name=>root.getObjectByName(name);
   const body=get("Body"),torso=get("Torso"),headG=get("Head"),legs=[],arms=[],hit=[],mats=[];
@@ -198,16 +201,11 @@ function soldier(type,flashTexture,hitGeo,hitMaterial){
     arms.push({sh,el,hand,side,target:new T.Vector3(side*.02,side>0?-.065:-.055,side>0?-.09:.14)});
   }
   const gun=new T.Group(),id=heavy?"drum":rusher?"m4":warden&&bank.bullpup?"bullpup":"ak",prop=bank[id].clone();
-  const metal=prop.getObjectByProperty("isMesh",true)?.material?.clone();
-  if(metal){
-    prop.traverse(m=>{if(m.isMesh){m.material=metal;m.castShadow=true;}});
-    mats.push(metal);
-  }
-  prop.traverse(m=>{if(m.isMesh)m.frustumCulled=false;});
-  prop.rotation.y=id==="bullpup"?Math.PI:-Math.PI/2;
+  cloneFinishes(prop,mats);
+  prop.rotation.y=id==="bullpup"?0:-Math.PI/2;
   prop.scale.setScalar(id==="bullpup"?.82:.86);
   gun.add(prop);gun.position.set(.088,.31,.355);torso.add(gun);
-  const muzzle=new T.Object3D();muzzle.position.set(0,heavy?.008:0,heavy?.39:.418);gun.add(muzzle);
+  const muzzle=new T.Object3D();muzzle.position.set(0,id==="bullpup"?.065:heavy?.008:0,id==="bullpup"?.32:heavy?.39:.418);gun.add(muzzle);
   const flash=new T.Sprite(new T.SpriteMaterial({map:flashTexture,transparent:true,
     depthWrite:false,blending:T.AdditiveBlending,fog:false}));
   flash.position.copy(muzzle.position);flash.visible=false;gun.add(flash);
@@ -216,60 +214,50 @@ function soldier(type,flashTexture,hitGeo,hitMaterial){
   return model;
 }
 
-// Black Squad is a static GLB (no skin/animation). Keep the engine contract
-// with dummy joints and animate the whole body in the renderer: gait bob,
-// lean, aim sway, recoil and death fall still read clearly in combat.
-function blackSquad(flashTexture,hitGeo,hitMaterial){
-  const root=new T.Group(),body=new T.Group();root.add(body);
-  const mesh=bank.blacksquad.clone();
-  mesh.traverse(m=>{if(m.isMesh)m.frustumCulled=false;});
-  mesh.scale.setScalar(.92);
-  mesh.rotation.y=0;
-  body.add(mesh);
-  const mats=[],hit=[],geometries=[];
-  // Source is a static T-pose with merged materials. Bend both arm regions
-  // toward a two-handed firing pose by rotating vertices around the shoulders.
-  const shoulderY=1.48;
-  const armTargets={ "1":new T.Vector3(.18,1.18,.48),"-1":new T.Vector3(-.10,1.24,.60)};
-  mesh.traverse(m=>{
-    if(!m.isMesh) return;
-    m.geometry=m.geometry.clone();geometries.push(m.geometry);
-    // Dequantize normalized integer attributes before vertex deformation.
-    for(const [name,attribute] of Object.entries(m.geometry.attributes)){
-      if(attribute.array instanceof Float32Array&&!attribute.normalized) continue;
-      const values=new Float32Array(attribute.count*attribute.itemSize);
-      for(let i=0;i<attribute.count;i++)
-        for(let j=0;j<attribute.itemSize;j++)
-          values[i*attribute.itemSize+j]=attribute.getComponent(i,j);
-      m.geometry.setAttribute(name,new T.BufferAttribute(values,attribute.itemSize,false));
-    }
-    const pos=m.geometry.attributes.position;
-    const point=new T.Vector3(),rel=new T.Vector3(),rotated=new T.Vector3();
+// Pose the static elite once, in metres after the FBX and quantization
+// transforms. Share its baked geometry across enemies and deployments.
+let eliteTemplate;
+function poseElite(source){
+  source.updateMatrixWorld(true);
+  const template=new T.Group(),point=new T.Vector3(),rel=point.clone(),rotated=point.clone();
+  const arms=[-1,1].map(side=>{
+    const shoulder=new T.Vector3(side*.28,1.52,0);
+    const target=side>0?new T.Vector3(.08,1.28,.31):new T.Vector3(-.045,1.34,.61);
+    const direction=target.sub(shoulder).normalize();
+    return {shoulder,q:new T.Quaternion().setFromUnitVectors(new T.Vector3(side,0,0),direction)};
+  });
+  source.traverse(o=>{
+    if(!o.isMesh)return;
+    const g=bakeGeometry(o),pos=g.attributes.position;
     for(let i=0;i<pos.count;i++){
       point.fromBufferAttribute(pos,i);
-      const side=Math.sign(point.x);
-      if(!side||Math.abs(point.x)<.28||point.y<1.14) continue;
-      const shoulder=new T.Vector3(side*.30,shoulderY,0);
-      const targetDir=armTargets[String(side)].clone().sub(shoulder).normalize();
-      const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(side,0,0),targetDir);
+      const x=Math.abs(point.x);
+      if(x<.25||point.y<1.14)continue;
+      const {shoulder,q}=arms[point.x>0?1:0];
       rel.copy(point).sub(shoulder);
       rotated.copy(rel).applyQuaternion(q);
-      const blend=T.MathUtils.smoothstep(Math.abs(point.x),.28,.55);
-      point.copy(shoulder).add(rel.lerp(rotated,blend));
+      point.copy(shoulder).add(rel.lerp(rotated,T.MathUtils.smoothstep(x,.25,.49)));
       pos.setXYZ(i,point.x,point.y,point.z);
     }
-    pos.needsUpdate=true;
-    m.geometry.computeVertexNormals();
-    m.geometry.computeBoundingBox();m.geometry.computeBoundingSphere();
+    g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
+    const part=new T.Mesh(g,o.material);
+    part.castShadow=part.receiveShadow=true;
+    template.add(part);
   });
+  const bounds=new T.Box3().setFromObject(template,true);
+  const scale=1.86/(bounds.max.y-bounds.min.y);
+  template.scale.setScalar(scale);template.position.y=-bounds.min.y*scale;
+  return template;
+}
+
+function blackSquad(flashTexture,hitGeo,hitMaterial){
+  const root=new T.Group(),body=new T.Group();root.add(body);
+  eliteTemplate??=poseElite(bank.blacksquad);
+  const mesh=eliteTemplate.clone(),mats=[],hit=[];
+  body.add(mesh);
   mesh.traverse(m=>{
-    if(!m.isMesh) return;
-    m.castShadow=true;m.receiveShadow=true;
-    const materials=Array.isArray(m.material)?m.material:[m.material];
-    const clones=materials.map(material=>{
-      const clone=material.clone();mats.push(clone);return clone;
-    });
-    m.material=Array.isArray(m.material)?clones:clones[0];
+    if(!m.isMesh)return;
+    m.material=m.material.clone();mats.push(m.material);
   });
   const torso=new T.Group();torso.position.set(0,1.12,0);body.add(torso);
   const headG=new T.Group();headG.position.set(0,1.62,0);body.add(headG);
@@ -298,15 +286,15 @@ function blackSquad(flashTexture,hitGeo,hitMaterial){
   if(bank.bullpup){
     const prop=bank.bullpup.clone();
     prop.scale.setScalar(.84);
-    prop.rotation.y=Math.PI;
-    prop.traverse(m=>{if(m.isMesh)m.castShadow=true;});
+    prop.rotation.y=0;
+    cloneFinishes(prop,mats);
     gun.add(prop);
   }
-  const muzzle=new T.Object3D();muzzle.position.set(0,.03,.34);gun.add(muzzle);
+  const muzzle=new T.Object3D();muzzle.position.set(0,.067,.33);gun.add(muzzle);
   const flash=new T.Sprite(new T.SpriteMaterial({map:flashTexture,transparent:true,
     depthWrite:false,blending:T.AdditiveBlending,fog:false}));
   flash.position.copy(muzzle.position);flash.visible=false;gun.add(flash);
-  return {root,body,torso,headG,legs,arms,gun,muzzle,flash,hit,mats,geometries,
+  return {root,body,torso,headG,legs,arms,gun,muzzle,flash,hit,mats,
           articulated:false,staticElite:true};
 }
 
@@ -327,7 +315,12 @@ export async function installEquipment(A,C,onProgress){
     leather:material(0x484633,.78),dark:material(0x24241f,.72)};
   applySurfaces(A,clothRef,await surfaces);
 
-  const lazyGroups=new Map();
+  const lazyGroups=new Map(), rifle=A.models.ar;
+  const grenade=new T.Mesh(A.cached("grenade-fallback",()=>new T.CylinderGeometry(.037,.037,.12,12)),A.M.oliveBarrel);
+  const blade=new T.Mesh(A.cached("knife-fallback",()=>new T.BoxGeometry(.012,.035,.26)),A.M.metal);
+  let fallbackRifle;
+  const backup=spec=>spec.throwable?grenade.clone():spec.melee?blade.clone():(fallbackRifle??=rifle()).clone();
+
   C.weapons.forEach(spec=>{
     if(!spec.model) return;
     if(spec.id==="ar"&&!bank.m4){
@@ -337,7 +330,7 @@ export async function installEquipment(A,C,onProgress){
     }
     A.models[spec.id]=()=>{
       if(bank[spec.model]) return viewModel(spec,bank[spec.model],clothRef);
-      const group=lazyViewModel(spec);
+      const group=lazyViewModel(spec,()=>backup(spec));
       lazyGroups.set(spec.id,group);
       return group;
     };
@@ -360,8 +353,8 @@ export async function installEquipment(A,C,onProgress){
   };
   A.throwModel=id=>{
     if(bank[id]) return bank[id].clone();
-    const group=new T.Group();
-    loadModel(id).then(source=>group.add(source.clone())).catch(()=>{});
+    const group=new T.Group();group.add(grenade.clone());
+    loadModel(id).then(source=>group.clear().add(source.clone())).catch(error=>console.warn(error));
     return group;
   };
 
@@ -375,7 +368,7 @@ export async function installEquipment(A,C,onProgress){
     const geo=new T.BoxGeometry(),mat=new T.MeshBasicMaterial();
     const dispose=A.release,resources=new WeakMap();
     A.buildSoldier=type=>{
-      const m=type==="warden"&&bank.blacksquad
+      const m=type==="warden"&&bank.blacksquad&&bank.bullpup
         ? blackSquad(A.TEX.flash,geo,mat)
         : soldier(type,A.TEX.flash,geo,mat);
       resources.set(m.root,[...m.mats,...(m.geometries||[]),m.flash.material]);

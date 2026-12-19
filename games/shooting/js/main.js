@@ -1,16 +1,16 @@
 // Potato Arcade | BLACKLINE
-import {icon,drawTitle,drawSector,createAssets,clamp} from "./assets.js?v=v1-20261219";
-import {createRenderer} from "./renderer.js?v=v1-20261219";
-import {createEngine} from "./engine.js?v=v1-20261219";
-import {installEquipment} from "./equipment.js?v=v1-20261219";
-import {Snd} from "./audio.js?v=v1-20261219";
+import {icon,drawTitle,drawSector,createAssets,clamp} from "./assets.js?v=v2-20261219";
+import {createRenderer} from "./renderer.js?v=v2-20261219";
+import {createEngine} from "./engine.js?v=v2-20261219";
+import {installEquipment} from "./equipment.js?v=v2-20261219";
+import {Snd} from "./audio.js?v=v2-20261219";
 
 const $=id=>document.getElementById(id);
 const show=(id,visible)=>$(id).classList.toggle("hidden",!visible);
 const read=(key,fallback)=>{try{return localStorage.getItem(key)??fallback;}catch{return fallback;}};
 const save=(key,value)=>{try{localStorage.setItem(key,String(value));}catch{}};
 let lang=read("hub_lang","ar")==="en"?"en":"ar";
-const C=await fetch(new URL("../data/config.json?v=v1-20261219",import.meta.url)).then(r=>{if(!r.ok)throw Error(r.status);return r.json();});
+const C=await fetch(new URL("../data/config.json?v=v2-20261219",import.meta.url)).then(r=>{if(!r.ok)throw Error(r.status);return r.json();});
 const text=()=>C.strings[lang];
 const touch=matchMedia("(pointer:coarse)").matches||navigator.maxTouchPoints>0;
 const pref="blackline.";
@@ -445,7 +445,7 @@ async function startGame(event){
     updateHUD(0); V.draw(game,0);
     last=performance.now();
   }catch(e){
-    enter("menu");fault(e.message);console.error(e);
+    game?.clearSession();V?.clearMap();enter("menu");fault(e.message);console.error(e);
   }finally{
     loading=false;show("loading",false);
   }
@@ -454,7 +454,7 @@ $("deployBtn").onclick=$("restartBtn").onclick=$("againBtn").onclick=startGame;
 $("resumeBtn").onclick=()=>{enter("playing");lockPointer();};
 $("endlessBtn").onclick=()=>{enter("playing");game.endless();lockPointer();};
 $("menuBtn").onclick=$("quitBtn").onclick=()=>{
-  enter("menu");game.clearEnemies();V.clearMap?.();refreshMenu();
+  enter("menu");game.clearSession();V.clearMap();refreshMenu();
   document.documentElement.style.removeProperty("--accent");
 };
 $("pauseBtn").onclick=pauseGame;

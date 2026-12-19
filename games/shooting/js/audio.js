@@ -1,5 +1,5 @@
 // Web Audio lives in one gesture-unlocked context. All times are in seconds.
-import { clamp, rand } from "./assets.js";
+import { clamp, rand } from "./assets.js?v=v2-20261219";
 /* ============================== AUDIO SYNTH ============================== */
 /* Every sound is synthesized: layered noise bursts + oscillator thumps for
    gunfire, filtered clicks for the action, a wind bed from looped noise. */

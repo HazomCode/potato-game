@@ -1,6 +1,6 @@
 // Fixed-step FPS simulation. Distances in metres, angles in radians, time in seconds.
-import {THREE,clamp,lerp,damp,rand,randi,pick,mulberry,TAU,angDiff} from "./assets.js";
-import {Snd} from "./audio.js?v=v1-20261219";
+import {THREE,clamp,lerp,damp,rand,randi,pick,mulberry,TAU,angDiff} from "./assets.js?v=v2-20261219";
+import {Snd} from "./audio.js?v=v2-20261219";
 
 export function createEngine(C,A,V,ui){
   const {movement:PM,ai:AI,combat:B,player:stats,scoring:score,difficulties:DIFFS,enemies:ENEMY_TYPES}=C;
@@ -35,6 +35,7 @@ export function createEngine(C,A,V,ui){
   }
 
   function collidesAt(x,z,rad,feet,height,step){
+    if(W.terrain?.blocked(x,z,rad,feet+step,height-step))return true;
     for(const c of colliderCandidates(x,z,rad+1)){
       if(x+rad<=c.minX||x-rad>=c.maxX||z+rad<=c.minZ||z-rad>=c.maxZ) continue;
       if(feet+step < c.top-.01 && feet+height > c.bottom+.06) return true;
@@ -48,6 +49,7 @@ export function createEngine(C,A,V,ui){
   }
   /* Axis-separated AABB movement: sliding along walls falls out for free. */
   function moveCollide(pos,dx,dz,rad,height,step){
+    if(W.terrain)return slideMove(pos,dx,dz,rad,height,step);
     if(dx && !collidesAt(pos.x+dx,pos.z,rad,pos.y,height,step)) pos.x+=dx;
     if(dz && !collidesAt(pos.x,pos.z+dz,rad,pos.y,height,step)) pos.z+=dz;
     pos.x=clamp(pos.x,-W.bounds,W.bounds);
@@ -61,17 +63,17 @@ export function createEngine(C,A,V,ui){
   }
 
   function headroomAt(x,z,y,h,r){
-    return !colliderCandidates(x,z,r+1).some(b=>!b.dead&&b.top>y+.001&&b.bottom<y+h-.001&&overlap(x,z,b,r));
+    return !W.terrain?.blocked(x,z,r,y,h)&&!colliderCandidates(x,z,r+1).some(b=>!b.dead&&b.top>y+.001&&b.bottom<y+h-.001&&overlap(x,z,b,r));
   }
 
   function ceilingAt(x,z,y,h,r){
-    let next=Infinity;
+    let next=W.terrain?.ceiling(x,z,r,y+h-.01)??Infinity;
     for(const b of colliderCandidates(x,z,r+1)) if(!b.dead&&b.bottom>=y+h-.01&&b.bottom<next&&overlap(x,z,b,r)) next=b.bottom;
     return next;
   }
 
   function supportHeight(x,z,r,y,step){
-    let floor=0;
+    let floor=W.terrain?.floor(x,z,r-.001,y+step+.001)??0;
     for(const b of colliderCandidates(x,z,r+1))
       if(!b.dead&&b.top>floor&&b.top<=y+step+.001&&overlap(x,z,b,r-.001)) floor=b.top;
     for(const b of W.ramps){
@@ -90,6 +92,17 @@ export function createEngine(C,A,V,ui){
       if(!d) return;
       const sign=Math.sign(d), coord=isX?"x":"z", at=pos[coord];
       let limit=clamp(at+d,-W.bounds,W.bounds), face=null;
+      if(W.terrain){
+        const edge=W.def.extent[isX?0:1]-r;
+        limit=clamp(limit,-edge,edge);
+        const hit=W.terrain.sweep(pos,isX,limit,r,h,step);
+        limit=hit.limit;face=hit.face;
+        if(step>0){
+          const tx=isX?limit:pos.x,tz=isX?pos.z:limit;
+          const rise=W.terrain.floor(tx,tz,r-.001,pos.y+step+.001);
+          if(rise>pos.y&&!headroomAt(tx,tz,rise,h,r-.002))limit=at;
+        }
+      }
       const candidates=isX
         ? colliderRect(Math.min(at,limit)-r-1,Math.max(at,limit)+r+1,pos.z-r-1,pos.z+r+1)
         : colliderRect(pos.x-r-1,pos.x+r+1,Math.min(at,limit)-r-1,Math.max(at,limit)+r+1);
@@ -134,11 +147,12 @@ export function createEngine(C,A,V,ui){
   // A walkable grid is rebuilt on deployment and after a barrel disappears.
   // Each cell stores its neighbours. Diagonal moves require both side cells.
   let nav;
-  function buildNavigation(){
+  function buildNavigation(deploying=false){
     const step=AI.cellSize, half=Math.floor((W.bounds-1)/step), n=2*half+1;
     const cells=Array(n*n).fill(null), open=[];
     for(let z=0;z<n;z++) for(let x=0;x<n;x++){
       const p=new THREE.Vector3((x-half)*step,0,(z-half)*step);
+      if(W.def.extent&&(Math.abs(p.x)>=W.def.extent[0]||Math.abs(p.z)>=W.def.extent[1]))continue;
       if(!isClear(p.x,p.z,AI.radius+.12)||collidesAt(p.x,p.z,AI.radius+.12,0,AI.height,0)) continue;
       const id=z*n+x;
       cells[id]={p,id,adj:[]}; open.push(cells[id]);
@@ -171,9 +185,38 @@ export function createEngine(C,A,V,ui){
         for(const next of cells[k].adj) if(prev[next]<0){prev[next]=k;queue[tail++]=next;}
       }
     }
+    // Pick the connected component with the most authored floor points.
+    // Large empty areas outside the model would otherwise win by cell count.
+    if(deploying&&W.terrain){
+      const components=[];
+      for(const v of open){
+        if(v.component)continue;
+        const component=[];
+        components.push(component);
+        const stack=[v];v.component=component;
+        while(stack.length){
+          for(const j of stack.pop().adj){
+            if(cells[j].component)continue;
+            cells[j].component=component;stack.push(cells[j]);
+          }
+        }
+      }
+      for(const p of W.waypoints){
+        const cell=nearest(p);
+        if(cell.p.distanceToSquared(p)<1)cell.component.push(p);
+      }
+      const primary=components.sort((a,b)=>b.length-a.length)[0];
+      if(primary?.length&&nearest(P.pos).component!==primary){
+        W.def.spawn=W.selectSpawn(primary);
+        resetPlayer();
+      }
+    }
     search(nearest(P.pos));
     for(const v of open) v.linked=prev[v.id]>=0;
-    W.waypoints=W.waypoints.filter(p=>nearest(p,true).p.distanceTo(p)<1.12);
+    const reachable=p=>nearest(p,true).p.distanceToSquared(p)<1.12**2;
+    W.waypoints=W.waypoints.filter(reachable);
+    W.covers=W.covers.filter(c=>reachable(c.pos));
+    if(!W.waypoints.length)W.waypoints=open.filter(v=>v.linked).map(v=>v.p);
     function route(a,b){
       const from=nearest(a,true),to=nearest(b,true);
       search(from,to);
@@ -1212,12 +1255,15 @@ export function createEngine(C,A,V,ui){
     camera.rotation.set(0,P.yaw,0);
   }
 
-  function deploy(map,difficulty){
+  function clearSession(){
     clearEnemies();clearThrows();pendingBooms.length=rounds.length=0;
+    nav=null;G.spawnQueue=[];V.resetFX();
+  }
+  function deploy(map,difficulty){
+    clearSession();
     Object.assign(G,{map,diff:difficulty,score:0,kills:0,headshots:0,shots:0,hits:0,time:0,wave:0,
       endless:false,intermission:0,shake:0,dmgFlash:0,hitmarkT:0,dmgDirT:0,started:true});
     V.buildMap(C.maps[map]);
-    V.resetFX();
     resetPlayer(); resetPlayerPhysics(); hurtT=-1;
     Object.assign(P,{eye:PM.eye,landDip:0,autoReload:0,streak:0,trigger:0,lastShot:-10,
                      bobPhase:0,bobAmp:0,swayX:0,swayY:0,meleeT:0,flashT:0,stepAcc:0});
@@ -1242,7 +1288,7 @@ export function createEngine(C,A,V,ui){
           W.covers.push({pos:new THREE.Vector3(px,0,pz),nx,nz}); });
     }
 
-    nav=buildNavigation();
+    nav=buildNavigation(true);
     G.state="playing"; V.rig.visible=true;
     V.poseWeapon(P,0,0,currentSpread());
     startWave(1);
@@ -1276,6 +1322,6 @@ export function createEngine(C,A,V,ui){
     }
     updateWaves(dt);
   }
-  return {P,G,input,enemies,WEAPONS,tick,deploy,endless,startReload,switchWeapon,groundHeightAt,clearEnemies,
+  return {P,G,input,enemies,WEAPONS,tick,deploy,endless,startReload,switchWeapon,groundHeightAt,clearEnemies,clearSession,
           W,traceWorld,spawnEnemy,waveComposition,damageEnemy};
 }

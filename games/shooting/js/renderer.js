@@ -1,7 +1,7 @@
 // World rendering, lighting, effects pools, animation and HUD canvases.
-import {THREE, clamp, lerp, damp, rand, pick, TAU, mulberry} from "./assets.js";
-import {reachWeapon} from "./equipment.js?v=v1-20261219";
-import {Snd} from "./audio.js?v=v1-20261219";
+import {THREE, clamp, lerp, damp, rand, pick, TAU, mulberry} from "./assets.js?v=v2-20261219";
+import {reachWeapon} from "./equipment.js?v=v2-20261219";
+import {Snd} from "./audio.js?v=v2-20261219";
 
 export function createRenderer(C, A, $, quality, text) {
   const {W, M, TEX, cached, flat, glowSprite, layouts, models, finalizeWindows, release}=A;
@@ -28,10 +28,18 @@ export function createRenderer(C, A, $, quality, text) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, .06, 900);
   camera.rotation.order = "YXZ";
-  scene.add(camera);
+  // Keep the real camera as the weapon parent so muzzle and ejection world
+  // coordinates remain valid for ballistics. Only its depth buffer is separate.
+  const viewScene=new THREE.Scene();
+  viewScene.add(camera,new THREE.HemisphereLight(0xfff6ea,0x9ba9b8,1.35));
+  const key=new THREE.DirectionalLight(0xffefd8,1.5);
+  key.position.set(2,4,-2);viewScene.add(key);
   if(quality==="high" && !SOFT_GL && THREE.RoomEnvironment && THREE.PMREMGenerator){
     const pm = new THREE.PMREMGenerator(renderer);
-    scene.environment = pm.fromScene(new THREE.RoomEnvironment(), .04).texture;
+    const room=new THREE.RoomEnvironment();
+    scene.environment=pm.fromScene(room,.04).texture;
+    room.dispose();pm.dispose();
+    viewScene.environment=scene.environment;viewScene.environmentIntensity=.46;
     if("environmentIntensity" in scene) scene.environmentIntensity = .32;
   }
   const hemi = new THREE.HemisphereLight(0xbfd4e6, 0x6b5a42, .55); scene.add(hemi);
@@ -124,7 +132,16 @@ export function createRenderer(C, A, $, quality, text) {
   }
 
   function clearMap(){
-    if(W.group) release(W.group);
+    if(W.group){
+      const images=new Set();
+      W.group.traverse(o=>{
+        if(!o.userData.noBatch||!o.isMesh)return;
+        for(const t of Object.values(o.material))if(t?.isTexture&&t.image?.close)images.add(t.image);
+      });
+      release(W.group);
+      for(const image of images)image.close();
+    }
+    W.radarEdges=null;W.selectSpawn=null;W.terrain=null;W.groundMesh=null;W.def=null;scene.fog=null;
     W.group=null; W.colliders=[]; W.ramps=[]; W.occluders=[]; W.barrels=[]; W.pickups=[];
     W.waypoints=[]; W.covers=[]; W.animated=[]; W.windowXf={lit:[],dark:[]};
     W.colliderGrid=null; W.glbStats=null; W.particles=null;
@@ -134,25 +151,26 @@ export function createRenderer(C, A, $, quality, text) {
     W.group=new THREE.Group(); scene.add(W.group);
     W.bounds=def.bounds||C.simulation.bounds;
     W.mapQuality=quality;
-    W.def=def;
+    W.def={...def,spawn:[...def.spawn]};
     document.documentElement.style.setProperty("--accent",def.accent);
     document.documentElement.style.setProperty("--accent-dim",def.accent+"59");
     scene.fog=new THREE.FogExp2(def.fog[0],def.fog[1]);
     hemi.color.set(def.hemi[0]); hemi.groundColor.set(def.hemi[1]); hemi.intensity=def.hemi[2];
     sun.color.set(def.sun[0]); sun.intensity=def.sun[1];
     sunDir.set(...def.sun[2]).normalize();
+    sun.position.copy(sunDir).multiplyScalar(110);sun.target.position.set(0,0,0);
     skyUni.top.value.set(def.sky.top); skyUni.mid.value.set(def.sky.mid);
     skyUni.low.value.set(def.sky.low); skyUni.sunCol.value.set(def.sky.sun);
     skyUni.sunDir.value.copy(sunDir); skyUni.sunPow.value=def.sky.pow; skyUni.haze.value=def.sky.haze;
     renderer.toneMappingExposure=def.exposure;
-    // ground runs to the horizon; fog and the distant ring close the world
+    // Keep a safety floor just below authored surfaces to avoid depth fighting.
     const gmat=M[def.ground];
     const groundSize=def.groundSize||(def.id==="harbor"?115:760);
-    const ground=flat(0,0,groundSize,groundSize,gmat,{y:0});
+    const ground=flat(0,0,groundSize,groundSize,gmat,{y:def.glb?-.025:0});
     ground.name="ground"; W.groundMesh=ground;
     layouts[def.id]();
     A.buildColliderIndex?.();
-    const shadowExtent=Math.min(78,Math.max(50,W.bounds+8));
+    const shadowExtent=def.glb?38:Math.min(78,Math.max(50,W.bounds+8));
     Object.assign(sun.shadow.camera,{left:-shadowExtent,right:shadowExtent,top:shadowExtent,bottom:-shadowExtent,near:1,far:260});
     sun.shadow.camera.updateProjectionMatrix();
     if(renderer.cpu) W.group.updateMatrixWorld(true); else batchWorld();
@@ -470,9 +488,12 @@ export function createRenderer(C, A, $, quality, text) {
     m.headG.rotation.x=lerp(0,.08,A)-e.stagger*.4;
     if(m.staticElite){
       // Static GLB: sell weight with whole-body gait, lean, aim sway and recoil.
-      m.body.position.y+=Math.abs(s)*.035*gait;
+      // The static mesh has no knee joints. Compress around the soles
+      // instead of translating its feet below the floor when crouched.
+      m.body.scale.y=1-e.crouch*.18;
+      m.body.position.y=0;
       m.body.rotation.y=lerp(s*.045*gait,-.08,A);
-      m.body.rotation.x+=A*.06-e.stagger*.18;
+      m.body.rotation.x=A*.035-e.stagger*.08;
       m.torso.rotation.y=lerp(s*.05*gait,-.12,A);
       m.headG.rotation.y=lerp(Math.sin(t*.55+e.phase*.2)*.18,.08,A);
       m.gun.rotation.x=lerp(.34,-.04,A)+e.stagger*.28;
@@ -583,7 +604,16 @@ export function createRenderer(C, A, $, quality, text) {
     const {P,G,enemies,groundHeightAt}=game;
     updateAmbient(dt,G.time);
     updateFX(dt,groundHeightAt);
+    camera.updateMatrixWorld(true);
     renderer.render(scene,camera);
+    if(!renderer.cpu&&rig.visible){
+      const auto=renderer.autoClear;
+      renderer.autoClear=false;
+      try{
+        renderer.clearDepth();
+        renderer.render(viewScene,camera);
+      }finally{renderer.autoClear=auto;}
+    }
     drawCompass(P,G,enemies);
     drawWounds(enemies);
     radarT-=dt;
@@ -658,6 +688,15 @@ export function createRenderer(C, A, $, quality, text) {
     const fx=-Math.sin(P.yaw), fz=-Math.cos(P.yaw), rx=Math.cos(P.yaw), rz=-Math.sin(P.yaw);
     const proj=(wx,wz)=>{ const dx=wx-P.pos.x, dz=wz-P.pos.z;
       return [C+(dx*rx+dz*rz)*k, C-(dx*fx+dz*fz)*k]; };
+    if(W.radarEdges){
+      x.strokeStyle="rgba(168,196,202,.44)";x.lineWidth=1.7;x.beginPath();
+      for(const [ax,az,bx,bz] of W.radarEdges){
+        if(Math.min(ax,bx)>P.pos.x+range||Math.max(ax,bx)<P.pos.x-range||
+           Math.min(az,bz)>P.pos.z+range||Math.max(az,bz)<P.pos.z-range)continue;
+        x.moveTo(...proj(ax,az));x.lineTo(...proj(bx,bz));
+      }
+      x.stroke();
+    }
     // cover footprints, rotated into player-up space
     x.fillStyle="rgba(168,196,202,.34)";
     for(const b of W.colliders){
@@ -717,24 +756,24 @@ function canvasRenderer(world,materials,quality){
   const matrix=new THREE.Matrix4(), instance=new THREE.Matrix4(), model=new THREE.Matrix4();
   const clip=new THREE.Matrix4(), frustum=new THREE.Frustum(), light=new THREE.Vector3();
   const texels=new WeakMap(), color=new THREE.Color();
-  const tile=document.createElement("canvas");tile.width=tile.height=128;
+  const tile=document.createElement("canvas");tile.width=tile.height=512;
   const painter=tile.getContext("2d",{willReadFrequently:true});
-  let pixels,buffer,depth,w,h,fogR,fogG,fogB,brightness,focus;
+  let pixels,buffer,depth,weaponDepth,w,h,fogR,fogG,fogB,brightness,focus;
   const rgb=c=>color.set(c).getHex(THREE.SRGBColorSpace);
   function texture(map){
     if(!map?.image?.width)return null;
     if(texels.has(map))return texels.get(map);
-    painter.clearRect(0,0,128,128);painter.drawImage(map.image,0,0,128,128);
-    const data=painter.getImageData(0,0,128,128).data;texels.set(map,data);return data;
+    painter.clearRect(0,0,512,512);painter.drawImage(map.image,0,0,512,512);
+    const data=painter.getImageData(0,0,512,512).data;texels.set(map,data);return data;
   }
   function resize(width,height){
     const s=Math.min(1,Math.sqrt((quality==="high"?345600:quality==="balanced"?224000:134400)/(width*height)));
     w=Math.max(1,Math.round(width*s));h=Math.max(1,Math.round(height*s));
     canvas.width=w;canvas.height=h;
-    buffer=ctx.createImageData(w,h);pixels=buffer.data;depth=new Float32Array(w*h);
+    buffer=ctx.createImageData(w,h);pixels=buffer.data;depth=new Float32Array(w*h);weaponDepth=new Float32Array(w*h);
   }
   const temp=new Float32Array(5*65536);
-  let tex,red,green,blue,opacity;
+  let tex,red,green,blue,opacity,multiply;
   function triangle(ax,ay,az,au,av,bx,by,bz,bu,bv,cx,cy,cz,cu,cv,shade){
     az=1/az;bz=1/bz;cz=1/cz;
     ax=w*.5+ax*focus*az;ay=h*.5-ay*focus*az;
@@ -747,7 +786,7 @@ function canvasRenderer(world,materials,quality){
     if(Math.abs(det)<.12)return;
     const da=(by-cy)/det,db=(cy-ay)/det,ea=(cx-bx)/det,eb=(ax-cx)/det;
     const r=red*shade,g=green*shade,b=blue*shade;
-    au*=az*128;av*=az*128;bu*=bz*128;bv*=bz*128;cu*=cz*128;cv*=cz*128;
+    au*=az*512;av*=az*512;bu*=bz*512;bv*=bz*512;cu*=cz*512;cv*=cz*512;
     for(let y=y0;y<=y1;y++){
       let a=(x0-cx)*da+(y-cy)*ea,bb=(x0-cx)*db+(y-cy)*eb;
       for(let x=x0,i=y*w+x0;x<=x1;x++,i++,a+=da,bb+=db){
@@ -758,13 +797,17 @@ function canvasRenderer(world,materials,quality){
         const z=1/inv, fog=Math.min(.88,Math.max(0,(z-12)*.006));
         let R=r,G=g,B=b;
         if(tex){
-          const u=Math.floor((a*au+bb*bu+c*cu)*z)&127;
-          const v=Math.floor((a*av+bb*bv+c*cv)*z)&127;
-          const k=((127-v)*128+u)*4;
+          const u=Math.floor((a*au+bb*bu+c*cu)*z)&511;
+          const v=Math.floor((a*av+bb*bv+c*cv)*z)&511;
+          const k=((511-v)*512+u)*4;
           if(tex[k+3]<90)continue;
           R*=tex[k]/255;G*=tex[k+1]/255;B*=tex[k+2]/255;
         }
         const j=i*4;
+        if(multiply){
+          pixels[j]*=R/Math.max(1,r);pixels[j+1]*=G/Math.max(1,g);pixels[j+2]*=B/Math.max(1,b);
+          continue;
+        }
         pixels[j]=(R+(fogR-R)*fog)*opacity+pixels[j]*(1-opacity);
         pixels[j+1]=(G+(fogG-G)*fog)*opacity+pixels[j+1]*(1-opacity);
         pixels[j+2]=(B+(fogB-B)*fog)*opacity+pixels[j+2]*(1-opacity);
@@ -790,16 +833,20 @@ function canvasRenderer(world,materials,quality){
     const count=idx?idx.length:pos.count;
     const colors=geo.attributes.color;
     const flipped=mat.map?.flipY===false;
+    if(mat.map?.matrixAutoUpdate)mat.map.updateMatrix();
+    const uvMatrix=mat.map?.matrix.elements;
     for(let i=0,k=0;i<pos.count;i++,k+=5){
       // getX/getY/getZ honor normalized integer attributes from optimized
       // GLBs; reading the raw Int16Array would explode the model scale.
       const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
       V[k]=x*m[0]+y*m[4]+z*m[8]+m[12]; V[k+1]=x*m[1]+y*m[5]+z*m[9]+m[13];
       V[k+2]=-x*m[2]-y*m[6]-z*m[10]-m[14];
-      V[k+3]=uv?uv.getX(i):0;
-      V[k+4]=uv?(flipped?1-uv.getY(i):uv.getY(i)):0;
+      const u=uv?.getX(i)??0,v=uv?.getY(i)??0;
+      V[k+3]=uvMatrix?u*uvMatrix[0]+v*uvMatrix[3]+uvMatrix[6]:u;
+      const t=uvMatrix?u*uvMatrix[1]+v*uvMatrix[4]+uvMatrix[7]:v;
+      V[k+4]=flipped?1-t:t;
     }
-    tex=texture(mat.map);opacity=mat.opacity;
+    tex=texture(mat.map);opacity=mat.opacity;multiply=mat.blending===THREE.MultiplyBlending;
     const tint=rgb(mat.color);
     red=tint>>16;green=(tint>>8)&255;blue=tint&255;
     const lit=mat.isMeshBasicMaterial||mat.emissive?.r>.1;
@@ -843,7 +890,9 @@ function canvasRenderer(world,materials,quality){
         pixels[k]=R;pixels[k+1]=G;pixels[k+2]=B;pixels[k+3]=255;
       }
     }
-    scene.traverseVisible(o=>{
+    const decals=[];
+    function drawObject(o){
+      if(o.userData.decal){decals.push(o);return;}
       if(o.isSprite){sprites.push(o);return;}
       if(!o.isMesh||o.material.isShaderMaterial||o.material.opacity<.15||o.material.blending===THREE.AdditiveBlending)return;
       if(!frustum.intersectsObject(o))return;
@@ -861,7 +910,16 @@ function canvasRenderer(world,materials,quality){
         matrix.multiplyMatrices(camera.matrixWorldInverse,o.matrixWorld);
         raster(o.geometry,mat,matrix.elements);
       }
-    });
+    }
+    scene.traverseVisible(drawObject);
+    for(const o of decals)if(frustum.intersectsObject(o)){
+      matrix.multiplyMatrices(camera.matrixWorldInverse,o.matrixWorld);
+      raster(o.geometry,o.material,matrix.elements);
+    }
+    const worldDepth=depth;
+    depth=weaponDepth;depth.fill(0);
+    camera.traverseVisible(drawObject);
+    depth=worldDepth;
     ctx.putImageData(buffer,0,0);
     // Particles use the same view transform and depth test as solid objects.
     for(const group of scene.children){
@@ -874,7 +932,7 @@ function canvasRenderer(world,materials,quality){
         const z=-vector.z;
         if(z<near)continue;
         const x=w*.5+vector.x*focus/z,y=h*.5-vector.y*focus/z;
-        if(x<0||x>=w||y<0||y>=h||depth[(y|0)*w+(x|0)]>1/z)continue;
+        if(x<0||x>=w||y<0||y>=h||Math.max(depth[(y|0)*w+(x|0)],weaponDepth[(y|0)*w+(x|0)])>1/z)continue;
         ctx.fillStyle="#"+color.fromBufferAttribute(a.aColor,i).getHexString();
         const size=clamp(a.aSize.getX(i)*focus/z,1,23);
         ctx.globalAlpha=alpha*.65;
